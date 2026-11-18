@@ -1,0 +1,29 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'org.radarmisr.app'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'org.radarmisr.app'
+        minSdk 24
+        targetSdk 34
+        versionCode 1
+        versionName '1.0'
+    }
+    signingConfigs {
+        main {
+            storeFile file('radar.keystore')
+            storePassword 'REMOVED-ROTATED-2026-12-08'
+            keyAlias 'radar'
+            keyPassword 'REMOVED-ROTATED-2026-12-08'
+        }
+    }
+    buildTypes {
+        debug { signingConfig signingConfigs.main }
+        release { signingConfig signingConfigs.main }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+dependencies {
+    implementation 'androidx.work:work-runtime:2.9.0'
+    implementation 'androidx.core:core:1.13.1'
+}
