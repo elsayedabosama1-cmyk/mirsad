@@ -219,15 +219,15 @@ let OWN=null;
 function ownSrc(u){return /^https?:/.test(u||'')?u:RAW+(u||'')}
 async function ownLoad(){try{const r=await fetch(RAW+'data/own.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j||!Array.isArray(j.items))return;if(JSON.stringify(j)===JSON.stringify(OWN))return;OWN=j;try{localStorage.setItem('rmOWN',JSON.stringify(j))}catch(e){}if(S.view==='own'&&!S.admin)renderOwn()}catch(e){}}
 function openOwn(){S.view='own';S.q='';S.gov='';S.brand='';render();scrollTo(0,0);ownLoad()}
-function ownItems(){const o=[];const P=(FBP&&FBP.pages)||{};for(const k of ['radar','mirsad','btw','ain']){const g=P[k];if(!g)continue;(g.posts||[]).forEach(x=>{const t=String(x.b||x.t||'').trim();if(!t&&!x.img)return;o.push({id:'fb:'+x.id,pg:k,pn:g.name,title:String(x.t||t.split('\n')[0]||'').trim()||'منشور',text:t,img:x.img,at:x.at,url:x.url})})}
+function ownItems(){const o=[];const P=(FBP&&FBP.pages)||{};for(const k of ['mirsad','btw']){const g=P[k];if(!g)continue;(g.posts||[]).forEach(x=>{const t=String(x.b||x.t||'').trim();if(!t&&!x.img)return;o.push({id:'fb:'+x.id,pg:k,pn:g.name,title:String(x.t||t.split('\n')[0]||'').trim()||'منشور',text:t,img:x.img,at:x.at,url:x.url})})}
  ((OWN&&OWN.items)||[]).forEach(x=>{if(x&&x.title)o.push({id:'own:'+String(x.id||''),pg:'own',pn:'مرصد',title:x.title,text:x.text||'',img:x.img,video:x.video,src:x.src,at:x.at})});
  return o.sort((a,b)=>(b.at||0)-(a.at||0))}
 function ownF(k){S.ownf=k;renderOwn()}
 function renderOwn(){
  if(!OWN){try{OWN=JSON.parse(localStorage.getItem('rmOWN')||'null')}catch(e){}}
  const all=ownItems(),f=S.ownf||'all',it=f==='all'?all:all.filter(x=>x.pg===f);
- const tabs=[['all','الكل'],['radar','رادار مصر'],['mirsad','مرصد'],['btw','By the Way'],['ain','عين مصر']];
- $('#v').innerHTML=`<div class="bar"><button onclick="toHome()">رجوع</button><b style="flex:1;align-self:center">خاص لمرصد</b></div><p class="mut">كل شغل صفحاتنا الأربع في مكان واحد، الأحدث أولًا.</p><div class="sub" style="top:104px">${tabs.map(t=>`<button class="${f===t[0]?'on':''}" onclick="ownF('${t[0]}')">${t[1]}</button>`).join('')}</div>${it.length?it.map(x=>`<div class="card" onclick="viewOwn('${esc(x.id)}')">${x.img?`<div class="im" style="background-image:url(${esc(ownSrc(x.img))})"></div>`:''}<div class="cb"><b>${esc(x.title)}</b><small class="mut"> ${esc(x.pn)}${x.at?' · '+ago(x.at):''}</small></div></div>`).join(''):'<p class="empty">لسه مفيش محتوى هنا.</p>'}`}
+ const tabs=[['all','الكل'],['mirsad','مرصد'],['btw','By the Way']];
+ $('#v').innerHTML=`<div class="bar"><button onclick="toHome()">رجوع</button><b style="flex:1;align-self:center">خاص لمرصد</b></div><p class="mut">محتوى صفحات مرصد وBy the Way في مكان واحد، الأحدث أولًا.</p><div class="sub" style="top:104px">${tabs.map(t=>`<button class="${f===t[0]?'on':''}" onclick="ownF('${t[0]}')">${t[1]}</button>`).join('')}</div>${it.length?it.map(x=>`<div class="card" onclick="viewOwn('${esc(x.id)}')">${x.img?`<div class="im" style="background-image:url(${esc(ownSrc(x.img))})"></div>`:''}<div class="cb"><b>${esc(x.title)}</b><small class="mut"> ${esc(x.pn)}${x.at?' · '+ago(x.at):''}</small></div></div>`).join(''):'<p class="empty">لسه مفيش محتوى هنا.</p>'}`}
 function viewOwn(id){const x=ownItems().find(y=>y.id===id);if(!x)return;sheet(`<div class="art"><div class="bar"><button onclick="closeSheet()">رجوع</button>${x.url?`<button onclick="window.open('${fbUrl(x.url)}','_blank','noopener')">فتح على فيسبوك</button>`:''}</div><h3>${esc(x.title)}</h3><p class="mut">${esc(x.pn)}${x.at?' · '+ago(x.at):''}</p>${x.img?`<img class="thumb" src="${esc(ownSrc(x.img))}" alt="">`:''}${x.video&&/^https?:/.test(x.video)?`<video controls playsinline style="width:100%;border-radius:12px" src="${esc(x.video)}"></video>`:''}${x.text?`<p>${esc(x.text).replace(/\n/g,'<br>')}</p>`:''}${x.src?`<p class="mut">نقلا عن: ${esc(x.src)}</p>`:''}</div>`)}
 function renderHome(){
  if(S.view==='own')return renderOwn();if(S.view==='cat')return renderCat();if(S.view==='fol')return renderFol();
@@ -435,13 +435,13 @@ async function importNow(){try{const r=WK&&JWT?await fetch(WK+'/gh/actions/impor
 /* ===== v3: العلامات، الصفحة الرئيسية، التحليل الفني، التحليلات ===== */
 const WEB='https://elsayedabosama1-cmyk.github.io/mirsad/';
 const nrm=s=>String(s||'').replace(/[ً-ٟـ]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').toLowerCase();
-const BRSEED=['مرصد','عين مصر','راصد الشارع','بصمة ثانية','By the Way','بتوقيت المحلة','كامب إعداد القائد الصغير','أخبار النجع'];
+const BRSEED=['مرصد','راصد الشارع','بصمة ثانية','By the Way','بتوقيت المحلة','كامب إعداد القائد الصغير','أخبار النجع'];
 const imgsOf=n=>n.imgs&&n.imgs.length?n.imgs:(n.img?[n.img]:[]);
 const wb=n=>{const b=n.brand&&brOf(n.brand);return b&&b.logo?`<i class="wb" style="background-image:url(${imgU(b.logo)})"></i>`:''};
 const brOf=id=>(X.brands||[]).find(b=>b.id===id);
 const brAct=()=>(X.brands||[]).filter(b=>b.active!==false&&!b.archived);
 function homeCats(){const h=X.home||{},o=h.order||[],hid=h.hidden||[];return[...o.filter(c=>CATS.includes(c)),...CATS.filter(c=>!o.includes(c))].filter(c=>!hid.includes(c))}
-const FBSLUG={'مرصد':'mirsad','by the way':'btw','رادار مصر':'radar','عين مصر':'ain'};
+const FBSLUG={'مرصد':'mirsad','by the way':'btw'};
 const fbUrl=u=>String(u||'').replace(/'/g,'%27').replace(/"/g,'%22');
 function fbPosts(b){const k=FBSLUG[nrm(b&&b.name||'')];const p=k&&FBP.pages&&FBP.pages[k];return p&&p.posts&&p.posts.length?p.posts:null}
 function fbCard(b){const ps=fbPosts(b),a=ps[0];return`<section class="bsc" style="--bc:${esc(b.color||'#C9A968')}"><div class="bsh" onclick="openBrand('${b.id}')">${b.logo?`<img src="${imgU(b.logo)}" alt="">`:`<i style="background:${esc(b.color||'#168C91')}">${esc((b.name||'?')[0])}</i>`}<b>${esc(b.name)}</b><small>فتح الصفحة ‹</small></div><div class="bsl" onclick="window.open('${fbUrl(a.url)}','_blank','noopener')" style="${a.img?`background-image:url(${fbUrl(a.img)})`:''}"><span>${esc(a.t)}</span></div>${ps.slice(1,4).map(p=>`<div class="bsi" onclick="window.open('${fbUrl(p.url)}','_blank','noopener')"><span style="flex:1">${esc(p.t)}</span><small>${ago(p.at)}</small></div>`).join('')}</section>`}
