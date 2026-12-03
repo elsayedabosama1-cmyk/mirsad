@@ -1,7 +1,6 @@
 name: Sync Facebook page posts
 on:
-  schedule:
-    - cron: '17,47 * * * *'
+  # schedule removed: the 30-minute sync pushes one combined commit (restore from git history if needed)
   workflow_dispatch:
 permissions:
   contents: write

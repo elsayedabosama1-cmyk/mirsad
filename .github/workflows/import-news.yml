@@ -1,7 +1,6 @@
 name: Import news
 on:
-  schedule:
-    - cron: '*/30 * * * *'
+  # schedule removed: the 30-minute sync pushes one combined commit (restore from git history if needed)
   workflow_dispatch:
 permissions:
   contents: write
