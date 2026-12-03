@@ -1,8 +1,7 @@
-name: Build APK
+name: Build APK (test branch, no publish)
 on:
   push:
-    paths-ignore: ['data/**','photos/**','scripts/**','**.md','.github/workflows/import-news.yml']
-  workflow_dispatch:
+    branches: [pbuild-test]
 permissions:
   contents: write
 jobs:
@@ -13,7 +12,7 @@ jobs:
       - name: Copy web app into Android assets
         run: |
           mkdir -p android/app/src/main/assets
-          cp index.html logo.png icon-192.png icon-512.png manifest.json android/app/src/main/assets/
+          cp index.html logo.png icon-192.png icon-512.png manifest.json android/web/private.html android/app/src/main/assets/
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: '17' }
       - uses: gradle/actions/setup-gradle@v4
@@ -25,11 +24,4 @@ jobs:
         with:
           name: mirsad-apk-signature-check
           path: android/app/build/outputs/apk/debug/app-debug.apk
-          retention-days: 3
-      - name: Publish release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          cp android/app/build/outputs/apk/debug/app-debug.apk mirsad.apk
-          gh release delete mirsad-apk --yes --cleanup-tag || true
-          gh release create mirsad-apk mirsad.apk --target "$GITHUB_SHA" --title "مِرصد (APK)" --notes "نزّل mirsad.apk وثبّته على الموبايل."
+          retention-days: 7

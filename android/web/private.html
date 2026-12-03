@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>لوحة خاصة</title>
+<style>
+:root{--navy:#0a1428;--card:#13213d;--ln:#243450;--gold:#d9a93a;--tx:#eef1fa;--mut:#9aa5c0;--ok:#5bd68a}
+*{box-sizing:border-box;margin:0}
+body{font-family:"IBM Plex Sans Arabic","Noto Sans Arabic","Segoe UI",Tahoma,sans-serif;background:var(--navy);color:var(--tx);line-height:1.7;padding:0 14px 40px;min-height:100vh}
+header{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:2px solid var(--gold);margin-bottom:14px}
+header img{width:34px;height:34px;border-radius:50%}header h1{font-size:18px;flex:1}
+button{font:inherit;background:var(--card);color:var(--tx);border:1px solid var(--ln);border-radius:10px;padding:8px 14px}
+.gold{background:var(--gold);color:#1a1405;border:0;font-weight:700}
+input{font:inherit;width:100%;padding:12px;border-radius:10px;border:1px solid var(--ln);background:#0e1a33;color:var(--tx);margin:8px 0}
+.box{background:var(--card);border:1px solid var(--ln);border-radius:14px;padding:14px;margin:12px 0}
+.mut{color:var(--mut);font-size:12px}.err{color:#ff8a8a;font-size:13px;min-height:20px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tile{background:var(--card);border:1px solid var(--ln);border-radius:14px;padding:10px 12px}
+.tile span{color:var(--mut);font-size:12px;display:block}.tile b{color:var(--gold);font-size:22px;display:block}
+.pg h3{color:var(--gold);font-size:16px;margin-bottom:6px}
+.row{display:flex;justify-content:space-between;border-top:1px solid var(--ln);padding:5px 0;font-size:14px}.row b{font-variant-numeric:tabular-nums}
+.bars{display:flex;align-items:flex-end;gap:2px;height:46px;margin:6px 0 2px}.bars i{flex:1;background:var(--gold);opacity:.8;border-radius:2px 2px 0 0;min-height:1px}
+</style></head><body>
+<header><img src="logo.png" alt=""><h1>اللوحة الخاصة</h1><button id="back">رجوع</button></header>
+<div id="lock" class="box" hidden><b>أدخل عبارة المرور</b><p class="mut">تُحفظ على هذا الجهاز فقط.</p><input id="pw" type="password" autocomplete="off" placeholder="عبارة المرور"><div class="err" id="err"></div><button class="gold" id="go" style="width:100%">فتح</button></div>
+<div id="app" hidden></div>
+<script>
+const URL_ENC='https://elsayedabosama1-cmyk.github.io/mersad-command/data/enc.json',KEY='mp_pass_v1';
+const $=i=>document.getElementById(i),AR='٠١٢٣٤٥٦٧٨٩';
+const num=n=>String(n).replace(/\B(?=(\d{3})+(?!\d))/g,'٬').replace(/\d/g,d=>AR[+d]);
+const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function decrypt(pass,e){
+ const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(pass),'PBKDF2',false,['deriveKey']);
+ const k=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b64(e.salt),iterations:e.iter,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['decrypt']);
+ return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(e.iv)},k,b64(e.ct))));
+}
+function bars(a){if(!a||!a.length)return'';const m=Math.max(...a,1);return'<div class="bars">'+a.map(v=>'<i style="height:'+Math.max(2,v/m*100)+'%"></i>').join('')+'</div>'}
+function el(t,c,x){const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+function render(d){
+ const A=$('app');A.textContent='';A.hidden=false;
+ const P=d.pages,sum=k=>P.reduce((s,p)=>s+(p[k]||0),0);
+ const t=el('div','tiles');
+ [['متابعو الصفحات',sum('followers')],['تفاعل ٢٨ يوم',sum('eng28')],['مشاهدات ٢٨ يوم',sum('views28')],['متابعون جدد ٢٨ يوم',sum('follows28')]].forEach(([k,v])=>{const c=el('div','tile');c.append(el('span',null,k),el('b',null,num(v)));t.append(c)});
+ A.append(t,el('p','mut','لقطة '+d.generated_cairo+' · المصدر: واجهة ميتا Graph'));
+ P.forEach(p=>{const c=el('div','box pg');c.append(el('h3',null,p.name));
+  [['المتابعون',p.followers],['متابعون جدد ٢٨ يوم',p.follows28],['تفاعل ٢٨ يوم',p.eng28],['مشاهدات ٢٨ يوم',p.views28],['زيارات الصفحة ٢٨ يوم',p.visits28],['منشورات ١٤ يوم',p.posts14],['تفاعلات',p.react14],['تعليقات',p.comm14],['مشاركات',p.share14]].forEach(([k,v])=>{const r=el('div','row');r.append(el('span',null,k),el('b',null,v==null?'غير متاح':num(v)));c.append(r)});
+  if(p.series&&p.series.eng){c.append(el('p','mut','التفاعل اليومي، آخر ٢٨ يوم'));c.insertAdjacentHTML('beforeend',bars(p.series.eng))}
+  A.append(c)});
+}
+async function open(pass){
+ $('err').textContent='';
+ let e;
+ try{const r=await fetch(URL_ENC+'?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;e=await r.json()}
+ catch(x){if(!$('app').hidden)return;$('lock').hidden=!!localStorage.getItem(KEY);$('err').textContent='لا يوجد اتصال أو البيانات غير متاحة الآن.';if(localStorage.getItem(KEY))$('app').hidden=false,$('app').textContent='لا يوجد اتصال أو البيانات غير متاحة الآن.';return}
+ try{const d=await decrypt(pass,e);localStorage.setItem(KEY,pass);$('lock').hidden=true;render(d)}
+ catch(x){localStorage.removeItem(KEY);$('app').hidden=true;$('lock').hidden=false;$('err').textContent='عبارة المرور غير صحيحة.'}
+}
+$('back').onclick=()=>{location.href='index.html'};
+$('go').onclick=()=>open($('pw').value);
+$('pw').addEventListener('keydown',e=>{if(e.key==='Enter')$('go').click()});
+const saved=localStorage.getItem(KEY);
+if(saved)open(saved);else $('lock').hidden=false;
+setInterval(()=>{const s=localStorage.getItem(KEY);if(s&&!document.hidden)open(s)},300000);
+</script></body></html>

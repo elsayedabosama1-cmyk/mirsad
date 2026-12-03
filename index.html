@@ -596,4 +596,9 @@ function openCommunityRoom(id){const r=COMM.rooms.find(x=>x.id===id);if(!r)retur
 function sendCommunityMessage(id){const r=COMM.rooms.find(x=>x.id===id),t=document.getElementById('cmRoomMessage').value.trim();if(!r||!t)return toast('اكتب المشاركة');r.messages.push({name:document.getElementById('cmRoomName').value.trim()||'مشارك',text:t,time:new Date().toLocaleString('ar-EG')});saveCommunity();openCommunityRoom(id)}
 
 loadCommunity();
+
+// شاشة خاصة مخفية: داخل تطبيق الأندرويد فقط (file://)، ضغطة طويلة على شعار الهيدر
+(function(){if(location.protocol!=='file:')return;var t=null,im=document.querySelector('header>img');if(!im)return;
+function st(){clearTimeout(t);t=setTimeout(function(){t=null;location.href='private.html'},1800)}function en(){clearTimeout(t)}
+im.addEventListener('touchstart',st,{passive:true});['touchend','touchmove','touchcancel'].forEach(function(e){im.addEventListener(e,en,{passive:true})});im.addEventListener('contextmenu',function(e){e.preventDefault()})})();
 </script></body></html>
