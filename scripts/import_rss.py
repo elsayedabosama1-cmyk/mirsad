@@ -7,6 +7,8 @@ import json, hashlib, re, html, time, sys, gzip, urllib.request, urllib.error
 from xml.etree import ElementTree as ET
 from email.utils import parsedate_to_datetime
 from datetime import datetime
+from concurrent.futures import ThreadPoolExecutor
+import threading
 
 def load(p, d):
     try:
@@ -91,22 +93,47 @@ titles = {norm(n.get('t')) for n in nlist}
 added = pub = 0
 CAP_AUTO = 130
 status = []
+active_sources = [s for s in sources if s.get('active', True) and (safe(s.get('url')) or s.get('url', '').startswith('file://'))]
+_google_lock = threading.Lock()
+_google_next = [0.0]
+
+def fetch_source(s):
+    req = urllib.request.Request(s['url'], headers={'User-Agent': 'Mozilla/5.0 (compatible; MirsadBot/1.0)'})
+    if 'news.google.com' in s['url']:
+        # Preserve the original two-second gap between requests to Google News.
+        with _google_lock:
+            delay = _google_next[0] - time.monotonic()
+            if delay > 0:
+                time.sleep(delay)
+            _google_next[0] = time.monotonic() + 2
+    try:
+        return urllib.request.urlopen(req, timeout=25).read(), None
+    except urllib.error.HTTPError as he:
+        if he.code != 429:
+            return None, he
+        time.sleep(15)
+        try:
+            return urllib.request.urlopen(req, timeout=25).read(), None
+        except Exception as e:
+            return None, e
+    except Exception as e:
+        return None, e
+
+# Network fetches run concurrently. Ingestion stays in original source order.
+with ThreadPoolExecutor(max_workers=8) as pool:
+    fetched_sources = list(pool.map(fetch_source, active_sources))
+source_payloads = {id(s): result for s, result in zip(active_sources, fetched_sources)}
 for s in sources:
     if not s.get('active', True) or not safe(s.get('url')) and not s.get('url', '').startswith('file://'):
         continue
     st = {'id': s.get('id', ''), 'name': s.get('name', ''), 'ok': False, 'new': 0}
+    data, fetch_error = source_payloads[id(s)]
+    if fetch_error is not None:
+        print('skip', s.get('name'), fetch_error)
+        st['err'] = str(fetch_error)[:120]
+        status.append(st)
+        continue
     try:
-        req = urllib.request.Request(s['url'], headers={'User-Agent': 'Mozilla/5.0 (compatible; MirsadBot/1.0)'})
-        gnews = 'news.google.com' in s['url']
-        if gnews:
-            time.sleep(2)
-        try:
-            data = urllib.request.urlopen(req, timeout=25).read()
-        except urllib.error.HTTPError as he:
-            if he.code != 429:
-                raise
-            time.sleep(15)
-            data = urllib.request.urlopen(req, timeout=25).read()
         if data[:2] == b'\x1f\x8b':
             data = gzip.decompress(data)
         root = ET.fromstring(data)
@@ -180,19 +207,22 @@ def og_image(url):
             if safe(u) and not re.search(r'logo|favicon|icon', u, re.I):
                 return u
     return ''
-fetched = 0
+image_candidates = []
 for n in nlist:
-    if fetched >= 25:
+    if len(image_candidates) >= 25:
         break
     if n.get('auto') and not n.get('img') and n.get('srcUrl') and 'news.google.com' not in n['srcUrl'] and not n.get('imgTried'):
         n['imgTried'] = 1
-        fetched += 1
-        u = og_image(n['srcUrl'])
-        if u:
-            n['img'] = u
-            n['imgs'] = [u]
-            pub += 0
-            filled = True
+        image_candidates.append(n)
+with ThreadPoolExecutor(max_workers=8) as pool:
+    image_results = list(pool.map(lambda n: og_image(n['srcUrl']), image_candidates))
+for n, u in zip(image_candidates, image_results):
+    if u:
+        n['img'] = u
+        n['imgs'] = [u]
+        pub += 0
+        filled = True
+fetched = len(image_candidates)
 if fetched:
     NEWS['news'] = nlist
     NEWS['version'] = NEWS.get('version', 0) + 1
