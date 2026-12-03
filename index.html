@@ -597,7 +597,8 @@ function sendCommunityMessage(id){const r=COMM.rooms.find(x=>x.id===id),t=docume
 
 loadCommunity();
 
-// شاشة خاصة مخفية: داخل تطبيق الأندرويد فقط (file://)، ٥ ضغطات سريعة على شعار الهيدر (مش زر الإدارة)
-(function(){if(location.protocol!=='file:')return;var im=document.querySelector('header>img');if(!im)return;var n=0,t=null;
-im.addEventListener('click',function(){n++;clearTimeout(t);if(n>=5){n=0;location.href='private.html';return}t=setTimeout(function(){n=0},3000)})})();
+// شاشة خاصة مخفية: داخل تطبيق الأندرويد فقط (file://). ٥ ضغطات سريعة على شعار مِرصد في أعلى الصفحة أو على رقم الإصدار أسفلها. زر الإدارة منفصل ومش متغيّر.
+(function(){if(location.protocol!=='file:')return;var n=0,t=null;
+var v=document.createElement('div');v.id='vtag';v.textContent='v1.3';v.style.cssText='text-align:center;font-size:11px;color:#8a95b0;padding:6px 0 70px';document.body.appendChild(v);
+document.addEventListener('click',function(e){var x=e.target&&e.target.closest&&e.target.closest('.wmk,#vtag');if(!x)return;n++;clearTimeout(t);if(n>=5){n=0;location.href='private.html';return}t=setTimeout(function(){n=0},3000)},true)})();
 </script></body></html>
