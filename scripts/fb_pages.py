@@ -8,7 +8,7 @@
 التوكن: متغير البيئة FB_TOKEN (توكن مستخدم طويل الأمد). السكربت بيستخرج توكن كل صفحة
 من /me/accounts، فمش محتاج توكنات صفحات منفصلة.
 """
-import json, os, re, sys, time, urllib.parse, urllib.request
+import datetime, json, os, re, sys, time, urllib.parse, urllib.request
 
 GRAPH = 'https://graph.facebook.com/v21.0'
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -79,7 +79,7 @@ def main():
             if not msg and not p.get('full_picture'):
                 continue
             try:
-                at = int(time.mktime(time.strptime(p['created_time'], '%Y-%m-%dT%H:%M:%S%z')) * 1000)
+                at = int(datetime.datetime.strptime(p['created_time'], '%Y-%m-%dT%H:%M:%S%z').timestamp() * 1000)
             except Exception:
                 at = 0
             img = ''
