@@ -100,12 +100,12 @@ _google_next = [0.0]
 def fetch_source(s):
     req = urllib.request.Request(s['url'], headers={'User-Agent': 'Mozilla/5.0 (compatible; MirsadBot/1.0)'})
     if 'news.google.com' in s['url']:
-        # Preserve the original two-second gap between requests to Google News.
+        # Keep a 1-second gap (was 2s; 49 Google sources made the run exceed 100s) between requests to Google News.
         with _google_lock:
             delay = _google_next[0] - time.monotonic()
             if delay > 0:
                 time.sleep(delay)
-            _google_next[0] = time.monotonic() + 2
+            _google_next[0] = time.monotonic() + 1.0
     try:
         return urllib.request.urlopen(req, timeout=25).read(), None
     except urllib.error.HTTPError as he:
