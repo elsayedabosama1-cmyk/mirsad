@@ -91,7 +91,7 @@ links = {n.get('srcUrl') for n in nlist if n.get('srcUrl')}
 norm = lambda t: re.sub(r'[^\w]+', '', t or '')[:60]
 titles = {norm(n.get('t')) for n in nlist}
 added = pub = 0
-CAP_AUTO = 130
+CAP_AUTO = 60
 status = []
 active_sources = [s for s in sources if s.get('active', True) and (safe(s.get('url')) or s.get('url', '').startswith('file://'))]
 _google_lock = threading.Lock()
@@ -231,6 +231,19 @@ if fetched:
 # prune old auto items (never touch items edited by a person)
 before = len(nlist)
 nlist[:] = [n for n in nlist if not (n.get('auto') and n.get('by') == 'auto' and n.get('at', now) < now - 3 * 86400000)]
+# keep news.json small: newest MAX_AUTO_PER_CAT auto items per category (reels fewer). Items edited by a person are never touched.
+MAX_AUTO_PER_CAT = 60
+MAX_AUTO_REELS = 40
+_seen = {}
+_keep = []
+for n in sorted(nlist, key=lambda n: n.get('at', 0), reverse=True):
+    if n.get('auto') and n.get('by') == 'auto':
+        c = n.get('cat', '')
+        _seen[c] = _seen.get(c, 0) + 1
+        if _seen[c] > (MAX_AUTO_REELS if c == 'ريل' else MAX_AUTO_PER_CAT):
+            continue
+    _keep.append(n)
+nlist[:] = _keep
 if pub or len(nlist) != before:
     nlist.sort(key=lambda n: n.get('at', 0), reverse=True)
     NEWS['news'] = nlist
