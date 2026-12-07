@@ -1,5 +1,5 @@
 {
- "at": 1796676799984,
+ "at": 1796678605149,
  "published": 60,
  "queued": 0,
  "sources": [
@@ -384,8 +384,9 @@
   {
    "id": "s64",
    "name": "أريج (صحافة استقصائية)",
-   "ok": true,
-   "new": 0
+   "ok": false,
+   "new": 0,
+   "err": "mismatched tag: line 37, column 123"
   },
   {
    "id": "s65",
