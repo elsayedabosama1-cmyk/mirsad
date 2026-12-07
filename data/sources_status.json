@@ -1,5 +1,5 @@
 {
- "at": 1796620936833,
+ "at": 1796622739326,
  "published": 60,
  "queued": 0,
  "sources": [
@@ -7,7 +7,7 @@
    "id": "s01",
    "name": "BBC عربي",
    "ok": true,
-   "new": 1
+   "new": 0
   },
   {
    "id": "s02",
@@ -31,19 +31,20 @@
    "id": "s05",
    "name": "يورونيوز عربي",
    "ok": true,
-   "new": 1
+   "new": 0
   },
   {
    "id": "s06",
    "name": "جوجل نيوز: عالمي",
    "ok": true,
-   "new": 1
+   "new": 2
   },
   {
    "id": "s07",
    "name": "الشرق الأوسط",
-   "ok": true,
-   "new": 3
+   "ok": false,
+   "new": 0,
+   "err": "junk after document element: line 5149, column 0"
   },
   {
    "id": "s08",
@@ -145,25 +146,25 @@
    "id": "s24",
    "name": "الشرق للأعمال (جوجل نيوز)",
    "ok": true,
-   "new": 3
+   "new": 1
   },
   {
    "id": "s25",
    "name": "المال (جوجل نيوز)",
    "ok": true,
-   "new": 3
+   "new": 1
   },
   {
    "id": "s26",
    "name": "البورصة نيوز",
    "ok": true,
-   "new": 0
+   "new": 1
   },
   {
    "id": "s27",
    "name": "جوجل نيوز: اقتصاد",
    "ok": true,
-   "new": 0
+   "new": 3
   },
   {
    "id": "s28",
@@ -175,13 +176,13 @@
    "id": "s29",
    "name": "جوجل نيوز: أسعار الذهب",
    "ok": true,
-   "new": 0
+   "new": 3
   },
   {
    "id": "s30",
    "name": "جوجل نيوز: الدولار والعملات",
    "ok": true,
-   "new": 0
+   "new": 1
   },
   {
    "id": "s31",
