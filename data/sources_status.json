@@ -1,5 +1,5 @@
 {
- "at": 1796656978569,
+ "at": 1796658786741,
  "published": 60,
  "queued": 0,
  "sources": [
@@ -42,9 +42,8 @@
   {
    "id": "s07",
    "name": "الشرق الأوسط",
-   "ok": false,
-   "new": 0,
-   "err": "junk after document element: line 5140, column 0"
+   "ok": true,
+   "new": 3
   },
   {
    "id": "s08",
@@ -134,7 +133,7 @@
    "id": "s22",
    "name": "جوجل نيوز: رياضة",
    "ok": true,
-   "new": 3
+   "new": 0
   },
   {
    "id": "s23",
