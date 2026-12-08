@@ -1,5 +1,5 @@
 {
- "at": 1796702236462,
+ "at": 1796704075924,
  "published": 60,
  "queued": 0,
  "sources": [
@@ -31,7 +31,7 @@
    "id": "s05",
    "name": "يورونيوز عربي",
    "ok": true,
-   "new": 3
+   "new": 1
   },
   {
    "id": "s06",
@@ -42,9 +42,8 @@
   {
    "id": "s07",
    "name": "الشرق الأوسط",
-   "ok": false,
-   "new": 0,
-   "err": "junk after document element: line 5143, column 0"
+   "ok": true,
+   "new": 3
   },
   {
    "id": "s08",
@@ -140,7 +139,7 @@
    "id": "s23",
    "name": "جوجل نيوز: الدوري المصري",
    "ok": true,
-   "new": 3
+   "new": 2
   },
   {
    "id": "s24",
