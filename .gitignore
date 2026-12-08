@@ -1,0 +1,10 @@
+# Android signing material: never commit these
+*.keystore
+*.jks
+android/keystore.properties
+
+# Gradle / Android build output
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties

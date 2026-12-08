@@ -1,4 +1,35 @@
 plugins { id 'com.android.application' }
+
+// Release signing material is never stored in this repository.
+// Provide it through environment variables (CI) or android/keystore.properties (local builds,
+// gitignored). See android/keystore.properties.example.
+//   storeFile     <- MIRSAD_KEYSTORE_FILE      (absolute path to the .jks)
+//   storePassword <- MIRSAD_KEYSTORE_PASSWORD
+//   keyAlias      <- MIRSAD_KEY_ALIAS
+//   keyPassword   <- MIRSAD_KEY_PASSWORD
+def keystoreProps = new Properties()
+def keystorePropsFile = rootProject.file('keystore.properties')
+if (keystorePropsFile.exists()) {
+    keystorePropsFile.withInputStream { keystoreProps.load(it) }
+}
+
+def signingValue = { String propKey, String envKey ->
+    def value = keystoreProps.getProperty(propKey)
+    if (value == null || value.trim().isEmpty()) {
+        value = System.getenv(envKey)
+    }
+    return (value == null || value.trim().isEmpty()) ? null : value.trim()
+}
+
+// Names are deliberately distinct from the Gradle DSL properties below: a script variable
+// named like a signing-config property shadows it inside the closure and breaks the build.
+def storeFileValue = signingValue('storeFile', 'MIRSAD_KEYSTORE_FILE')
+def storePasswordValue = signingValue('storePassword', 'MIRSAD_KEYSTORE_PASSWORD')
+def keyAliasValue = signingValue('keyAlias', 'MIRSAD_KEY_ALIAS')
+def keyPasswordValue = signingValue('keyPassword', 'MIRSAD_KEY_PASSWORD')
+def hasReleaseSigning = storeFileValue != null && storePasswordValue != null && keyAliasValue != null && keyPasswordValue != null
+println "mirsad: release signing ${hasReleaseSigning ? 'enabled' : 'not configured (debug builds use the default debug key)'}"
+
 android {
     namespace 'org.radarmisr.app'
     compileSdk 34
@@ -10,16 +41,18 @@ android {
         versionName '1.2'
     }
     signingConfigs {
-        main {
-            storeFile file('radar.keystore')
-            storePassword 'REMOVED-ROTATED-2026-12-08'
-            keyAlias 'radar'
-            keyPassword 'REMOVED-ROTATED-2026-12-08'
+        if (hasReleaseSigning) {
+            release {
+                storeFile rootProject.file(storeFileValue)
+                storePassword storePasswordValue
+                keyAlias keyAliasValue
+                keyPassword keyPasswordValue
+            }
         }
     }
     buildTypes {
-        debug { signingConfig signingConfigs.main }
-        release { signingConfig signingConfigs.main }
+        debug { if (hasReleaseSigning) signingConfig signingConfigs.release }
+        release { if (hasReleaseSigning) signingConfig signingConfigs.release }
     }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }
