@@ -1,5 +1,5 @@
 {
- "at": 1796768613429,
+ "at": 1796772330776,
  "published": 60,
  "queued": 0,
  "sources": [
@@ -42,9 +42,8 @@
   {
    "id": "s07",
    "name": "الشرق الأوسط",
-   "ok": false,
-   "new": 0,
-   "err": "junk after document element: line 5134, column 0"
+   "ok": true,
+   "new": 3
   },
   {
    "id": "s08",
@@ -104,7 +103,7 @@
    "id": "s17",
    "name": "الدستور (جوجل نيوز)",
    "ok": true,
-   "new": 3
+   "new": 0
   },
   {
    "id": "s18",
