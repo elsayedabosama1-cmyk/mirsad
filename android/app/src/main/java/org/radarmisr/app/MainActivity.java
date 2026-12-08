@@ -15,6 +15,7 @@ import android.webkit.WebChromeClient;
 import android.widget.EditText;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceError;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -26,8 +27,12 @@ import androidx.work.WorkManager;
 import java.util.concurrent.TimeUnit;
 
 public class MainActivity extends Activity {
+    // الصفحة الحية هي الأصل، والنسخة اللي جوّه التطبيق احتياطي لما النت يقطع
+    static final String LIVE = "https://elsayedabosama1-cmyk.github.io/mirsad/";
+    static final String ASSET_PAGE = "file:///android_asset/index.html";
     private WebView web;
     private ValueCallback<Uri[]> fileCb;
+    private boolean assetFallback = false;
 
     @Override
     protected void onCreate(Bundle b) {
@@ -128,11 +133,23 @@ public class MainActivity extends Activity {
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
                 Uri u = r.getUrl();
                 if ("file".equals(u.getScheme())) return false;
+                String h = u.getHost();
+                // روابط موقع مرصد تفضل جوّه التطبيق؛ أي حاجة تانية تفتح في المتصفح
+                if (h != null && (h.endsWith("github.io") || h.endsWith("githubusercontent.com"))) return false;
                 startActivity(new Intent(Intent.ACTION_VIEW, u));
                 return true;
             }
+
+            @Override
+            public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError e) {
+                // مفيش نت أو الموقع وقع: نرجع للنسخة المحفوظة جوّه التطبيق بدل شاشة خطأ
+                if (r.isForMainFrame() && !assetFallback) {
+                    assetFallback = true;
+                    v.loadUrl(ASSET_PAGE);
+                }
+            }
         });
-        if (b == null) web.loadUrl("file:///android_asset/index.html");
+        if (b == null) web.loadUrl(LIVE);
         else web.restoreState(b);
     }
 
