@@ -1,5 +1,5 @@
 {
- "at": 1796750440355,
+ "at": 1796754050758,
  "published": 60,
  "queued": 0,
  "sources": [
@@ -198,8 +198,9 @@
   {
    "id": "s33",
    "name": "جوجل نيوز: الشأن الإسرائيلي",
-   "ok": true,
-   "new": 0
+   "ok": false,
+   "new": 0,
+   "err": "HTTP Error 429: Too Many Requests"
   },
   {
    "id": "s34",
