@@ -1,5 +1,5 @@
 {
- "at": 1796705920057,
+ "at": 1796707772834,
  "published": 60,
  "queued": 0,
  "sources": [
@@ -31,19 +31,20 @@
    "id": "s05",
    "name": "يورونيوز عربي",
    "ok": true,
-   "new": 0
+   "new": 2
   },
   {
    "id": "s06",
    "name": "جوجل نيوز: عالمي",
    "ok": true,
-   "new": 0
+   "new": 3
   },
   {
    "id": "s07",
    "name": "الشرق الأوسط",
-   "ok": true,
-   "new": 3
+   "ok": false,
+   "new": 0,
+   "err": "junk after document element: line 5141, column 0"
   },
   {
    "id": "s08",
@@ -139,7 +140,7 @@
    "id": "s23",
    "name": "جوجل نيوز: الدوري المصري",
    "ok": true,
-   "new": 2
+   "new": 3
   },
   {
    "id": "s24",
@@ -157,13 +158,13 @@
    "id": "s26",
    "name": "البورصة نيوز",
    "ok": true,
-   "new": 3
+   "new": 1
   },
   {
    "id": "s27",
    "name": "جوجل نيوز: اقتصاد",
    "ok": true,
-   "new": 1
+   "new": 0
   },
   {
    "id": "s28",
