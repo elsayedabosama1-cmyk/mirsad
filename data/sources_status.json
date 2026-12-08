@@ -1,5 +1,5 @@
 {
- "at": 1796700418189,
+ "at": 1796702236462,
  "published": 60,
  "queued": 0,
  "sources": [
@@ -19,7 +19,7 @@
    "id": "s03",
    "name": "فرانس 24",
    "ok": true,
-   "new": 3
+   "new": 1
   },
   {
    "id": "s04",
@@ -37,13 +37,14 @@
    "id": "s06",
    "name": "جوجل نيوز: عالمي",
    "ok": true,
-   "new": 2
+   "new": 1
   },
   {
    "id": "s07",
    "name": "الشرق الأوسط",
-   "ok": true,
-   "new": 3
+   "ok": false,
+   "new": 0,
+   "err": "junk after document element: line 5143, column 0"
   },
   {
    "id": "s08",
@@ -145,13 +146,13 @@
    "id": "s24",
    "name": "الشرق للأعمال (جوجل نيوز)",
    "ok": true,
-   "new": 0
+   "new": 3
   },
   {
    "id": "s25",
    "name": "المال (جوجل نيوز)",
    "ok": true,
-   "new": 0
+   "new": 3
   },
   {
    "id": "s26",
@@ -384,9 +385,8 @@
   {
    "id": "s64",
    "name": "أريج (صحافة استقصائية)",
-   "ok": false,
-   "new": 0,
-   "err": "<urlopen error [Errno -5] No address associated with hostname>"
+   "ok": true,
+   "new": 0
   },
   {
    "id": "s65",
