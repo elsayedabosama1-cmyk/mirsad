@@ -1,5 +1,5 @@
 {
- "at": 1796698599414,
+ "at": 1796700418189,
  "published": 60,
  "queued": 0,
  "sources": [
@@ -37,14 +37,13 @@
    "id": "s06",
    "name": "جوجل نيوز: عالمي",
    "ok": true,
-   "new": 3
+   "new": 2
   },
   {
    "id": "s07",
    "name": "الشرق الأوسط",
-   "ok": false,
-   "new": 0,
-   "err": "junk after document element: line 5143, column 0"
+   "ok": true,
+   "new": 3
   },
   {
    "id": "s08",
@@ -146,7 +145,7 @@
    "id": "s24",
    "name": "الشرق للأعمال (جوجل نيوز)",
    "ok": true,
-   "new": 2
+   "new": 0
   },
   {
    "id": "s25",
@@ -385,8 +384,9 @@
   {
    "id": "s64",
    "name": "أريج (صحافة استقصائية)",
-   "ok": true,
-   "new": 0
+   "ok": false,
+   "new": 0,
+   "err": "<urlopen error [Errno -5] No address associated with hostname>"
   },
   {
    "id": "s65",
