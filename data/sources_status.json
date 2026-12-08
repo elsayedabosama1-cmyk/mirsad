@@ -1,5 +1,5 @@
 {
- "at": 1796754050758,
+ "at": 1796757758591,
  "published": 60,
  "queued": 0,
  "sources": [
@@ -13,7 +13,7 @@
    "id": "s02",
    "name": "DW عربية",
    "ok": true,
-   "new": 3
+   "new": 2
   },
   {
    "id": "s03",
@@ -25,7 +25,7 @@
    "id": "s04",
    "name": "أخبار الأمم المتحدة",
    "ok": true,
-   "new": 2
+   "new": 0
   },
   {
    "id": "s05",
@@ -127,13 +127,13 @@
    "id": "s21",
    "name": "في الجول (جوجل نيوز)",
    "ok": true,
-   "new": 1
+   "new": 3
   },
   {
    "id": "s22",
    "name": "جوجل نيوز: رياضة",
    "ok": true,
-   "new": 0
+   "new": 1
   },
   {
    "id": "s23",
@@ -198,9 +198,8 @@
   {
    "id": "s33",
    "name": "جوجل نيوز: الشأن الإسرائيلي",
-   "ok": false,
-   "new": 0,
-   "err": "HTTP Error 429: Too Many Requests"
+   "ok": true,
+   "new": 0
   },
   {
    "id": "s34",
@@ -403,8 +402,9 @@
   {
    "id": "s67",
    "name": "إنكفاضة",
-   "ok": true,
-   "new": 0
+   "ok": false,
+   "new": 0,
+   "err": "HTTP Error 403: Forbidden"
   },
   {
    "id": "s68",
