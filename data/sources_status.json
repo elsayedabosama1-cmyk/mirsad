@@ -1,5 +1,5 @@
 {
- "at": 1796707772834,
+ "at": 1796709623493,
  "published": 60,
  "queued": 0,
  "sources": [
@@ -19,7 +19,7 @@
    "id": "s03",
    "name": "فرانس 24",
    "ok": true,
-   "new": 0
+   "new": 2
   },
   {
    "id": "s04",
@@ -37,14 +37,13 @@
    "id": "s06",
    "name": "جوجل نيوز: عالمي",
    "ok": true,
-   "new": 3
+   "new": 1
   },
   {
    "id": "s07",
    "name": "الشرق الأوسط",
-   "ok": false,
-   "new": 0,
-   "err": "junk after document element: line 5141, column 0"
+   "ok": true,
+   "new": 3
   },
   {
    "id": "s08",
@@ -134,7 +133,7 @@
    "id": "s22",
    "name": "جوجل نيوز: رياضة",
    "ok": true,
-   "new": 3
+   "new": 2
   },
   {
    "id": "s23",
@@ -152,13 +151,13 @@
    "id": "s25",
    "name": "المال (جوجل نيوز)",
    "ok": true,
-   "new": 3
+   "new": 2
   },
   {
    "id": "s26",
    "name": "البورصة نيوز",
    "ok": true,
-   "new": 1
+   "new": 0
   },
   {
    "id": "s27",
