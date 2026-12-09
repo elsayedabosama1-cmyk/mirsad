@@ -6,7 +6,7 @@ const SENIOR = ['chairman', 'editor_in_chief'];
 const te = new TextEncoder(), td = new TextDecoder();
 
 // النطاقات المسموح لها تكلّم الـWorker. التعديل من متغير البيئة ALLOWED_ORIGINS (مفصول بفواصل).
-const DEFAULT_ORIGINS = ['https://elsayedabosama1-cmyk.github.io', 'https://mersadplatform.elsayedabosama1.workers.dev'];
+const DEFAULT_ORIGINS = ['https://elsayedabosama1-cmyk.github.io', 'https://media-command-center.elsayedabosama1.workers.dev'];
 const CORS_METHODS = 'GET, POST, PUT, PATCH, DELETE, OPTIONS';
 const CORS_HEADERS = 'Authorization, Content-Type';
 const origins = (env) => (env.ALLOWED_ORIGINS ? String(env.ALLOWED_ORIGINS).split(',') : DEFAULT_ORIGINS).map((s) => s.trim().replace(/\/+$/, '')).filter(Boolean);
