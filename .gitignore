@@ -8,3 +8,10 @@ android/.gradle/
 android/build/
 android/app/build/
 android/local.properties
+
+# Internal editorial state: never commit these to a public repo.
+# The editorial queue, source settings and import status live in the platform (D1).
+data/inbox.json
+data/sources.json
+data/review.json
+data/sources_status.json
