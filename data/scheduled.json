@@ -11,7 +11,7 @@
    "src": "النائب أحمد بلال البرلسي",
    "srcUrl": "https://www.facebook.com/1521595426497048/posts/1526327976023793",
    "st": "published",
-   "status": "queued"
+   "status": "paused"
   },
   {
    "key": "belal-02",
@@ -22,7 +22,7 @@
    "src": "النائب أحمد بلال البرلسي",
    "srcUrl": "https://www.facebook.com/reel/1085600867833880/",
    "st": "published",
-   "status": "queued"
+   "status": "paused"
   },
   {
    "key": "belal-03",
@@ -33,7 +33,7 @@
    "src": "النائب أحمد بلال البرلسي",
    "srcUrl": "https://www.facebook.com/1521595426497048/posts/1526419949347929",
    "st": "published",
-   "status": "queued"
+   "status": "paused"
   },
   {
    "key": "belal-04",
@@ -44,7 +44,7 @@
    "src": "النائب أحمد بلال البرلسي",
    "srcUrl": "https://www.facebook.com/1521595426497048/posts/1527331879256736",
    "st": "published",
-   "status": "queued"
+   "status": "paused"
   },
   {
    "key": "belal-05",
@@ -55,7 +55,7 @@
    "src": "النائب أحمد بلال البرلسي",
    "srcUrl": "https://www.facebook.com/1521595426497048/posts/1527356099254314",
    "st": "published",
-   "status": "queued"
+   "status": "paused"
   },
   {
    "key": "belal-06",
@@ -66,7 +66,7 @@
    "src": "النائب أحمد بلال البرلسي",
    "srcUrl": "https://www.facebook.com/1521595426497048/posts/1527387295917861",
    "st": "published",
-   "status": "queued"
+   "status": "paused"
   },
   {
    "key": "belal-07",
@@ -77,7 +77,7 @@
    "src": "النائب أحمد بلال البرلسي",
    "srcUrl": "https://www.facebook.com/1521595426497048/posts/1527413792581878",
    "st": "published",
-   "status": "queued"
+   "status": "paused"
   },
   {
    "key": "belal-08",
@@ -88,7 +88,7 @@
    "src": "النائب أحمد بلال البرلسي",
    "srcUrl": "https://www.facebook.com/1521595426497048/posts/1527465955909995",
    "st": "published",
-   "status": "queued"
+   "status": "paused"
   },
   {
    "key": "belal-09",
@@ -99,7 +99,7 @@
    "src": "النائب أحمد بلال البرلسي",
    "srcUrl": "https://www.facebook.com/1521595426497048/posts/1528502045806386",
    "st": "published",
-   "status": "queued"
+   "status": "paused"
   },
   {
    "key": "belal-10",
@@ -110,7 +110,7 @@
    "src": "النائب أحمد بلال البرلسي",
    "srcUrl": "https://www.facebook.com/1521595426497048/posts/1532465798743344",
    "st": "published",
-   "status": "queued"
+   "status": "paused"
   },
   {
    "key": "belal-11",
@@ -121,7 +121,9 @@
    "src": "النائب أحمد بلال البرلسي",
    "srcUrl": "https://www.facebook.com/1521595426497048/posts/1532471665409424",
    "st": "published",
-   "status": "queued"
+   "status": "paused"
   }
- ]
+ ],
+ "paused": true,
+ "paused_reason": "إيقاف مؤقت بطلب المالك: القائمة الحالية غلط، ومستني الملف الصح بالـ11 بوست."
 }

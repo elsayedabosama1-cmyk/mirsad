@@ -40,6 +40,10 @@ def new_id(taken):
 
 def main():
     sched = json.load(open(SCHED, encoding='utf-8'))
+    # مفتاح إيقاف عام: لو paused=true مفيش أي نشر خالص، مهما كانت حالة العناصر.
+    if sched.get('paused'):
+        print('الطابور موقوف (paused=true): مفيش أي نشر.')
+        return
     news = json.load(open(NEWS, encoding='utf-8'))
     items = sched.get('items') or []
     rows = news.setdefault('news', [])
