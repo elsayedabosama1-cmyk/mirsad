@@ -1,0 +1,30 @@
+name: Publish scheduled articles
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: publish-scheduled
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Move due items into news.json
+        run: python3 scripts/publish_scheduled.py
+      - name: Generate article pages
+        run: python3 scripts/gen_pages.py
+      - name: Commit and push
+        run: |
+          git config user.name "mirsad-scheduler"
+          git config user.email "mirsad-scheduler@users.noreply.github.com"
+          if [ -z "$(git status --porcelain)" ]; then echo "لا شيء مستحق"; exit 0; fi
+          git add data/scheduled.json data/news.json n sitemap.xml robots.txt
+          git commit -m "نشر مجدول: $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push
