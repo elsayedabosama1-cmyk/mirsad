@@ -1,6 +1,9 @@
 name: Build APK
 on:
   push:
+    # من main بس: أي فرع تجربة أو tag (زي daily-video-*) كان بيمسح الـAPK المنشور ويحط نسخته مكانه.
+    branches: [main]
+    tags-ignore: ['**']
     paths-ignore: ['data/**','photos/**','scripts/**','**.md','.github/workflows/import-news.yml']
   workflow_dispatch:
 permissions:
@@ -54,6 +57,7 @@ jobs:
           path: android/app/build/outputs/apk/debug/app-debug.apk
           retention-days: 3
       - name: Publish release
+        if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
