@@ -1,0 +1,78 @@
+{
+  "updated": 1797009360000,
+  "updatedAt": "2026-12-11T19:16:00+02:00",
+  "currency": "EGP",
+  "gold21": 5935,
+  "gold24": 6783,
+  "usd": 54.29,
+  "egx30": 50725.17,
+  "gold18": 5087,
+  "goldPound": 47480,
+  "details": {
+    "gold": {
+      "karat24": {
+        "value": 6783,
+        "buy": 6749,
+        "readAt": "2026-12-11T19:16:00+02:00",
+        "source": "https://goldbullioneg.com/",
+        "note": "سعر الشراء من المحل، جنيه للجرام، بدون مصنعية"
+      },
+      "karat21": {
+        "value": 5935,
+        "buy": 5905,
+        "readAt": "2026-12-11T19:16:00+02:00",
+        "source": "https://goldbullioneg.com/",
+        "note": "سعر الشراء من المحل، جنيه للجرام، بدون مصنعية"
+      },
+      "karat18": {
+        "value": 5087,
+        "buy": 5061,
+        "readAt": "2026-12-11T19:16:00+02:00",
+        "source": "https://goldbullioneg.com/",
+        "note": "سعر الشراء من المحل، جنيه للجرام، بدون مصنعية"
+      },
+      "pound": {
+        "value": 47480,
+        "buy": 47240,
+        "readAt": "2026-12-11T19:16:00+02:00",
+        "source": "https://goldbullioneg.com/",
+        "note": "الجنيه الذهب، جنيه مصري"
+      }
+    },
+    "usd": {
+      "value": 54.29,
+      "other": 54.19,
+      "readAt": "2026-12-11T19:16:00+02:00",
+      "source": "https://goldbullioneg.com/",
+      "note": "سعر الدولار المعتمد على صفحة جولد بيليون (54.29 وبيع 54.19)",
+      "cbe": {
+        "buy": 54.1873,
+        "sell": 54.3257,
+        "asOf": "2026-12-10",
+        "source": "https://www.cbe.org.eg/ar/economic-research/statistics/cbe-exchange-rates",
+        "note": "البنك المركزي لسه منشرش تعاملات الجمعة ١١ ديسمبر"
+      }
+    },
+    "egx30": {
+      "value": 50725.17,
+      "asOf": "2026-12-10",
+      "readAt": "2026-12-11T19:16:00+02:00",
+      "source": "https://www.mubasher.info/news/21592302/",
+      "note": "إقفال جلسة الخميس ١٠ ديسمبر (-0.44%)، البورصة مقفولة الجمعة والسبت والجلسة القادمة الأحد ١٣ ديسمبر"
+    }
+  },
+  "session": {
+    "gold21Open": 5970,
+    "gold21High": 5970,
+    "gold21Low": 5925,
+    "gold21Last": 5935,
+    "changeFromOpenPct": -0.59,
+    "readAt": "2026-12-11T19:16:00+02:00",
+    "source": "https://goldbullioneg.com/"
+  },
+  "notes": [
+    "كل الأرقام بالجنيه المصري.",
+    "أرقام الذهب من جولد بيليون وقت الرصد أعلاه، والدولار من نفس الصفحة، والمؤشر من إقفال آخر جلسة.",
+    "مفيش أرقام مخترعة: أي رقم مش متاح بيتكتب null."
+  ]
+}
