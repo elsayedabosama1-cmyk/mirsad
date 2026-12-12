@@ -35,7 +35,7 @@ jobs:
         with: { distribution: temurin, java-version: '17' }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.7' }
-      - run: gradle assembleDebug --no-daemon
+      - run: gradle assembleRelease --no-daemon
         working-directory: android
         env:
           MIRSAD_KEYSTORE_PASSWORD: ${{ secrets.MIRSAD_KEYSTORE_PASSWORD }}
@@ -49,18 +49,24 @@ jobs:
             echo "::warning::apksigner not found on the runner; skipping signature check."
             exit 0
           fi
-          "$APKSIGNER" verify --print-certs android/app/build/outputs/apk/debug/app-debug.apk | grep -E 'certificate DN|SHA-256'
+          "$APKSIGNER" verify --print-certs android/app/build/outputs/apk/release/app-release.apk | grep -E 'certificate DN|SHA-256'
       - name: Upload APK for signature verification
         uses: actions/upload-artifact@v4
         with:
           name: mirsad-apk-signature-check
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: android/app/build/outputs/apk/release/app-release.apk
           retention-days: 3
+      - name: The published APK must not be debuggable
+        run: |
+          SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
+          AAPT=$(ls "$SDK"/build-tools/*/aapt | sort -V | tail -1)
+          "$AAPT" dump badging android/app/build/outputs/apk/release/app-release.apk > "$RUNNER_TEMP/badging.txt"
+          if grep -q application-debuggable "$RUNNER_TEMP/badging.txt"; then echo "::error::APK is debuggable"; exit 1; fi
       - name: Publish release
         if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp android/app/build/outputs/apk/debug/app-debug.apk mirsad.apk
+          cp android/app/build/outputs/apk/release/app-release.apk mirsad.apk
           gh release delete mirsad-apk --yes --cleanup-tag || true
           gh release create mirsad-apk mirsad.apk --target "$GITHUB_SHA" --title "مِرصد (APK)" --notes "نزّل mirsad.apk وثبّته على الموبايل."
