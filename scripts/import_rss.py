@@ -207,16 +207,76 @@ def og_image(url):
             if safe(u) and not re.search(r'logo|favicon|icon', u, re.I):
                 return u
     return ''
+import base64, urllib.parse
+
+def gnews_id(url):
+    m = re.search(r'/(?:rss/)?articles/([^?/#]+)', url or '')
+    return m.group(1) if m else ''
+
+def gnews_decode_offline(aid):
+    """Old-style Google News ids carry the article URL inside the base64 payload."""
+    try:
+        raw = base64.urlsafe_b64decode(aid + '=' * (-len(aid) % 4))
+    except Exception:
+        return ''
+    m = re.search(rb'https?://[\x21-\x7e]+', raw)
+    if not m or raw.startswith(b'\x08\x13\x22AU_yq'):
+        return ''
+    return m.group(0).decode('ascii', 'ignore')
+
+def gnews_resolve(url):
+    """Resolve a news.google.com/rss/articles/... link to the publisher URL.
+    Returns '' on any failure; callers must treat that as 'try again later'."""
+    aid = gnews_id(url)
+    if not aid:
+        return ''
+    real = gnews_decode_offline(aid)
+    if real and 'google.' not in real.split('/')[2]:
+        return real
+    try:
+        req = urllib.request.Request('https://news.google.com/rss/articles/' + aid,
+                                     headers={'User-Agent': 'Mozilla/5.0 (compatible; MirsadBot/1.0)'})
+        page = urllib.request.urlopen(req, timeout=10).read(400000).decode('utf-8', 'ignore')
+        sg = re.search(r'data-n-a-sg="([^"]+)"', page)
+        tsv = re.search(r'data-n-a-ts="([^"]+)"', page)
+        if not sg or not tsv:
+            return ''
+        inner = json.dumps(['garturlreq', [['X', 'X', ['X', 'X'], None, None, 1, 1, 'US:en', None, 1, None, None, None, None, None, 0, 1],
+                                           'X', 'X', 1, [1, 1, 1], 1, 1, None, 0, 0, None, 0], aid, tsv.group(1), sg.group(1)])
+        body = urllib.parse.urlencode({'f.req': json.dumps([[['Fbv4je', inner, None, 'generic']]])}).encode()
+        req = urllib.request.Request('https://news.google.com/_/DotsSplashUi/data/batchexecute', data=body,
+                                     headers={'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8',
+                                              'User-Agent': 'Mozilla/5.0 (compatible; MirsadBot/1.0)'})
+        resp = urllib.request.urlopen(req, timeout=10).read().decode('utf-8', 'ignore')
+        data = json.loads(resp.split('\n\n')[1])
+        out = json.loads(data[0][2])[1]
+        return safe(out)
+    except Exception:
+        return ''
+
+def fetch_image(n):
+    u = n['srcUrl']
+    if 'news.google.com' in u:
+        real = n.get('realUrl') or gnews_resolve(u)
+        if not real:
+            return None  # could not resolve: transient, retry on a later run
+        n['realUrl'] = real
+        u = real
+    return og_image(u)
+
 image_candidates = []
 for n in nlist:
-    if len(image_candidates) >= 25:
+    if len(image_candidates) >= 20:
         break
-    if n.get('auto') and not n.get('img') and n.get('srcUrl') and 'news.google.com' not in n['srcUrl'] and not n.get('imgTried'):
-        n['imgTried'] = 1
+    if n.get('auto') and not n.get('img') and n.get('srcUrl') and not n.get('imgTried') and n.get('imgFail', 0) < 3:
         image_candidates.append(n)
-with ThreadPoolExecutor(max_workers=8) as pool:
-    image_results = list(pool.map(lambda n: og_image(n['srcUrl']), image_candidates))
+with ThreadPoolExecutor(max_workers=5) as pool:
+    image_results = list(pool.map(fetch_image, image_candidates))
 for n, u in zip(image_candidates, image_results):
+    if u is None:
+        n['imgFail'] = n.get('imgFail', 0) + 1
+        continue
+    n['imgTried'] = 1
     if u:
         n['img'] = u
         n['imgs'] = [u]
