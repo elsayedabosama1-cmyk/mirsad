@@ -1,9 +1,13 @@
 #!/usr/bin/env python3
 """Imports items from RSS/Atom sources.
+
 mode=review (default): items wait in data/inbox.json for approval.
-mode=auto: headline + short summary + source link + image URL are published to data/news.json
-(aggregator style, always crediting the source). Writes data/sources_status.json."""
-import json, hashlib, re, html, time, sys, gzip, urllib.request, urllib.error
+mode=auto: items are held as suggestions in data/inbox.json too. A feed item reaches
+data/news.json only when auto-publishing is switched on twice, explicitly:
+PUBLISHING_ENABLED=true in the environment AND "allowAutoPublish": true on that
+source. If either one is missing the item waits for a human editor.
+Writes data/sources_status.json."""
+import json, hashlib, os, re, html, time, sys, gzip, urllib.request, urllib.error
 from xml.etree import ElementTree as ET
 from email.utils import parsedate_to_datetime
 from datetime import datetime
@@ -25,6 +29,18 @@ def clean(x, n=400):
 def safe(u):
     u = (u or '').strip()
     return u if re.match(r'^https?://', u) else ''
+
+# ===== بوابة النشر التلقائي =====
+# mode=auto لوحده مبقاش ينشر. النشر التلقائي محتاج موافقتين صريحتين مع بعض:
+#   1) PUBLISHING_ENABLED=true في البيئة (مطفأ افتراضيًا: غياب المتغير أو أي قيمة تانية = ممنوع)
+#   2) allowAutoPublish: true جوه المصدر نفسه في data/sources.json
+# أي واحدة ناقصة ⇒ الخبر بيروح طابور المراجعة كاقتراح (suggested) ومش بيتنشر.
+PUBLISHING_ENABLED = os.environ.get('PUBLISHING_ENABLED', '').strip().lower() == 'true'
+
+
+def auto_publish_allowed(source):
+    """True بس لما المنصة مفعّلة للنشر التلقائي والمصدر معاه موافقة صريحة."""
+    return PUBLISHING_ENABLED and source.get('allowAutoPublish') is True
 
 def ts(s):
     if not s:
@@ -90,7 +106,7 @@ nlist = NEWS.get('news', [])
 links = {n.get('srcUrl') for n in nlist if n.get('srcUrl')}
 norm = lambda t: re.sub(r'[^\w]+', '', t or '')[:60]
 titles = {norm(n.get('t')) for n in nlist}
-added = pub = 0
+added = pub = held = held_sources = 0
 CAP_AUTO = 60
 status = []
 active_sources = [s for s in sources if s.get('active', True) and (safe(s.get('url')) or s.get('url', '').startswith('file://'))]
@@ -144,6 +160,14 @@ for s in sources:
         status.append(st)
         continue
     auto = s.get('mode') == 'auto'
+    # auto لوحده مش كفاية للنشر: لازم allowAutoPublish + PUBLISHING_ENABLED
+    can_publish_auto = auto and auto_publish_allowed(s)
+    if auto and not can_publish_auto:
+        held_sources += 1
+        print('auto mode held for review:', s.get('name'))
+    st['auto'] = auto
+    st['autoPublish'] = can_publish_auto
+    st['held'] = 0
     lim = int(s.get('max', 3 if auto else 20))
     n = 0
     for title, link, desc, at, img, srcname in entries(root):
@@ -162,7 +186,7 @@ for s in sources:
         if 'news.google.com' not in s.get('url', ''):
             srcname = ''
         sname = srcname or s.get('name', '')
-        if auto:
+        if can_publish_auto:
             if pub >= CAP_AUTO:
                 continue
             summ = clean(desc, 320)
@@ -178,8 +202,15 @@ for s in sources:
                 links.add(link)
             pub += 1
         else:
-            items.append({'id': iid, 'sid': s.get('id', ''), 'source': sname, 'cat': s.get('cat', ''),
-                          'title': title, 'summary': clean(desc), 'link': link, 'at': at, 'imported': now})
+            row = {'id': iid, 'sid': s.get('id', ''), 'source': sname, 'cat': s.get('cat', ''),
+                   'title': title, 'summary': clean(desc), 'link': link, 'at': at, 'imported': now}
+            if auto:
+                # مصدر auto من غير الموافقتين: بيوصل كمقترح للمحرر مش كخبر منشور
+                row['suggested'] = 1
+                row['mode'] = 'auto'
+                st['held'] += 1
+                held += 1
+            items.append(row)
             added += 1
         have.add(iid)
         n += 1
@@ -312,5 +343,5 @@ if pub or len(nlist) != before:
         json.dump(NEWS, f, ensure_ascii=False, separators=(',', ':'))
 with open('data/sources_status.json', 'w', encoding='utf-8') as f:
     json.dump({'at': now, 'published': pub, 'queued': added, 'sources': status}, f, ensure_ascii=False, indent=1)
-print('auto-published', pub, 'queued', added)
-
+print('auto-published', pub, 'queued', added, 'held-for-review', held,
+      'auto-sources-held', held_sources, 'PUBLISHING_ENABLED', PUBLISHING_ENABLED)
