@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updatedAt": "2026-12-13T11:04:50+02:00",
+  "updatedAt": "2026-12-13T11:06:03+02:00",
   "currency": "EGP",
   "source": {
     "name": "البورصة المصرية (خدمة getIndexChartData الرسمية)",
@@ -16,8 +16,8 @@
   "indices": {
     "egx100": {
       "name": "EGX100",
-      "value": 22719.99,
-      "changePct": -0.3,
+      "value": 22716.78,
+      "changePct": -0.32,
       "prevClose": 22789.23,
       "open": 22789.23,
       "high": 22789.23,
@@ -25,37 +25,37 @@
       "asOf": "2026-12-13",
       "session": "جلسة الأحد 13 ديسمبر 2026",
       "live": true,
-      "readAt": "2026-12-13T11:04:49+02:00",
+      "readAt": "2026-12-13T11:06:00+02:00",
       "source": "https://www.egx.com.eg/WebService.asmx/getIndexChartData?index=EGX100_EWI&period=0&gtk=0",
       "crossCheck": {
         "source": "tradingview",
-        "value": 22709.7,
-        "diffPct": 0.05
+        "value": 22712.3,
+        "diffPct": 0.02
       }
     },
     "egx30": {
       "name": "EGX30",
-      "value": 50531.05,
-      "changePct": -0.38,
+      "value": 50493.3,
+      "changePct": -0.46,
       "prevClose": 50725.17,
       "open": 50725.17,
       "high": 50725.17,
-      "low": 50517.52,
+      "low": 50493.3,
       "asOf": "2026-12-13",
       "session": "جلسة الأحد 13 ديسمبر 2026",
       "live": true,
-      "readAt": "2026-12-13T11:04:27+02:00",
+      "readAt": "2026-12-13T11:05:33+02:00",
       "source": "https://www.egx.com.eg/WebService.asmx/getIndexChartData?index=EGX30&period=0&gtk=0",
       "crossCheck": {
         "source": "tradingview",
-        "value": 50528.3,
-        "diffPct": 0.01
+        "value": 50528.1,
+        "diffPct": 0.07
       }
     },
     "egx70": {
       "name": "EGX70",
-      "value": 17007.38,
-      "changePct": -0.32,
+      "value": 17002.14,
+      "changePct": -0.36,
       "prevClose": 17062.74,
       "open": 17062.74,
       "high": 17065.43,
@@ -63,12 +63,12 @@
       "asOf": "2026-12-13",
       "session": "جلسة الأحد 13 ديسمبر 2026",
       "live": true,
-      "readAt": "2026-12-13T11:04:39+02:00",
+      "readAt": "2026-12-13T11:05:47+02:00",
       "source": "https://www.egx.com.eg/WebService.asmx/getIndexChartData?index=EGX70_EWI&period=0&gtk=0",
       "crossCheck": {
         "source": "tradingview",
-        "value": 16999.7,
-        "diffPct": 0.05
+        "value": 17001.7,
+        "diffPct": 0.0
       }
     }
   }

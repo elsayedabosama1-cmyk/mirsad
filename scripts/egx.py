@@ -65,7 +65,7 @@ def session_label(d):
     return "جلسة %s %d %s %d" % (AR_DAYS[d.weekday()], d.day, AR_MONTHS[d.month - 1], d.year)
 
 
-def http_get(url, timeout=30, tries=3, referer="https://www.google.com/"):
+def http_get(url, timeout=30, tries=5, referer="https://www.google.com/"):
     jar = http.cookiejar.CookieJar()
     opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar))
     last = None
@@ -76,6 +76,10 @@ def http_get(url, timeout=30, tries=3, referer="https://www.google.com/"):
                 "Referer": referer,
                 "Accept": "application/json, text/plain, */*",
                 "Accept-Language": "en-US,en;q=0.9",
+                "Accept-Encoding": "identity",
+                "Connection": "close",
+                "Cache-Control": "no-cache",
+                "Pragma": "no-cache",
             })
             with opener.open(req, timeout=timeout) as r:
                 body = r.read().decode("utf-8", "replace")
@@ -86,13 +90,16 @@ def http_get(url, timeout=30, tries=3, referer="https://www.google.com/"):
             last = "http %s: %s" % (e.code, e.read()[:200].decode("utf-8", "replace"))
         except Exception as e:  # noqa: BLE001
             last = "%s: %s" % (type(e).__name__, e)
-        time.sleep(1.5 * (attempt + 1))
+        time.sleep(min(20, 2 ** (attempt + 1)))
     raise RuntimeError("فشل الطلب %s — %s" % (url, last))
 
 
 def official_series(index, period):
     q = urllib.parse.urlencode({"index": index, "period": period, "gtk": 0})
-    body = http_get("%s?%s" % (OFFICIAL, q))
+    try:
+        body = http_get("%s?%s" % (OFFICIAL, q))
+    except Exception:  # noqa: BLE001 - جرّب نفس الخدمة على http
+        body = http_get("%s?%s" % (OFFICIAL.replace("https://", "http://"), q), tries=3)
     try:
         rows = json.loads(body)
     except ValueError:
@@ -197,7 +204,7 @@ def collect(use_tv=True):
             blocks[key] = build_index(oname, sym, label, daily, intraday, tv)
         except Exception as e:  # noqa: BLE001
             errors.append("%s: %s" % (oname, e))
-        time.sleep(1.2)
+        time.sleep(3)
     return blocks, errors
 
 
@@ -268,8 +275,10 @@ def main():
     blocks, errors = collect(use_tv=not args.no_tv)
     if errors:
         print("أخطاء في السحب: " + " | ".join(errors), file=sys.stderr)
-    if not blocks:
-        print("مفيش أي مؤشر اتسحب — مفيش كتابة.", file=sys.stderr)
+    missing = [k for k, _, _, _ in INDICES if k not in blocks]
+    if missing:
+        print("ناقص: %s — مفيش كتابة خالص (الملف مايتكتبش ببيانات جزئية)."
+              % ", ".join(missing), file=sys.stderr)
         return 2
 
     doc = build_document(blocks)
