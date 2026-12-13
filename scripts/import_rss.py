@@ -6,6 +6,9 @@ mode=auto: items are held as suggestions in data/inbox.json too. A feed item rea
 data/news.json only when auto-publishing is switched on twice, explicitly:
 PUBLISHING_ENABLED=true in the environment AND "allowAutoPublish": true on that
 source. If either one is missing the item waits for a human editor.
+A third rule always wins over both switches: anything that touches Israeli affairs
+(keywords, category or source listed in data/editorial_rules.json) is held for a
+human editor and never auto-published.
 Writes data/sources_status.json."""
 import json, hashlib, os, re, html, time, sys, gzip, urllib.request, urllib.error
 from xml.etree import ElementTree as ET
@@ -41,6 +44,83 @@ PUBLISHING_ENABLED = os.environ.get('PUBLISHING_ENABLED', '').strip().lower() ==
 def auto_publish_allowed(source):
     """True بس لما المنصة مفعّلة للنشر التلقائي والمصدر معاه موافقة صريحة."""
     return PUBLISHING_ENABLED and source.get('allowAutoPublish') is True
+
+
+# ===== حجز الشأن الإسرائيلي للمراجعة =====
+# صفحة الشفافية بتوعد إن أخبار الشأن الإسرائيلي لا تُنشر تلقائيًا. القاعدة دي بتطبّق
+# الوعد: أي عنصر بيتطابق مع قواعد data/editorial_rules.json بيتحجز في الطابور
+# كاقتراح، حتى لو PUBLISHING_ENABLED=true و allowAutoPublish=true مع بعض.
+# القوائم قابلة للتعديل من غير كود. لو الملف مش موجود أو باظ، بترجع القوائم
+# الافتراضية اللي تحت (الفشل في اتجاه الحجز، مش النشر).
+RULES_PATH = 'data/editorial_rules.json'
+DEFAULT_RULES = {
+    'keywords': ['إسرائيل', 'اسرائيل', 'الإسرائيلي', 'الاسرائيلي', 'الإسرائيلية', 'تل أبيب', 'تل ابيب',
+                 'نتنياهو', 'الجيش الإسرائيلي', 'الموساد', 'الكنيست', 'صهيوني', 'الصهيوني', 'صهيونية',
+                 'israel', 'israeli', 'tel aviv', 'netanyahu', 'idf', 'mossad', 'knesset', 'zionist'],
+    'categories': ['إسرائيل', 'الشأن الإسرائيلي'],
+    'sourceIds': [],
+    'sourceNames': [],
+}
+
+
+def norm_ar(x):
+    """تطبيع عربي بسيط عشان الإملاءات المختلفة تتطابق: إ/أ/آ ← ا، ى ← ي، ة ← ه، من غير تشكيل."""
+    x = re.sub(r'[\u064B-\u0652\u0640]', '', str(x or ''))
+    x = re.sub('[أإآٱ]', 'ا', x).replace('ى', 'ي').replace('ة', 'ه')
+    return re.sub(r'\s+', ' ', x).strip().lower()
+
+
+def load_editorial_rules(path=RULES_PATH):
+    """بيقرا قواعد الحجز من الملف. أي مفتاح ناقص في الملف بياخد الافتراضي."""
+    rules = {k: list(v) for k, v in DEFAULT_RULES.items()}
+    try:
+        with open(path, encoding='utf-8') as f:
+            data = json.load(f)
+    except FileNotFoundError:
+        print('editorial rules: file missing, using built-in defaults', path)
+        data = None
+    except Exception as e:
+        print('editorial rules: unreadable, using built-in defaults', e)
+        data = None
+    if data is not None:
+        hold = data.get('holdForReview') if isinstance(data, dict) else None
+        if not isinstance(hold, dict):
+            print('editorial rules: no holdForReview block, using built-in defaults')
+        else:
+            for k in list(rules):
+                v = hold.get(k)
+                if isinstance(v, list):
+                    rules[k] = [str(i) for i in v if str(i).strip()]
+    # المفاتيح المطبّعة بتتحسب دايمًا، حتى لو رجعنا للافتراضي
+    # الكلمات اللاتينية بتتقري بحدود كلمة (عشان idf متمسكش midfield)، والعربية بتتقري كجزء من الكلمة
+    rules['_kw'] = []
+    for k in rules['keywords']:
+        nk = norm_ar(k)
+        if not nk:
+            continue
+        pat = re.compile(r'(?<![a-z0-9])' + re.escape(nk) + r'(?![a-z0-9])') if re.fullmatch(r'[a-z0-9 ]+', nk) else None
+        rules['_kw'].append((nk, pat))
+    rules['_cat'] = {norm_ar(c) for c in rules['categories'] if norm_ar(c)}
+    rules['_sid'] = {str(i) for i in rules['sourceIds'] if str(i).strip()}
+    rules['_sname'] = {norm_ar(n) for n in rules['sourceNames'] if norm_ar(n)}
+    if not (rules['_kw'] or rules['_cat'] or rules['_sid'] or rules['_sname']):
+        print('editorial rules: every list is empty, the Israel-affairs hold is inactive')
+    return rules
+
+
+def hold_reason_for(source, title, desc, sname, rules):
+    """سبب حجز العنصر للمراجعة، أو '' لو مفيش مطابقة."""
+    if str(source.get('id', '')) in rules['_sid']:
+        return 'مصدر محجوز للمراجعة'
+    if norm_ar(source.get('name')) in rules['_sname']:
+        return 'مصدر محجوز للمراجعة: ' + str(source.get('name'))
+    if norm_ar(source.get('cat')) in rules['_cat']:
+        return 'تصنيف محجوز للمراجعة: ' + str(source.get('cat'))
+    text = norm_ar(' '.join([str(title or ''), str(desc or ''), str(sname or ''), str(source.get('cat') or '')]))
+    for kw, pat in rules['_kw']:
+        if (pat.search(text) if pat else kw in text):
+            return 'كلمة مفتاحية: ' + kw
+    return ''
 
 def ts(s):
     if not s:
@@ -98,6 +178,7 @@ def entries(root):
 
 now = int(time.time() * 1000)
 sources = load('data/sources.json', {'sources': []}).get('sources', [])
+RULES = load_editorial_rules()
 inbox = load('data/inbox.json', {'items': []})
 items = inbox.get('items', [])
 have = {i['id'] for i in items}
@@ -106,7 +187,7 @@ nlist = NEWS.get('news', [])
 links = {n.get('srcUrl') for n in nlist if n.get('srcUrl')}
 norm = lambda t: re.sub(r'[^\w]+', '', t or '')[:60]
 titles = {norm(n.get('t')) for n in nlist}
-added = pub = held = held_sources = 0
+added = pub = held = held_sources = held_rule = 0
 CAP_AUTO = 60
 status = []
 active_sources = [s for s in sources if s.get('active', True) and (safe(s.get('url')) or s.get('url', '').startswith('file://'))]
@@ -168,6 +249,7 @@ for s in sources:
     st['auto'] = auto
     st['autoPublish'] = can_publish_auto
     st['held'] = 0
+    st['heldRule'] = 0
     lim = int(s.get('max', 3 if auto else 20))
     n = 0
     for title, link, desc, at, img, srcname in entries(root):
@@ -186,7 +268,9 @@ for s in sources:
         if 'news.google.com' not in s.get('url', ''):
             srcname = ''
         sname = srcname or s.get('name', '')
-        if can_publish_auto:
+        # الشأن الإسرائيلي بيتحجز دايمًا، حتى لو المفتاحين مفتوحين
+        hold_reason = hold_reason_for(s, title, desc, sname, RULES) if auto else ''
+        if can_publish_auto and not hold_reason:
             if pub >= CAP_AUTO:
                 continue
             summ = clean(desc, 320)
@@ -205,11 +289,15 @@ for s in sources:
             row = {'id': iid, 'sid': s.get('id', ''), 'source': sname, 'cat': s.get('cat', ''),
                    'title': title, 'summary': clean(desc), 'link': link, 'at': at, 'imported': now}
             if auto:
-                # مصدر auto من غير الموافقتين: بيوصل كمقترح للمحرر مش كخبر منشور
+                # مصدر auto من غير الموافقتين أو بخبر محجوز: بيوصل كمقترح للمحرر مش كخبر منشور
                 row['suggested'] = 1
                 row['mode'] = 'auto'
                 st['held'] += 1
                 held += 1
+                if hold_reason:
+                    row['holdReason'] = hold_reason
+                    st['heldRule'] += 1
+                    held_rule += 1
             items.append(row)
             added += 1
         have.add(iid)
@@ -343,5 +431,5 @@ if pub or len(nlist) != before:
         json.dump(NEWS, f, ensure_ascii=False, separators=(',', ':'))
 with open('data/sources_status.json', 'w', encoding='utf-8') as f:
     json.dump({'at': now, 'published': pub, 'queued': added, 'sources': status}, f, ensure_ascii=False, indent=1)
-print('auto-published', pub, 'queued', added, 'held-for-review', held,
+print('auto-published', pub, 'queued', added, 'held-for-review', held, 'held-israel', held_rule,
       'auto-sources-held', held_sources, 'PUBLISHING_ENABLED', PUBLISHING_ENABLED)
