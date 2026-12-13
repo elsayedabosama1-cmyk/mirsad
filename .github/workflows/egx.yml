@@ -1,0 +1,32 @@
+name: egx-indices
+on:
+  schedule:
+    # كل ٣٠ دقيقة من ١٠:٠٠ لـ١٤:٣٠ بتوقيت القاهرة (UTC+2) = ٨:٠٠–١٢:٣٠ UTC
+    - cron: '*/30 8-12 * * 0-4'
+    # قراءة بعد الإغلاق: ١٥:٠٠ القاهرة = ١٣:٠٠ UTC
+    - cron: '0 13 * * 0-4'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: egx-indices
+  cancel-in-progress: false
+jobs:
+  egx:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: سحب المؤشرات من البورصة المصرية
+        run: python3 scripts/egx.py --out data/egx.json --only-if-changed
+      - name: كوميت بس لو الأرقام اتغيرت
+        run: |
+          git config user.name "egx-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/egx.json
+          if git diff --cached --quiet; then echo "مفيش تغيير — مفيش كوميت"; exit 0; fi
+          git commit -m "تحديث مؤشرات البورصة EGX30/EGX70/EGX100"
+          git push
