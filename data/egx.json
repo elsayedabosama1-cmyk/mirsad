@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updatedAt": "2026-12-13T14:31:59+02:00",
+  "updatedAt": "2026-12-13T14:52:30+02:00",
   "currency": "EGP",
   "source": {
     "name": "البورصة المصرية (خدمة getIndexChartData الرسمية)",
@@ -10,8 +10,8 @@
   "session": {
     "asOf": "2026-12-13",
     "label": "جلسة الأحد 13 ديسمبر 2026",
-    "live": true,
-    "state": "open"
+    "live": false,
+    "state": "closed"
   },
   "indices": {
     "egx100": {
@@ -24,13 +24,13 @@
       "low": 22447.52,
       "asOf": "2026-12-13",
       "session": "جلسة الأحد 13 ديسمبر 2026",
-      "live": true,
-      "readAt": "2026-12-13T14:31:56+02:00",
+      "live": false,
+      "readAt": "2026-12-13T14:52:27+02:00",
       "source": "https://www.egx.com.eg/WebService.asmx/getIndexChartData?index=EGX100_EWI&period=0&gtk=0",
       "crossCheck": {
         "source": "tradingview",
-        "value": 22458.0,
-        "diffPct": 0.05
+        "value": 22447.5,
+        "diffPct": 0.0
       }
     },
     "egx30": {
@@ -43,13 +43,13 @@
       "low": 50116.52,
       "asOf": "2026-12-13",
       "session": "جلسة الأحد 13 ديسمبر 2026",
-      "live": true,
-      "readAt": "2026-12-13T14:31:42+02:00",
+      "live": false,
+      "readAt": "2026-12-13T14:52:13+02:00",
       "source": "https://www.egx.com.eg/WebService.asmx/getIndexChartData?index=EGX30&period=0&gtk=0",
       "crossCheck": {
         "source": "tradingview",
-        "value": 50198.1,
-        "diffPct": 0.16
+        "value": 50116.5,
+        "diffPct": 0.0
       }
     },
     "egx70": {
@@ -62,13 +62,13 @@
       "low": 16779.54,
       "asOf": "2026-12-13",
       "session": "جلسة الأحد 13 ديسمبر 2026",
-      "live": true,
-      "readAt": "2026-12-13T14:31:49+02:00",
+      "live": false,
+      "readAt": "2026-12-13T14:52:20+02:00",
       "source": "https://www.egx.com.eg/WebService.asmx/getIndexChartData?index=EGX70_EWI&period=0&gtk=0",
       "crossCheck": {
         "source": "tradingview",
-        "value": 16780.7,
-        "diffPct": 0.01
+        "value": 16779.5,
+        "diffPct": 0.0
       }
     }
   }
