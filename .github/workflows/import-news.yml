@@ -12,7 +12,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Guard: auto-publish and Israel-affairs hold
+      - name: 'Guard: auto-publish and Israel-affairs hold'
         # بيفشل الـworkflow لو رجع نشر تلقائي أو اتشال حجز الشأن الإسرائيلي
         run: python3 scripts/test_import_rss_gate.py
       - name: Import, generate pages, commit
