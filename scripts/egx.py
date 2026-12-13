@@ -144,7 +144,12 @@ def build_index(official_name, tv_symbol, label, daily, intraday, tv):
             value = iv
             session_date = dt.datetime.now(CAIRO).date()
 
-    base = last_close if live else (prev["v"] if prev else None)
+    # إقفال الجلسة اللي قبل الجلسة المعروضة: لو سلسلة الأيام فيها الجلسة الحالية
+    # (بيحصل وسط السوق) يبقى اللي قبلها، وإلا آخر صف هو نفسه الجلسة السابقة.
+    if last["t"].date() == session_date:
+        base = prev["v"] if prev else None
+    else:
+        base = last["v"]
     change = round((value - base) / base * 100, 2) if base else None
 
     curve = [p["v"] for p in intraday] if intraday else [last_close]
