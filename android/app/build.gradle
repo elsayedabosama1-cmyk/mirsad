@@ -31,10 +31,10 @@ def hasReleaseSigning = storeFileValue != null && storePasswordValue != null && 
 println "mirsad: release signing ${hasReleaseSigning ? 'enabled' : 'not configured (debug builds use the default debug key)'}"
 
 android {
-    namespace 'org.radarmisr.app'
+    namespace 'org.mirsad.app'
     compileSdk 34
     defaultConfig {
-        applicationId 'org.radarmisr.app'
+        applicationId 'org.mirsad.app'
         minSdk 24
         targetSdk 34
         versionCode 7

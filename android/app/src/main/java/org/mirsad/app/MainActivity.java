@@ -1,4 +1,4 @@
-package org.radarmisr.app;
+package org.mirsad.app;
 
 import android.Manifest;
 import android.app.Activity;
