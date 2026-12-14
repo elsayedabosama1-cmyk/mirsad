@@ -258,7 +258,8 @@ def same_reading(a, b):
         idx = d.get("indices") or {}
         rows = tuple(sorted((k, v.get("value"), v.get("changePct"), v.get("asOf"), v.get("live"))
                             for k, v in idx.items()))
-        return rows, (d.get("session") or {}).get("asOf")
+        session = d.get("session") or {}
+        return rows, session.get("asOf"), session.get("state")
     return key(a) == key(b)
 
 
@@ -308,3 +309,4 @@ def main():
 
 if __name__ == "__main__":
     sys.exit(main())
+
