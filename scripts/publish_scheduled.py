@@ -5,6 +5,7 @@
 - العنصر المستحق بيتحول لخبر بحالة published وبيتعلّم في scheduled.json
   (status = published + id + published_at) عشان ميتنشرش مرتين.
 - مفيش أي توكن خارجي ومفيش أي شبكة: قراءة وكتابة ملفين بس.
+- العنصر اللي معاده خلال MARGIN_MS (١٨٠ ثانية) بيتنشر مع التشغيلة الحالية.
 """
 import json, re, secrets, time
 from datetime import datetime, timezone
@@ -12,6 +13,11 @@ from datetime import datetime, timezone
 SCHED = 'data/scheduled.json'
 NEWS = 'data/news.json'
 REQUIRED = ('at', 't', 'b', 'cat')
+
+# هامش استباقي ثابت 180 ثانية (٣ دقايق): العنصر اللي معاده خلال التلات دقايق
+# الجايين بيتنشر برضه. السبب: التشغيلة المجدولة بتاخد وقت قبل ما توصل للسكربت،
+# فتشغيلة 09:57 بتلاقي بوست 10:00 لسه "مش مستحق" وتسيبه لللي بعدها فيتأخر.
+MARGIN_MS = 180_000
 
 
 def now_ms():
@@ -59,7 +65,7 @@ def main():
             it['reason'] = 'حقول ناقصة: ' + ', '.join(missing)
             continue
         at = parse_at(it['at'])
-        if at > t:
+        if at > t + MARGIN_MS:
             continue
         nid = str(it.get('id') or '').strip() or new_id(taken)
         while nid in taken:
