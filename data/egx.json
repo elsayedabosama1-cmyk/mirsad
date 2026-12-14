@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updatedAt": "2026-12-14T14:36:53+02:00",
+  "updatedAt": "2026-12-14T15:47:29+02:00",
   "currency": "EGP",
   "source": {
     "name": "البورصة المصرية (خدمة getIndexChartData الرسمية)",
@@ -10,8 +10,8 @@
   "session": {
     "asOf": "2026-12-14",
     "label": "جلسة الاثنين 14 ديسمبر 2026",
-    "live": true,
-    "state": "open"
+    "live": false,
+    "state": "closed"
   },
   "indices": {
     "egx100": {
@@ -24,8 +24,8 @@
       "low": 21637.7,
       "asOf": "2026-12-14",
       "session": "جلسة الاثنين 14 ديسمبر 2026",
-      "live": true,
-      "readAt": "2026-12-14T14:36:50+02:00",
+      "live": false,
+      "readAt": "2026-12-14T15:47:26+02:00",
       "source": "https://www.egx.com.eg/WebService.asmx/getIndexChartData?index=EGX100_EWI&period=0&gtk=0"
     },
     "egx30": {
@@ -38,8 +38,8 @@
       "low": 49265.18,
       "asOf": "2026-12-14",
       "session": "جلسة الاثنين 14 ديسمبر 2026",
-      "live": true,
-      "readAt": "2026-12-14T14:36:36+02:00",
+      "live": false,
+      "readAt": "2026-12-14T15:47:12+02:00",
       "source": "https://www.egx.com.eg/WebService.asmx/getIndexChartData?index=EGX30&period=0&gtk=0"
     },
     "egx70": {
@@ -52,8 +52,8 @@
       "low": 16099.66,
       "asOf": "2026-12-14",
       "session": "جلسة الاثنين 14 ديسمبر 2026",
-      "live": true,
-      "readAt": "2026-12-14T14:36:43+02:00",
+      "live": false,
+      "readAt": "2026-12-14T15:47:19+02:00",
       "source": "https://www.egx.com.eg/WebService.asmx/getIndexChartData?index=EGX70_EWI&period=0&gtk=0"
     }
   }
