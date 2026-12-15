@@ -1,6 +1,8 @@
 name: Sync Facebook page posts
 on:
-  # schedule removed: the 30-minute sync pushes one combined commit (restore from git history if needed)
+  schedule:
+    # كل ساعة: آخر منشورات صفحتي مرصد وBy the Way
+    - cron: '0 * * * *'
   workflow_dispatch:
 permissions:
   contents: write
@@ -12,6 +14,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: 'Check: FB_TOKEN and the pages list'
+        # بيفشل بدري برسالة واضحة لو التوكن ناقص أو قائمة الصفحات فاضية، بدل مزامنة صامتة بصفر صفحات
+        env:
+          FB_TOKEN: ${{ secrets.FB_TOKEN }}
+        run: |
+          if [ -z "$FB_TOKEN" ]; then
+            echo "::error::السر FB_TOKEN مش موجود أو فاضي — مزامنة فيسبوك مش هتشتغل. ضيف التوكن وأعد التشغيل."
+            exit 1
+          fi
+          python3 -c "import importlib.util as u; s=u.spec_from_file_location('fb','scripts/fb_pages.py'); m=u.module_from_spec(s); s.loader.exec_module(m); print('pages:', [x[2] for x in m.PAGES]); raise SystemExit(0 if m.PAGES else 1)"
       - name: Pull latest posts of مرصد and By the Way
         env:
           FB_TOKEN: ${{ secrets.FB_TOKEN }}
