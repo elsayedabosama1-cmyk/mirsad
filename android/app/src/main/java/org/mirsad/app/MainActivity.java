@@ -19,6 +19,11 @@ import android.webkit.WebResourceError;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.webkit.WebResourceResponse;
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import androidx.work.Constraints;
 import androidx.work.ExistingPeriodicWorkPolicy;
 import androidx.work.NetworkType;
@@ -30,6 +35,9 @@ public class MainActivity extends Activity {
     // الصفحة الحية هي الأصل، والنسخة اللي جوّه التطبيق احتياطي لما النت يقطع
     static final String LIVE = "https://elsayedabosama1-cmyk.github.io/mirsad/";
     static final String ASSET_PAGE = "file:///android_asset/index.html";
+    // بيانات الموقع الحية (news/market/egx) بتتقرا من مسار الموقع على Pages
+    static final String PAGES_DATA = "https://elsayedabosama1-cmyk.github.io/mirsad/data/";
+    static final String RAW_DATA_PREFIX = "/elsayedabosama1-cmyk/mirsad/main/data/";
     private WebView web;
     private ValueCallback<Uri[]> fileCb;
     private boolean assetFallback = false;
@@ -138,6 +146,46 @@ public class MainActivity extends Activity {
                 if (h != null && (h.endsWith("github.io") || h.endsWith("githubusercontent.com"))) return false;
                 startActivity(new Intent(Intent.ACTION_VIEW, u));
                 return true;
+            }
+
+            @Override
+            public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest req) {
+                // الصفحة بتطلب data/*.json من raw.githubusercontent؛ بنرد عليها من مسار الموقع
+                // على Pages بدل الريبو، عشان التطبيق يقرا نفس اللي الموقع بيقراه.
+                Uri u = req.getUrl();
+                String host = u.getHost() == null ? "" : u.getHost();
+                String path = u.getPath() == null ? "" : u.getPath();
+                if (host.endsWith("raw.githubusercontent.com") && path.startsWith(RAW_DATA_PREFIX)) {
+                    String file = path.substring(path.lastIndexOf('/') + 1);
+                    String query = u.getEncodedQuery();
+                    String live = PAGES_DATA + file + (query == null ? "" : "?" + query);
+                    try {
+                        HttpURLConnection c = (HttpURLConnection) new URL(live).openConnection();
+                        c.setConnectTimeout(8000);
+                        c.setReadTimeout(8000);
+                        c.setRequestProperty("Cache-Control", "no-store");
+                        int code = c.getResponseCode();
+                        if (code >= 200 && code < 300) {
+                            return new WebResourceResponse("application/json", "UTF-8", c.getInputStream());
+                        }
+                    } catch (Exception ignored) { }
+                    return null;
+                }
+                return null;
+            }
+
+            @Override
+            public void onPageFinished(WebView v, String url) {
+                // شريط الأرقام (الدهب/الدولار) من data/market.json — الموقع نفسه مش بيعرضه
+                try {
+                    InputStream in = getResources().openRawResource(R.raw.mirsad_extras);
+                    ByteArrayOutputStream bo = new ByteArrayOutputStream();
+                    byte[] buf = new byte[4096];
+                    int n;
+                    while ((n = in.read(buf)) > 0) bo.write(buf, 0, n);
+                    in.close();
+                    v.evaluateJavascript(bo.toString("UTF-8"), null);
+                } catch (Exception ignored) { }
             }
 
             @Override
