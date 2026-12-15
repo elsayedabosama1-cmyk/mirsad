@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updatedAt": "2026-12-15T11:07:15+02:00",
+  "updatedAt": "2026-12-15T13:30:25+02:00",
   "currency": "EGP",
   "source": {
     "name": "البورصة المصرية (خدمة getIndexChartData الرسمية)",
@@ -16,44 +16,44 @@
   "indices": {
     "egx100": {
       "name": "EGX100",
-      "value": 21760.28,
-      "changePct": 0.16,
+      "value": 21549.8,
+      "changePct": -0.8,
       "prevClose": 21724.44,
       "open": 21724.44,
       "high": 21845.9,
-      "low": 21699.74,
+      "low": 21408.9,
       "asOf": "2026-12-15",
       "session": "جلسة الثلاثاء 15 ديسمبر 2026",
       "live": true,
-      "readAt": "2026-12-15T11:07:12+02:00",
+      "readAt": "2026-12-15T13:30:22+02:00",
       "source": "https://www.egx.com.eg/WebService.asmx/getIndexChartData?index=EGX100_EWI&period=0&gtk=0"
     },
     "egx30": {
       "name": "EGX30",
-      "value": 49641.3,
-      "changePct": -0.05,
+      "value": 49354.74,
+      "changePct": -0.63,
       "prevClose": 49667.14,
       "open": 49667.14,
       "high": 49677.52,
-      "low": 49464.48,
+      "low": 49089.31,
       "asOf": "2026-12-15",
       "session": "جلسة الثلاثاء 15 ديسمبر 2026",
       "live": true,
-      "readAt": "2026-12-15T11:06:47+02:00",
+      "readAt": "2026-12-15T13:29:15+02:00",
       "source": "https://www.egx.com.eg/WebService.asmx/getIndexChartData?index=EGX30&period=0&gtk=0"
     },
     "egx70": {
       "name": "EGX70",
-      "value": 16188.5,
-      "changePct": 0.16,
+      "value": 16026.8,
+      "changePct": -0.84,
       "prevClose": 16162.4,
       "open": 16162.4,
       "high": 16266.12,
-      "low": 16153.37,
+      "low": 15927.52,
       "asOf": "2026-12-15",
       "session": "جلسة الثلاثاء 15 ديسمبر 2026",
       "live": true,
-      "readAt": "2026-12-15T11:07:00+02:00",
+      "readAt": "2026-12-15T13:29:48+02:00",
       "source": "https://www.egx.com.eg/WebService.asmx/getIndexChartData?index=EGX70_EWI&period=0&gtk=0"
     }
   }
