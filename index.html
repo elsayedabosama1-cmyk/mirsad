@@ -184,7 +184,24 @@ const gn=id=>NEWS.find(x=>x.id===id)||D.drafts.find(x=>x.id===id);
 function dupChk(){const w=$('#dupw'),v=($('#f_t').value||'').trim();if(!w)return;const eid=S.edit;w.style.display=v.length>=8&&NEWS.some(n=>n.id!==eid&&n.t&&(n.t.includes(v)||v.includes(n.t.slice(0,15))))?'block':'none'}
 function ticker(){const n0=now(),cut=n0-864e5,cut48=n0-1728e5,p=pub(),brk=p.filter(n=>n.at>cut&&(n.cat==='عاجل'||/(^|[\s|:\-–—«"])عاجل/.test(n.t))),l=brk.length?brk:p.filter(n=>n.at>cut48),n=l[0],e=$('#tk'),lb=$('#tkl');if(!n){e.style.display='none';e.dataset.k='';const t0=$('#tt');if(t0)t0.innerHTML='';return}e.style.display='flex';if(lb)lb.textContent=brk.length?lbl('tk'):'آخر الأخبار';const tst=ms=>{const d=new Date(ms);return d.toLocaleDateString('ar-EG',{day:'numeric',month:'short'})+' · '+d.toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'})};const key=n.id+':'+n.at;if(e.dataset.k!==key){e.dataset.k=key;$('#tt').innerHTML=`<a onclick="openN('${n.id}')" title="${esc(n.t)}"><small class="tkt">${tst(n.at)}</small>${titleHTML(n.t)}</a>`}}
 function render(){applyCats();document.body.classList.toggle('adm',!!S.admin);applyTexts();document.body.classList.toggle('dark',!!D.dark);document.documentElement.style.setProperty('--fs',D.fs);$('#tabs').style.display=S.admin?'none':'flex';VC=pub().length;S.admin?renderAdmin():renderHome();navBar();banner();ticker()}
-async function sync(){if(Date.now()-(D.ls||0)<6e4)return;try{const r=await fetch(RAW+FILE+'?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!Array.isArray(j.news))return;const nx={texts:j.texts||{},folders:j.folders||[],pages:j.pages||[],plan:j.plan||[],home:j.home||{},brands:j.brands||[],market:j.market||[]};if(JSON.stringify([j.news,nx])===JSON.stringify([NEWS,X]))return;NEWS=j.news;X=nx;try{localStorage.setItem('rmNews',JSON.stringify(NEWS));localStorage.setItem('rmX',JSON.stringify(X))}catch(e){}if(!S.admin&&$('#sh').className!=='on')render()}catch(e){}}
+let newsVersion=0;
+try{newsVersion=Number(localStorage.getItem('rmNewsVersion'))||0}catch(e){}
+const newestNewsAt=list=>list.reduce((latest,n)=>Math.max(latest,Number(n?.at)||0),0);
+async function readPublicNews(){
+ const urls=location.href.startsWith(WEB)?[WEB+FILE,RAW+FILE]:[RAW+FILE];
+ for(let i=0;i<urls.length;i++){
+  try{
+   const r=await fetch(urls[i]+'?t='+Date.now(),{cache:'no-store'});if(!r.ok)continue;
+   const j=await r.json();if(!Array.isArray(j?.news))continue;
+   const version=Number(j.version)||0;
+   if(newsVersion&&version<newsVersion)continue;
+   if((i>0||urls.length===1)&&(!newsVersion||version===newsVersion)&&newestNewsAt(j.news)<newestNewsAt(NEWS))continue;
+   return j
+  }catch(e){}
+ }
+ return null
+}
+async function sync(){if(Date.now()-(D.ls||0)<6e4)return;try{const j=await readPublicNews();if(!j)return;const version=Number(j.version)||0;if(newsVersion&&version<newsVersion)return;newsVersion=version;const nx={texts:j.texts||{},folders:j.folders||[],pages:j.pages||[],plan:j.plan||[],home:j.home||{},brands:j.brands||[],market:j.market||[]};if(JSON.stringify([j.news,nx])===JSON.stringify([NEWS,X])){try{localStorage.setItem('rmNewsVersion',String(newsVersion))}catch(e){}return}NEWS=j.news;X=nx;try{localStorage.setItem('rmNews',JSON.stringify(NEWS));localStorage.setItem('rmX',JSON.stringify(X));localStorage.setItem('rmNewsVersion',String(newsVersion))}catch(e){}if(!S.admin&&$('#sh').className!=='on')render()}catch(e){}}
 async function fbsync(){try{const r=await fetch(RAW+'data/fb_pages.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j||!j.pages)return;if(JSON.stringify(j)===JSON.stringify(FBP))return;FBP=j;try{localStorage.setItem('rmFBP',JSON.stringify(FBP))}catch(e){}if(!S.admin&&$('#sh').className!=='on')render()}catch(e){}}
 function card(n){return`<article class="card" onclick="openN('${n.id}')">${n.img?`<div class="im" style="background-image:url(${imgU(n.img)})"><i class="wm"></i>${wb(n)}${imgsOf(n).length>1?`<span class="cnt">${imgsOf(n).length} صور</span>`:''}</div>`:''}<div class="cb"><span class="tg ${n.cat==='عاجل'?'br':''}">${n.cat}</span>${n.at>SINCE?'<span class="newchip">جديد</span>':''}<h3>${titleHTML(n.t)}</h3><small>${ago(n.at)}${n.gov?' · '+esc(n.gov):''}</small></div></article>`}
 function nb(c){if(c==='محفوظ')return'';const f=Math.max(D.first,D.seenC[c]||0),k=pub().filter(n=>(c==='الكل'||n.cat===c)&&n.at>f).length;return k?`<i class="nbadge">${k>9?'9+':k}</i>`:''}
