@@ -22,7 +22,7 @@ for n in pub:
     t = n.get('t', '')
     desc = re.sub(r'\s+', ' ', n.get('b', '')).strip()[:200]
     url = f'{WEB}n/{i}.html'
-    ts = time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime(n.get('at', now) / 1000))
+    ts = time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime(int(n.get('at') or now) / 1000))
     page = f'''<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{E(t)} | مِرصد</title>
