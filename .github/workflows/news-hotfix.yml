@@ -1,0 +1,49 @@
+name: news hotfix
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'fix or remove'
+        required: true
+        default: fix
+      id:
+        description: 'news item id'
+        required: true
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: apply change
+        env:
+          MODE: ${{ inputs.mode }}
+          TID: ${{ inputs.id }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+          mode = os.environ['MODE'].strip()
+          tid = os.environ['TID'].strip()
+          p = 'data/news.json'
+          d = json.load(open(p, encoding='utf-8'))
+          rows = d['news']
+          if mode == 'remove':
+              d['news'] = [n for n in rows if str(n.get('id')) != tid]
+          else:
+              for n in rows:
+                  if str(n.get('id')) == tid:
+                      n['imgs'] = []
+                      if not str(n.get('img') or '').startswith('http'):
+                          n['img'] = 'https://elsayedabosama1-cmyk.github.io/mirsad/icon-512.png'
+          json.dump(d, open(p, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+          print('items now', len(d['news']))
+          PY
+      - name: commit
+        run: |
+          git config user.name mirsad-bot
+          git config user.email bot@users.noreply.github.com
+          git add data/news.json
+          if git diff --staged --quiet; then echo "no change"; exit 0; fi
+          git commit -m "chore: news hotfix (${{ inputs.mode }} ${{ inputs.id }})"
+          git push
