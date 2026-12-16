@@ -1,0 +1,45 @@
+name: reel sched
+on:
+  workflow_dispatch:
+    inputs:
+      page_id:
+        description: 'facebook page id'
+        required: true
+        default: '1475210439010063'
+      file:
+        description: 'mp4 path in repo'
+        required: true
+        default: 'reel/reel.mp4'
+      schedule_ts:
+        description: 'unix seconds to publish (empty = now)'
+        required: false
+        default: ''
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: publish or schedule the reel
+        env:
+          FB_TOKEN: ${{ secrets.FB_TOKEN }}
+          MODE: publish
+          PAGE_ID: ${{ inputs.page_id }}
+          FILE: ${{ inputs.file }}
+          SCHEDULE_TS: ${{ inputs.schedule_ts }}
+        run: |
+          export CAPTION="$(cat reel/caption.txt)"
+          echo "caption chars: ${#CAPTION}"
+          python3 scripts/publish_reel_sched.py
+      - name: delete the video from the branch
+        if: success()
+        run: |
+          git config user.name mirsad-bot
+          git config user.email mirsad-bot@users.noreply.github.com
+          git pull -q --rebase origin main || true
+          git rm -q -f "${{ inputs.file }}" 2>/dev/null || true
+          git rm -q -f reel/caption.txt 2>/dev/null || true
+          git commit -m "chore: امسح ملف الريل والكابشن بعد النشر" || true
+          git push || true
+          echo "cleanup done"
