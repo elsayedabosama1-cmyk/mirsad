@@ -652,4 +652,4 @@ function openCommunityRoom(id){const r=COMM.rooms.find(x=>x.id===id);if(!r)retur
 function sendCommunityMessage(id){const r=COMM.rooms.find(x=>x.id===id),t=document.getElementById('cmRoomMessage').value.trim();if(!r||!t)return toast('اكتب المشاركة');r.messages.push({name:document.getElementById('cmRoomName').value.trim()||'مشارك',text:t,time:new Date().toLocaleString('ar-EG')});saveCommunity();openCommunityRoom(id)}
 
 loadCommunity();
-</script></body></html>
+</script><script src="js/market-strip.js" defer></script></body></html>
