@@ -1,0 +1,25 @@
+name: reel verify
+on:
+  workflow_dispatch:
+    inputs:
+      video_id:
+        description: 'facebook video id'
+        required: true
+      page_id:
+        description: 'facebook page id'
+        required: true
+        default: '1475210439010063'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: read the video state from graph
+        env:
+          FB_TOKEN: ${{ secrets.FB_TOKEN }}
+          MODE: verify
+          PAGE_ID: ${{ inputs.page_id }}
+          VIDEO_ID: ${{ inputs.video_id }}
+        run: python3 scripts/publish_reel_sched.py
