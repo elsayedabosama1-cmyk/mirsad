@@ -1,0 +1,35 @@
+name: reel direct (graph)
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'check or publish'
+        required: true
+        default: 'check'
+      caption:
+        description: 'caption text'
+        required: false
+        default: ''
+      page_id:
+        description: 'facebook page id'
+        required: true
+        default: '1475210439010063'
+      file:
+        description: 'mp4 path in repo'
+        required: false
+        default: 'reel/reel.mp4'
+permissions:
+  contents: read
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: publish reel direct
+        env:
+          FB_TOKEN: ${{ secrets.FB_TOKEN }}
+          MODE: ${{ inputs.mode }}
+          CAPTION: ${{ inputs.caption }}
+          PAGE_ID: ${{ inputs.page_id }}
+          FILE: ${{ inputs.file }}
+        run: python3 scripts/publish_reel_direct.py
