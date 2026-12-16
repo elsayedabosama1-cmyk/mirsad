@@ -631,7 +631,7 @@ setInterval(ticker,4000);
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 let ip;addEventListener('beforeinstallprompt',e=>{e.preventDefault();ip=e;$('#ins').style.display='flex'});
 function inst(){if(ip)ip.prompt();$('#ins').style.display='none'}
-load();render();sync().then(hashOpen);fbsync();ownLoad();egxLoad();setInterval(egxLoad,300000);hashOpen();if(location.hash==='#admin')adm();
+load();render();sync().then(()=>setTimeout(hashOpen,0));fbsync();ownLoad();egxLoad();setInterval(egxLoad,300000);setTimeout(hashOpen,0);if(location.hash==='#admin')adm();
 
 /* ===== مجتمع مرصد: تعليقات، استطلاع، بلاغات، وغرف نقاش =====
    تحفظ هذه النسخة البيانات محلياً على الجهاز؛ استقبال البلاغات والمزامنة العامة
