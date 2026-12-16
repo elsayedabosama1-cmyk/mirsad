@@ -5,7 +5,8 @@ import json, os, html, time, re, glob
 WEB = os.environ.get('WEB', 'https://elsayedabosama1-cmyk.github.io/mirsad/')
 d = json.load(open('data/news.json', encoding='utf-8'))
 now = int(time.time() * 1000)
-pub = [n for n in d.get('news', []) if n.get('st') == 'published' and n.get('at', 0) <= now]
+# كل خبر منشور ليه صفحة، حتى لو ميعاد ظهوره لسه مجاش (الترتيب والظهور في الموقع بيتحكم فيه at)
+pub = [n for n in d.get('news', []) if n.get('st') == 'published']
 os.makedirs('n', exist_ok=True)
 keep = set()
 E = lambda s: html.escape(str(s or ''), quote=True)
