@@ -1,0 +1,33 @@
+name: market strip wiring
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  wire:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: add script tag
+        run: |
+          python3 - <<'PY'
+          p = 'index.html'
+          s = open(p, encoding='utf-8').read()
+          tag = '<script src="js/market-strip.js" defer></script>'
+          if 'js/market-strip.js' in s:
+              print('already wired')
+          elif '</body>' in s:
+              s = s.replace('</body>', tag + '</body>', 1)
+              open(p, 'w', encoding='utf-8').write(s)
+              print('wired')
+          else:
+              raise SystemExit('no </body>')
+          PY
+      - name: commit
+        run: |
+          git config user.name mirsad-bot
+          git config user.email bot@users.noreply.github.com
+          git add index.html
+          if git diff --staged --quiet; then echo "no change"; exit 0; fi
+          git commit -m "feat(home): شريط الدهب والدولار من data/market.json مباشرة"
+          git push
