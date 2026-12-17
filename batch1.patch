@@ -1,0 +1,2265 @@
+From 460506928c9f987859aed6c49f69b61b58f41e8e Mon Sep 17 00:00:00 2001
+From: mirsad-batch1 <mirsad-batch1@users.noreply.github.com>
+Date: Wed, 16 Dec 2026 11:41:03 +0200
+Subject: [PATCH 1/2] =?UTF-8?q?batch1:=20=D8=A8=D9=88=D8=A7=D8=A8=D8=A9=20?=
+ =?UTF-8?q?=D9=85=D8=B1=D8=A7=D8=AC=D8=B9=D8=A9=20=D9=84=D9=84=D9=80RSS=20?=
+ =?UTF-8?q?=E2=80=94=20=D9=85=D9=81=D9=8A=D8=B4=20=D9=86=D8=B4=D8=B1=20?=
+ =?UTF-8?q?=D8=AA=D9=84=D9=82=D8=A7=D8=A6=D9=8A=D8=8C=20=D8=A7=D8=B9=D8=AA?=
+ =?UTF-8?q?=D9=85=D8=A7=D8=AF=20=D9=85=D9=88=D8=AB=D9=91=D9=82=D8=8C=20?=
+ =?UTF-8?q?=D9=88=D8=B3=D8=AC=D9=84=20=D8=AA=D8=AF=D9=82=D9=8A=D9=82?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+- import_rss.py: كل عنصر RSS بيتحجز بحالة review في news.json، ومفيش أي مسار نشر تلقائي
+- review_gate.py: تحقق الموافقة (اسم/إيميل/دور عليا/سبب) + كتابة سطر تدقيق لكل قرار
+- approve_publish.py: اعتماد أو رفض من الطرفية بقرار موثّق
+- worker.js: أول نشر لخبر مستورد بيسجّل قرار موثّق على الخبر وفي سجل الأخبار
+- index.html: طابور المراجعة بيعرض عناصر RSS، والقرارات باسم المحرر مش 'admin'
+- import-news.yml: PUBLISHING_ENABLED اتشال، والحارس بيشغّل الاختبارين
+- اختبارات: 28 (حارس الاستيراد) + 32 (بوابة المراجعة) + 33 (الـWorker)
+---
+ .github/workflows/import-news.yml |  19 ++-
+ .gitignore                        |   3 +
+ index.html                        |  14 +-
+ scripts/approve_publish.py        |  88 ++++++++++++
+ scripts/import_rss.py             | 125 +++++++++--------
+ scripts/review_gate.py            | 166 ++++++++++++++++++++++
+ scripts/test_import_rss_gate.py   | 178 ++++++++++++------------
+ scripts/test_review_gate.py       | 223 ++++++++++++++++++++++++++++++
+ scripts/worker-tests.mjs          |  13 +-
+ worker/worker.js                  |  13 +-
+ 10 files changed, 671 insertions(+), 171 deletions(-)
+ create mode 100644 scripts/approve_publish.py
+ create mode 100644 scripts/review_gate.py
+ create mode 100644 scripts/test_review_gate.py
+
+diff --git a/.github/workflows/import-news.yml b/.github/workflows/import-news.yml
+index d7b20693..52860ad7 100644
+--- a/.github/workflows/import-news.yml
++++ b/.github/workflows/import-news.yml
+@@ -15,15 +15,16 @@ concurrency:
+ jobs:
+   import:
+     runs-on: ubuntu-latest
+-    env:
+-      # بوابة النشر التلقائي (١ من ٢): لازم true + allowAutoPublish على المصدر.
+-      # حجز الشأن الإسرائيلي (data/editorial_rules.json) بيفضل شغال فوق الاتنين.
+-      PUBLISHING_ENABLED: 'true'
++    # مفيش نشر تلقائي: كل عنصر RSS بيتحجز بحالة review في news.json، والنشر محتاج
++    # اعتماد موثّق من محرر من الأدوار العليا (مين/إمتى/إيه في data/publish_audit.jsonl).
+     steps:
+       - uses: actions/checkout@v4
+-      - name: 'Guard: auto-publish and Israel-affairs hold'
+-        # بيفشل الـworkflow لو رجع نشر تلقائي أو اتشال حجز الشأن الإسرائيلي
+-        run: python3 scripts/test_import_rss_gate.py
++      - name: 'Guard: no auto-publish, review gate, Israel-affairs hold'
++        # بيفشل الـworkflow لو رجع أي نشر تلقائي أو اتشال حجز الشأن الإسرائيلي
++        # أو اتفتحت بوابة المراجعة من غير قرار موثّق
++        run: |
++          python3 scripts/test_import_rss_gate.py
++          python3 scripts/test_review_gate.py
+       - name: 'Sources: data/sources.json from the MIRSAD_SOURCES_JSON secret'
+         # إعدادات المصادر مش في الريبو (قرار PR #7). بتتحط من السر قبل الاستيراد،
+         # ولو السر مش موجود الـworkflow بيفشل برسالة واضحة بدل ما يشتغل بصفر مصادر.
+@@ -51,6 +52,10 @@ jobs:
+             sleep 5
+           done
+           exit 1
++      - name: 'Review queue count'
++        # الشفافية: كام عنصر مستني اعتماد بعد التشغيل ده
++        if: always()
++        run: python3 -c "import json;d=json.load(open('data/news.json',encoding='utf-8'))['news'];print('قيد المراجعة:',len([n for n in d if n.get('st')=='review']),'| منشور:',len([n for n in d if n.get('st')=='published']))"
+       - name: 'Dispatch: hourly page sync (+ the scheduled publisher at 08/17 UTC)'
+         # جدولة GitHub في الريبو ده مش بتطلق تشغيلات (fb-pages فضل واقف من ٣ ديسمبر رغم إن الكرون متسجل).
+         # الـdispatcher الخارجي بيشغّل الاستيراد ده كل ٣٠ دقيقة، فبنستغل نفس التشغيلة:
+diff --git a/.gitignore b/.gitignore
+index c597d47d..ecfb511d 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -15,3 +15,6 @@ data/inbox.json
+ data/sources.json
+ data/review.json
+ data/sources_status.json
++
++# Python bytecode
++__pycache__/
+diff --git a/index.html b/index.html
+index 96565baa..c8e160ca 100644
+--- a/index.html
++++ b/index.html
+@@ -392,10 +392,10 @@ async function saveNews(){const f=collect();if(!f.t||!f.b)return toast('اكتب
+   if(f.mode==='draft'){D.drafts=D.drafts.filter(x=>x.id!==id);D.drafts.unshift({id,t:f.t,b:f.b,cat:f.cat,src:f.src,au:f.au,gov:f.gov,kw:f.kw,vid:f.vid,srcUrl:f.srcUrl,note:f.note,brand:f.brand,an:f.an,img:f.img,imgs:f.imgs,st:'draft',at:now(),later:0,fb:f.fb,h:[]});save()}
+   else{
+    const imgs=[];for(const x of f.imgs){imgs.push(x.startsWith('data:')?await upImg(x,id+'-'+now().toString(36)+'-'+imgs.length+'.jpg'):x)}const img=imgs[0]||'';let vid=f.vid;if(S.vfile){bt.textContent='جاري رفع الفيديو...';vid=await upVid(S.vfile,id)}else if(!vid&&old&&old.vid&&!/^https?:/.test(old.vid))vid=old.vid;
+-   await mutate(db=>{const ex=db.news.find(x=>x.id===id),data={t:f.t,b:f.b,cat:f.cat,src:f.src,au:f.au,gov:f.gov,kw:f.kw,vid,srcUrl:f.srcUrl,note:f.note,brand:f.brand,an:f.an,img,imgs,st:later?'scheduled':f.mode==='review'?'review':'published',by:(ex&&ex.by)||D.me||'admin',byE:(ex&&ex.byE)||(USR&&USR.email)||'',rn:f.mode==='review'?'':(ex&&ex.rn)||'',at:later?at:(ex&&ex.st==='published'?ex.at:now()),later:later?1:0,fb:f.fb};
++   await mutate(db=>{const ex=db.news.find(x=>x.id===id),data={t:f.t,b:f.b,cat:f.cat,src:f.src,au:f.au,gov:f.gov,kw:f.kw,vid,srcUrl:f.srcUrl,note:f.note,brand:f.brand,an:f.an,img,imgs,st:later?'scheduled':f.mode==='review'?'review':'published',by:(ex&&ex.by)||D.me||'admin',byE:(ex&&ex.byE)||(USR&&USR.email)||'',rn:f.mode==='review'?'':(ex&&ex.rn)||'',at:later?at:(ex&&ex.st==='published'?ex.at:now()),later:later?1:0,fb:f.fb,origin:(ex&&ex.origin)||(S.fromInbox?'rss':undefined),inboxId:(ex&&ex.inboxId)||S.fromInbox||undefined};
+     if(ex){ex.h=(ex.h||[]).concat([{t:ex.t,b:ex.b,w:now()}]).slice(-10);Object.assign(ex,data)}else db.news.unshift(Object.assign({id,h:[]},data));db.news.sort((a,b)=>b.at-a.at)},(later?'Schedule: ':f.mode==='review'?'Submit for review: ':'Publish: ')+f.t.slice(0,60));
+    if(D.drafts.some(x=>x.id===id)){D.drafts=D.drafts.filter(x=>x.id!==id);save()}
+-   if(S.fromInbox){const fi=S.fromInbox;await mutF('review.json',{decisions:{}},x=>{x.decisions[fi]={status:'approved',newsId:id,at:now(),by:'admin'}},'Review: approved');if(AD.review)AD.review[fi]={status:'approved',newsId:id,at:now()}}}
++   if(S.fromInbox){const fi=S.fromInbox;await mutF('review.json',{decisions:{}},x=>{x.decisions[fi]={status:'approved',newsId:id,at:now(),by:(USR&&USR.email)||'admin',byName:(USR&&USR.name)||''}},'Review: approved');if(AD.review)AD.review[fi]={status:'approved',newsId:id,at:now()}}}
+  }catch(e){if(!navigator.onLine||/Failed to fetch|NetworkError|Load failed/i.test(e.message||'')){D.drafts=D.drafts.filter(x=>x.id!==id);D.drafts.unshift({id,t:f.t,b:f.b,cat:f.cat,src:f.src,au:f.au,gov:f.gov,kw:f.kw,vid:f.vid,srcUrl:f.srcUrl,note:f.note,brand:f.brand,an:f.an,img:f.img,imgs:f.imgs,st:'draft',at:now(),later:0,fb:f.fb,h:[]});save();S.edit=null;S.vfile=null;S.img='';S.imgs=[];S.pre=null;S.tab='list';toast('مفيش نت: اتحفظ مسودة على جهازك، افتحها وانشرها لما النت يرجع');render();return}toast(e.message||'فشل الحفظ');bt.disabled=false;bt.textContent='حفظ';return}
+  try{localStorage.removeItem('rm_d')}catch(e){}
+  S.edit=null;S.vfile=null;S.img='';S.imgs=[];S.pre=null;S.fromInbox=null;S.tab='list';
+@@ -459,14 +459,16 @@ async function aDash(){$('#ad').innerHTML=LOADING;await loadAD();if(S.tab!=='das
+  <h4>الإنتاج حسب المحرر</h4>${(()=>{const m={};NEWS.forEach(n=>{const k=n.au||n.by||'غير محدد';m[k]=m[k]||{p:0,r:0,x:0};if(n.st==='published')m[k].p++;else if(n.st==='review')m[k].r++;else if(n.st==='rejected'||n.st==='returned')m[k].x++});const e=Object.entries(m);return e.length?e.map(([k,v])=>`<div class="row"><div><b>${esc(k)}</b><br><small>منشور ${v.p} · قيد المراجعة ${v.r} · معاد/مرفوض ${v.x}</small></div></div>`).join(''):'<p class="empty">لا بيانات.</p>'})()}
+  <h4>الأخبار حسب القسم</h4>${CATS.map(c=>{const k=p.filter(n=>n.cat===c).length;return`<div class="bars"><span>${c}</span><i style="width:${k/mx*100}%"></i><em>${k}</em></div>`}).join('')}`}
+ async function aRev(){$('#ad').innerHTML=LOADING;await loadAD();if(S.tab==='rev')drawRev()}
+-function drawRev(){const q=pendQ();
+- $('#ad').innerHTML=`<div class="bar"><b style="flex:1;align-self:center">طابور المراجعة (${q.length})</b><button onclick="importNow()">استيراد الآن</button></div><small>كل خبر مستورد لازم يتراجع ويتعتمد قبل النشر. تقدر تحرره وتنشره، أو ترفضه، أو ترجعه.</small>`+(q.map(i=>{const d=AD.review[i.id];return`<div class="card"><div class="cb"><span class="tg">${esc(i.source)}</span>${d?'<span class="newchip">مُرجَع</span>':''}<h3>${esc(i.title)}</h3><p class="mut">${esc(i.summary)}</p><small>${ago(i.at)}${safeU(i.link)?` · <a href="${esc(i.link)}" target="_blank" rel="noopener" style="color:var(--blue)">رابط المصدر</a>`:''}${d&&d.note?' · ملاحظة: '+esc(d.note):''}</small><div class="acts" style="margin-top:8px;flex-wrap:wrap"><button onclick="revEdit('${i.id}')">تحرير ونشر</button><button onclick="revRet('${i.id}')">إرجاع</button><button class="dl" onclick="revRej('${i.id}')">رفض</button></div></div></div>`}).join('')||'<p class="empty">مفيش أخبار مستوردة بتنتظر المراجعة.</p>')}
++function drawRev(){const q=pendQ(),rq=NEWS.filter(n=>n.st==='review'&&n.origin==='rss');
++ const inboxCards=q.map(i=>{const d=AD.review[i.id];return`<div class="card"><div class="cb"><span class="tg">${esc(i.source)}</span>${d?'<span class="newchip">مُرجَع</span>':''}<h3>${esc(i.title)}</h3><p class="mut">${esc(i.summary)}</p><small>${ago(i.at)}${safeU(i.link)?` · <a href="${esc(i.link)}" target="_blank" rel="noopener" style="color:var(--blue)">رابط المصدر</a>`:''}${d&&d.note?' · ملاحظة: '+esc(d.note):''}</small><div class="acts" style="margin-top:8px;flex-wrap:wrap"><button onclick="revEdit('${i.id}')">تحرير ونشر</button><button onclick="revRet('${i.id}')">إرجاع</button><button class="dl" onclick="revRej('${i.id}')">رفض</button></div></div></div>`}).join('');
++ const rssCards=rq.map(n=>`<div class="card"><div class="cb"><span class="tg">${esc(n.src||'RSS')}</span><h3>${esc(n.t)}</h3><p class="mut">${esc((n.b||'').slice(0,220))}</p><small>${ago(n.at)}${safeU(n.srcUrl)?` · <a href="${esc(n.srcUrl)}" target="_blank" rel="noopener" style="color:var(--blue)">رابط المصدر</a>`:''}${n.holdReason?' · '+esc(n.holdReason):''}</small><div class="acts" style="margin-top:8px;flex-wrap:wrap">${SEN()?`<button onclick="revAct('${n.id}','published')">اعتماد ونشر</button>`:''}<button onclick="ed('${n.id}')">تحرير ونشر</button>${SEN()?`<button class="dl" onclick="revAct('${n.id}','rejected')">رفض</button>`:''}</div></div></div>`).join('');
++ $('#ad').innerHTML=`<div class="bar"><b style="flex:1;align-self:center">طابور المراجعة (${q.length+rq.length})</b><button onclick="importNow()">استيراد الآن</button></div><small>كل خبر مستورد لازم يتراجع ويتعتمد قبل النشر. الاعتماد بيتسجل باسمك ووقته في سجل التدقيق، ومفيش نشر تلقائي.</small>`+(rq.length?`<h4>مستورد من RSS — في انتظار اعتماد (${rq.length})</h4>`+rssCards:'')+inboxCards+((rq.length||inboxCards)?'':'<p class="empty">مفيش أخبار مستوردة بتنتظر المراجعة.</p>')}
+ function revEdit(id){const i=AD.inbox.find(x=>x.id===id);if(!i)return;S.fromInbox=id;S.edit=null;S.vfile=null;S.img='';S.imgs=[];S.pre={t:i.title,b:i.summary,cat:CATS.includes(i.cat)?i.cat:'أخبار مصر',src:i.source,srcUrl:safeU(i.link)?i.link:'',au:'',fb:[]};S.tab='new';render()}
+-async function decide(id,st,note){try{await mutF('review.json',{decisions:{}},x=>{x.decisions[id]={status:st,note:note||'',at:now(),by:'admin'}},'Review: '+st);AD.review[id]={status:st,note:note||'',at:now()};drawRev();toast('تم')}catch(e){toast(e.message)}}
++async function decide(id,st,note){try{await mutF('review.json',{decisions:{}},x=>{x.decisions[id]={status:st,note:note||'',at:now(),by:(USR&&USR.email)||'admin',byName:(USR&&USR.name)||'',byRole:ROLE()}},'Review: '+st);AD.review[id]={status:st,note:note||'',at:now()};drawRev();toast('تم')}catch(e){toast(e.message)}}
+ function revRej(id){const n=prompt('سبب الرفض (اختياري)');if(n===null)return;decide(id,'rejected',n.trim())}
+ function revRet(id){const n=prompt('ملاحظة للتعديل');if(n===null)return;decide(id,'returned',n.trim())}
+ async function aSrc(){$('#ad').innerHTML=LOADING;await loadAD();if(S.tab==='src')drawSrc()}
+-function drawSrc(){$('#ad').innerHTML=`<h4>مصادر الاستيراد (RSS)</h4>${AD.sources.map(x=>`<div class="row"><div><b>${esc(x.name)}</b> ${x.active===false?'<span class="st pending">متوقف</span>':'<span class="st published">يعمل</span>'}<br><small style="word-break:break-all">${esc(x.url)}${x.cat?' · '+esc(x.cat):''}${x.group?' · '+esc(x.group):''}${x.country?' · '+esc(x.country):''}</small><br><small class="mut">${x.mode==='auto'?'نشر تلقائي':'طابور مراجعة'}</small>${x.lic?`<br><small class="mut">ترخيص: ${esc(x.lic)}</small>`:''}</div><div class="acts"><button onclick="srcForm('${x.id}')">تعديل</button><button onclick="srcTog('${x.id}')">${x.active===false?'تشغيل':'إيقاف'}</button><button class="dl" onclick="srcDel('${x.id}')">حذف</button></div></div>`).join('')||'<p class="empty">مفيش مصادر.</p>'}<div class="two"><button class="ob" onclick="srcForm()">+ مصدر جديد</button><button class="ob" onclick="importNow()">استيراد الآن</button></div><small>بيتفحص كل نص ساعة تقريباً. المصادر بوضع \"نشر تلقائي\" بتنزل أخبارها مباشرة في أقسامها (العنوان وملخص قصير ورابط المصدر)، والباقي بيدخل طابور المراجعة. الأخبار التلقائية بتتمسح بعد ٣ أيام.</small>`}
++function drawSrc(){$('#ad').innerHTML=`<h4>مصادر الاستيراد (RSS)</h4>${AD.sources.map(x=>`<div class="row"><div><b>${esc(x.name)}</b> ${x.active===false?'<span class="st pending">متوقف</span>':'<span class="st published">يعمل</span>'}<br><small style="word-break:break-all">${esc(x.url)}${x.cat?' · '+esc(x.cat):''}${x.group?' · '+esc(x.group):''}${x.country?' · '+esc(x.country):''}</small><br><small class="mut">${x.mode==='auto'?'سحب أوسع':'طابور مراجعة'}</small>${x.lic?`<br><small class="mut">ترخيص: ${esc(x.lic)}</small>`:''}</div><div class="acts"><button onclick="srcForm('${x.id}')">تعديل</button><button onclick="srcTog('${x.id}')">${x.active===false?'تشغيل':'إيقاف'}</button><button class="dl" onclick="srcDel('${x.id}')">حذف</button></div></div>`).join('')||'<p class="empty">مفيش مصادر.</p>'}<div class="two"><button class="ob" onclick="srcForm()">+ مصدر جديد</button><button class="ob" onclick="importNow()">استيراد الآن</button></div><small>بيتفحص كل نص ساعة تقريباً. كل عنصر جاي من أي مصدر بيدخل طابور المراجعة، ومفيش نشر تلقائي: النشر محتاج اعتماد موثّق من رئيس التحرير أو رئيس المجلس.</small>`}
+ async function srcSave(fn,msg){try{const x=await mutF('sources.json',{sources:[]},fn,msg);AD.sources=x.sources;drawSrc();toast('تم')}catch(e){toast(e.message)}}
+ function srcAdd(){const n=(prompt('اسم المصدر')||'').trim();if(!n)return;const u=(prompt('رابط RSS (يبدأ بـ https://)')||'').trim();if(!safeU(u))return toast('الرابط لازم يبدأ بـ https://');const c=(prompt('القسم الافتراضي: '+CATS.join(' / '),'أخبار مصر')||'').trim();srcSave(x=>{x.sources.push({id:'s'+now().toString(36),name:n,url:u,cat:c,active:true})},'Source: '+n)}
+ function srcTog(id){srcSave(x=>{const e=x.sources.find(y=>y.id===id);if(e)e.active=e.active===false}, 'Toggle source')}
+diff --git a/scripts/approve_publish.py b/scripts/approve_publish.py
+new file mode 100644
+index 00000000..f556ff63
+--- /dev/null
++++ b/scripts/approve_publish.py
+@@ -0,0 +1,88 @@
++#!/usr/bin/env python3
++"""يعتمد أو يرفض عناصر RSS المحجوزة للمراجعة، بقرار موثّق (مين/إمتى/إيه).
++
++    python3 scripts/approve_publish.py --list
++    python3 scripts/approve_publish.py --approve r1a2b3c4d5e6 \
++        --actor-email editor@mirsad.news --actor-name "اسم المحرر" \
++        --actor-role editor_in_chief --reason "راجعته ونشر"
++    python3 scripts/approve_publish.py --reject r1a2b3c4d5e6 ... \
++        --actor-email editor@mirsad.news --actor-name "اسم المحرر" \
++        --actor-role editor_in_chief --reason "المصدر غير موثوق"
++
++مفيش نشر تلقائي في السكربت ده: أي نشر محتاج قرار موثّق من دور عليا، وكل قرار
++بيتكتب في data/publish_audit.jsonl.
++"""
++import argparse
++import os
++import sys
++
++sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
++import review_gate as g
++
++
++def show_pending():
++    news = g.load(g.NEWS_PATH, {'news': []}).get('news', [])
++    items = g.pending_items(news)
++    if not items:
++        print('مفيش عناصر في انتظار المراجعة.')
++        return 0
++    print('في انتظار المراجعة: %d' % len(items))
++    for n in items:
++        print('- %s | %s | %s%s' % (n.get('id'), n.get('src', ''), n.get('t', ''),
++                                    (' | ' + n['holdReason']) if n.get('holdReason') else ''))
++    return 0
++
++
++def main(argv=None):
++    p = argparse.ArgumentParser(description='اعتماد أو رفض عناصر RSS المحجوزة للمراجعة')
++    p.add_argument('--list', action='store_true', help='اعرض العناصر اللي في انتظار المراجعة')
++    p.add_argument('--approve', nargs='+', metavar='ID', help='معرّفات العناصر اللي هتتعتمد وتتنشر')
++    p.add_argument('--reject', nargs='+', metavar='ID', help='معرّفات العناصر اللي هترفض')
++    p.add_argument('--actor-email', help='إيميل المحرر اللي بياخد القرار')
++    p.add_argument('--actor-name', help='اسم المحرر اللي بياخد القرار')
++    p.add_argument('--actor-role', help='دور المحرر: chairman أو editor_in_chief')
++    p.add_argument('--reason', help='سبب القرار (مطلوب، بيتسجل في التدقيق)')
++    args = p.parse_args(argv)
++
++    if args.list:
++        return show_pending()
++    if bool(args.approve) == bool(args.reject):
++        p.error('اختار --list أو --approve أو --reject (واحد بس)')
++
++    actor = {'email': args.actor_email, 'name': args.actor_name, 'role': args.actor_role}
++    ids = args.approve or args.reject
++
++    try:
++        actor = g.validate_approver(actor)
++        reason = g.check_reason(args.reason)
++        news_db = g.load(g.NEWS_PATH, {'news': []})
++        news = news_db.get('news', [])
++        # التحقق من كل العناصر قبل أي كتابة: القرار كله يمشي أو يترفض كله
++        for item_id in ids:
++            g._find(news, item_id)
++    except g.GateError as e:
++        print('مرفوض: %s' % e)
++        return 2
++
++    rows = []
++    for item_id in ids:
++        if args.approve:
++            item, row = g.promote(news, item_id, actor, reason)
++        else:
++            item, row = g.reject(news, item_id, actor, reason)
++        rows.append(row)
++
++    news_db['news'] = news
++    news_db['version'] = int(news_db.get('version', 0)) + 1
++    g.save(g.NEWS_PATH, news_db)
++
++    verb = 'اعتُمد واتنشر' if args.approve else 'اترفض'
++    for row in rows:
++        print('%s: %s | %s' % (verb, row['itemId'], row['title'][:80]))
++    print('القرار مسجّل باسم %s (%s) في %s' % (actor['name'], actor['email'], g.AUDIT_PATH))
++    print('الوجهات المتأثرة: %s' % ', '.join(g.DESTINATIONS))
++    return 0
++
++
++if __name__ == '__main__':
++    sys.exit(main())
+diff --git a/scripts/import_rss.py b/scripts/import_rss.py
+index f0a56758..03ed83da 100644
+--- a/scripts/import_rss.py
++++ b/scripts/import_rss.py
+@@ -1,14 +1,13 @@
+ #!/usr/bin/env python3
+ """Imports items from RSS/Atom sources.
+ 
+-mode=review (default): items wait in data/inbox.json for approval.
+-mode=auto: items are held as suggestions in data/inbox.json too. A feed item reaches
+-data/news.json only when auto-publishing is switched on twice, explicitly:
+-PUBLISHING_ENABLED=true in the environment AND "allowAutoPublish": true on that
+-source. If either one is missing the item waits for a human editor.
+-A third rule always wins over both switches: anything that touches Israeli affairs
+-(keywords, category or source listed in data/editorial_rules.json) is held for a
+-human editor and never auto-published.
++كل عنصر جاي من مصدر بيتحجز للمراجعة: بيتكتب في data/news.json بحالة st="review"،
++وعمره ما بيتكتب بحالة st="published" من السكربت ده. النشر محتاج قرار موثّق من محرر
++من الأدوار العليا: إما اعتماد من المنصة، أو scripts/approve_publish.py بالاسم
++والإيميل والدور والسبب. كل قرار بيتكتب في data/publish_audit.jsonl (مين/إمتى/إيه).
++
++mode=auto مبقاش ينشر حاجة: بيغيّر حدود السحب والمدة بس، والعنصر بيفضل مقترح للمراجعة.
++قاعدة الشأن الإسرائيلي (data/editorial_rules.json) بتتحجز برضه وبتتسجل بسبب الحجز.
+ Writes data/sources_status.json."""
+ import json, hashlib, os, re, html, time, sys, gzip, urllib.request, urllib.error
+ from xml.etree import ElementTree as ET
+@@ -33,19 +32,16 @@ def safe(u):
+     u = (u or '').strip()
+     return u if re.match(r'^https?://', u) else ''
+ 
+-# ===== بوابة النشر التلقائي =====
+-# mode=auto لوحده مبقاش ينشر. النشر التلقائي محتاج موافقتين صريحتين مع بعض:
+-#   1) PUBLISHING_ENABLED=true في البيئة (مطفأ افتراضيًا: غياب المتغير أو أي قيمة تانية = ممنوع)
+-#   2) allowAutoPublish: true جوه المصدر نفسه في data/sources.json
+-# أي واحدة ناقصة ⇒ الخبر بيروح طابور المراجعة كاقتراح (suggested) ومش بيتنشر.
++# ===== بوابة المراجعة =====
++# مفيش نشر تلقائي خالص: كل عنصر بيتحجز بحالة st="review" في data/news.json،
++# والنشر بيحصل بعد كده بقرار موثّق (مين/إمتى/إيه) من محرر من الأدوار العليا.
++# القرار بيتكتب في data/publish_audit.jsonl عن طريق scripts/review_gate.py.
++sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
++import review_gate
++# PUBLISHING_ENABLED بقت متجاهلة تمامًا (بنطبع تنبيه لو لسه موجودة في البيئة).
+ PUBLISHING_ENABLED = os.environ.get('PUBLISHING_ENABLED', '').strip().lower() == 'true'
+ 
+ 
+-def auto_publish_allowed(source):
+-    """True بس لما المنصة مفعّلة للنشر التلقائي والمصدر معاه موافقة صريحة."""
+-    return PUBLISHING_ENABLED and source.get('allowAutoPublish') is True
+-
+-
+ # ===== حجز الشأن الإسرائيلي للمراجعة =====
+ # صفحة الشفافية بتوعد إن أخبار الشأن الإسرائيلي لا تُنشر تلقائيًا. القاعدة دي بتطبّق
+ # الوعد: أي عنصر بيتطابق مع قواعد data/editorial_rules.json بيتحجز في الطابور
+@@ -188,7 +184,6 @@ links = {n.get('srcUrl') for n in nlist if n.get('srcUrl')}
+ norm = lambda t: re.sub(r'[^\w]+', '', t or '')[:60]
+ titles = {norm(n.get('t')) for n in nlist}
+ added = pub = held = held_sources = held_rule = 0
+-CAP_AUTO = 60
+ status = []
+ active_sources = [s for s in sources if s.get('active', True) and (safe(s.get('url')) or s.get('url', '').startswith('file://'))]
+ _google_lock = threading.Lock()
+@@ -241,13 +236,9 @@ for s in sources:
+         status.append(st)
+         continue
+     auto = s.get('mode') == 'auto'
+-    # auto لوحده مش كفاية للنشر: لازم allowAutoPublish + PUBLISHING_ENABLED
+-    can_publish_auto = auto and auto_publish_allowed(s)
+-    if auto and not can_publish_auto:
+-        held_sources += 1
+-        print('auto mode held for review:', s.get('name'))
++    # مفيش نشر تلقائي: وضع auto بيغيّر حدود السحب والمدة بس، والعنصر بيفضل للمراجعة
+     st['auto'] = auto
+-    st['autoPublish'] = can_publish_auto
++    st['autoPublish'] = False
+     st['held'] = 0
+     st['heldRule'] = 0
+     lim = int(s.get('max', 3 if auto else 20))
+@@ -268,47 +259,42 @@ for s in sources:
+         if 'news.google.com' not in s.get('url', ''):
+             srcname = ''
+         sname = srcname or s.get('name', '')
+-        # الشأن الإسرائيلي بيتحجز دايمًا، حتى لو المفتاحين مفتوحين
+-        hold_reason = hold_reason_for(s, title, desc, sname, RULES) if auto else ''
+-        if can_publish_auto and not hold_reason:
+-            if pub >= CAP_AUTO:
+-                continue
+-            summ = clean(desc, 320)
+-            if summ.startswith(title[:40]) or len(summ) < 30:
+-                summ = ''
+-            body = (summ + '\n\n' if summ else '') + 'المصدر: ' + sname
+-            nlist.append({'id': 'a' + iid, 'h': [], 't': title, 'b': body, 'cat': s.get('cat') or 'أخبار مصر', 'src': sname,
+-                          'au': '', 'gov': '', 'kw': '', 'vid': link if s.get('video') else '', 'srcUrl': link, 'note': '', 'brand': '', 'an': None,
+-                          'img': img, 'imgs': [img] if img else [], 'st': 'published', 'by': 'auto', 'auto': 1, 'byE': '',
+-                          'rn': '', 'at': at, 'later': 0, 'fb': []})
+-            titles.add(norm(title))
+-            if link:
+-                links.add(link)
+-            pub += 1
+-        else:
+-            row = {'id': iid, 'sid': s.get('id', ''), 'source': sname, 'cat': s.get('cat', ''),
+-                   'title': title, 'summary': clean(desc), 'link': link, 'at': at, 'imported': now}
+-            if auto:
+-                # مصدر auto من غير الموافقتين أو بخبر محجوز: بيوصل كمقترح للمحرر مش كخبر منشور
+-                row['suggested'] = 1
+-                row['mode'] = 'auto'
+-                st['held'] += 1
+-                held += 1
+-                if hold_reason:
+-                    row['holdReason'] = hold_reason
+-                    st['heldRule'] += 1
+-                    held_rule += 1
+-            items.append(row)
+-            added += 1
++        # مفيش نشر هنا: العنصر بيتحجز للمراجعة، والقرار بعد كده لازم يكون موثّق
++        hold_reason = hold_reason_for(s, title, desc, sname, RULES)
++        summ = clean(desc, 320)
++        if summ.startswith(title[:40]) or len(summ) < 30:
++            summ = ''
++        body = (summ + '\n\n' if summ else '') + 'المصدر: ' + sname
++        row = {'id': 'r' + iid, 'h': [], 't': title, 'b': body, 'cat': s.get('cat') or 'أخبار مصر',
++               'src': sname, 'au': '', 'gov': '', 'kw': '', 'vid': link if s.get('video') else '',
++               'srcUrl': link, 'note': '', 'brand': '', 'an': None,
++               'img': img, 'imgs': [img] if img else [], 'st': 'review', 'by': 'rss-import',
++               'byE': '', 'rn': '', 'at': at, 'later': 0, 'fb': [],
++               'origin': 'rss', 'sourceId': s.get('id', ''), 'mode': s.get('mode', 'review'),
++               'suggested': 1 if auto else 0, 'imported': now}
++        if hold_reason:
++            row['holdReason'] = hold_reason
++            st['heldRule'] += 1
++            held_rule += 1
++        nlist.append(row)
++        titles.add(norm(title))
++        if link:
++            links.add(link)
++        st['held'] += 1
++        held += 1
++        added += 1
++        review_gate.append_audit(
++            'staged_for_review', row, review_gate.MACHINE_ACTOR,
++            reason=('حجز: ' + hold_reason) if hold_reason else ('مصدر auto' if auto else 'طابور المراجعة'),
++            extra={'mode': row['mode']})
+         have.add(iid)
+         n += 1
+     st['new'] = n
+     status.append(st)
+ items.sort(key=lambda i: i['at'], reverse=True)
+ inbox['items'] = items[:300]
+-if added:
+-    with open('data/inbox.json', 'w', encoding='utf-8') as f:
+-        json.dump(inbox, f, ensure_ascii=False, indent=1)
++# data/inbox.json مبقى مش مسار المراجعة: العناصر بتتحجز في news.json بحالة review
++# (الملف القديم كان مستثنى من git، فكانت العناصر بتضيع مع كل تشغيل).
+ def og_image(url):
+     try:
+         req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0 (compatible; MirsadBot/1.0)'})
+@@ -387,7 +373,7 @@ image_candidates = []
+ for n in nlist:
+     if len(image_candidates) >= 20:
+         break
+-    if n.get('auto') and not n.get('img') and n.get('srcUrl') and not n.get('imgTried') and n.get('imgFail', 0) < 3:
++    if n.get('origin') == 'rss' and n.get('st') == 'review' and not n.get('img') and n.get('srcUrl') and not n.get('imgTried') and n.get('imgFail', 0) < 3:
+         image_candidates.append(n)
+ with ThreadPoolExecutor(max_workers=5) as pool:
+     image_results = list(pool.map(fetch_image, image_candidates))
+@@ -423,6 +409,17 @@ for n in sorted(nlist, key=lambda n: n.get('at', 0), reverse=True):
+             continue
+     _keep.append(n)
+ nlist[:] = _keep
++# الطابور ميكبرش بلا حد: بنشيل عناصر المراجعة الأقدم من ١٤ يوم أو الزيادة عن ٣٠٠
++MAX_PENDING = 300
++_pending = sorted([n for n in nlist if n.get('st') == 'review' and n.get('origin') == 'rss'],
++                  key=lambda n: n.get('at', 0), reverse=True)
++_drop = [n for n in _pending if n.get('at', 0) < now - 14 * 86400000] + _pending[MAX_PENDING:]
++if _drop:
++    _drop_ids = {n['id'] for n in _drop}
++    nlist[:] = [n for n in nlist if n['id'] not in _drop_ids]
++    for n in _drop:
++        review_gate.append_audit('expired_pending', n, review_gate.MACHINE_ACTOR,
++                                 reason='عنصر مراجعة قديم اتشال من الطابور')
+ if pub or len(nlist) != before:
+     nlist.sort(key=lambda n: n.get('at', 0), reverse=True)
+     NEWS['news'] = nlist
+@@ -431,5 +428,7 @@ if pub or len(nlist) != before:
+         json.dump(NEWS, f, ensure_ascii=False, separators=(',', ':'))
+ with open('data/sources_status.json', 'w', encoding='utf-8') as f:
+     json.dump({'at': now, 'published': pub, 'queued': added, 'sources': status}, f, ensure_ascii=False, indent=1)
+-print('auto-published', pub, 'queued', added, 'held-for-review', held, 'held-israel', held_rule,
+-      'auto-sources-held', held_sources, 'PUBLISHING_ENABLED', PUBLISHING_ENABLED)
++if PUBLISHING_ENABLED:
++    print('تنبيه: PUBLISHING_ENABLED متجاهل — كل عناصر RSS بتستنى اعتماد موثّق قبل النشر')
++print('staged-for-review', added, 'held-for-review', held, 'held-israel', held_rule,
++      'published-by-import', pub)
+diff --git a/scripts/review_gate.py b/scripts/review_gate.py
+new file mode 100644
+index 00000000..9a506982
+--- /dev/null
++++ b/scripts/review_gate.py
+@@ -0,0 +1,166 @@
++#!/usr/bin/env python3
++"""بوابة المراجعة الموثّقة لمنصة مِرصد.
++
++القواعد:
++- أي عنصر جاي من مصدر RSS بيتحجز بحالة st="review" (قيد المراجعة) في data/news.json،
++  ومبيتنشرش لوحده أبدًا.
++- النشر محتاج قرار موثّق من محرر من الأدوار العليا (رئيس مجلس الإدارة أو رئيس التحرير):
++  اسم + إيميل + دور + سبب مكتوب.
++- كل قرار (استيراد، اعتماد، رفض، انتهاء صلاحية) بيتكتب في data/publish_audit.jsonl
++  بسطر JSON فيه مين/إمتى/إيه، والعنصر، والوجهات اللي القرار بيأثر عليها.
++"""
++import json
++import os
++import time
++from datetime import datetime, timezone
++
++AUDIT_PATH = os.environ.get('MIRSAD_AUDIT_PATH', 'data/publish_audit.jsonl')
++NEWS_PATH = os.environ.get('MIRSAD_NEWS_PATH', 'data/news.json')
++AUDIT_MAX_LINES = 5000
++
++# الأدوار اللي تقدر تعتمد النشر. نفس أدوار المنصة في worker/worker.js (SENIOR).
++APPROVER_ROLES = {'chairman': 'رئيس مجلس الإدارة', 'editor_in_chief': 'رئيس التحرير'}
++
++# الوجهات اللي بيأثر عليها قرار النشر في news.json:
++# الموقع (الصفحات + sitemap) والتطبيق (نفس الملف). صفحات فيسبوك الخمسة
++# ليها موافقة منفصلة قبل كل نشر، ومش بتتنشر من السكربت ده.
++DESTINATIONS = ['website', 'android_app']
++
++# حالات العنصر اللي تعتبر "في انتظار المراجعة".
++PENDING_STATES = ('review', 'returned', 'pending_review')
++
++MACHINE_ACTOR = {'email': 'rss-import@mirsad.local', 'name': 'استيراد RSS', 'role': 'system'}
++
++
++class GateError(Exception):
++    """قرار مرفوض. الرسالة بتتعرض للمستخدم زي ما هي."""
++
++
++def now_ms():
++    return int(time.time() * 1000)
++
++
++def iso(ms):
++    return datetime.fromtimestamp(ms / 1000, timezone.utc).astimezone().isoformat(timespec='seconds')
++
++
++def load(path, default):
++    try:
++        with open(path, encoding='utf-8') as f:
++            return json.load(f)
++    except Exception:
++        return default
++
++
++def save(path, data):
++    with open(path, 'w', encoding='utf-8') as f:
++        json.dump(data, f, ensure_ascii=False, separators=(',', ':'))
++
++
++def append_audit(action, item, actor, reason='', news_id='', destinations=None, path=None, extra=None):
++    """بيكتب سطر تدقيق واحد ويرجّعه. مين/إمتى/إيه + العنصر + الوجهات."""
++    at = now_ms()
++    actor = actor or {}
++    row = {
++        'at': at,
++        'atIso': iso(at),
++        'action': str(action),
++        'itemId': str(item.get('id', '')),
++        'title': str(item.get('t') or item.get('title') or '')[:300],
++        'source': str(item.get('src') or item.get('source') or '')[:200],
++        'actor': {
++            'email': str(actor.get('email') or ''),
++            'name': str(actor.get('name') or ''),
++            'role': str(actor.get('role') or ''),
++        },
++        'reason': str(reason or '')[:500],
++        'destinations': list(destinations if destinations is not None else DESTINATIONS),
++    }
++    if news_id:
++        row['newsId'] = str(news_id)
++    if item.get('holdReason'):
++        row['holdReason'] = str(item['holdReason'])[:300]
++    if extra:
++        row.update(extra)
++    path = path or AUDIT_PATH
++    folder = os.path.dirname(path)
++    if folder:
++        os.makedirs(folder, exist_ok=True)
++    lines = []
++    if os.path.exists(path):
++        with open(path, encoding='utf-8') as f:
++            lines = [ln for ln in f.read().splitlines() if ln.strip()]
++    lines.append(json.dumps(row, ensure_ascii=False))
++    with open(path, 'w', encoding='utf-8') as f:
++        f.write('\n'.join(lines[-AUDIT_MAX_LINES:]) + '\n')
++    return row
++
++
++def validate_approver(actor):
++    """بيرجّع المحرر بعد التحقق، أو يرفع GateError لو الموافقة مش موثّقة."""
++    a = {k: str((actor or {}).get(k) or '').strip() for k in ('email', 'name', 'role')}
++    if not a['email'] or '@' not in a['email']:
++        raise GateError('الموافقة محتاجة إيميل المحرر اللي وافق')
++    if not a['name']:
++        raise GateError('الموافقة محتاجة اسم المحرر اللي وافق')
++    if a['role'] not in APPROVER_ROLES:
++        raise GateError('الدور "' + (a['role'] or 'فاضي') + '" مش من صلاحيات الاعتماد ('
++                        + ' / '.join(APPROVER_ROLES.values()) + ')')
++    return a
++
++
++def check_reason(reason):
++    reason = str(reason or '').strip()
++    if len(reason) < 5:
++        raise GateError('القرار محتاج سبب مكتوب (5 حروف على الأقل)')
++    return reason
++
++
++def pending_items(news_list):
++    """العناصر اللي في انتظار المراجعة، الأحدث الأول."""
++    return sorted([n for n in news_list if n.get('st') in PENDING_STATES],
++                  key=lambda n: n.get('at', 0), reverse=True)
++
++
++def _find(news_list, item_id):
++    item = next((n for n in news_list if str(n.get('id')) == str(item_id)), None)
++    if item is None:
++        raise GateError('مفيش عنصر بالمعرّف ده: ' + str(item_id))
++    if item.get('st') not in PENDING_STATES:
++        raise GateError('العنصر "' + str(item_id) + '" حالته ' + str(item.get('st'))
++                        + ' — مش في انتظار المراجعة')
++    return item
++
++
++def promote(news_list, item_id, actor, reason, at=None, path=None):
++    """اعتماد ونشر عنصر واحد. بيرجّع (العنصر، سطر التدقيق)."""
++    actor = validate_approver(actor)
++    reason = check_reason(reason)
++    item = _find(news_list, item_id)
++    at = at or now_ms()
++    item['sourceAt'] = item.get('sourceAt') or item.get('at')
++    item['st'] = 'published'
++    item['at'] = at
++    item['by'] = actor['name']
++    item['byE'] = actor['email']
++    item['rn'] = ''
++    item['approval'] = {'by': actor['name'], 'byE': actor['email'], 'role': actor['role'],
++                        'at': at, 'reason': reason, 'via': 'approve_publish'}
++    row = append_audit('approved', item, actor, reason=reason, news_id=item['id'], path=path)
++    return item, row
++
++
++def reject(news_list, item_id, actor, reason, at=None, path=None):
++    """رفض عنصر: مبيتنشرش، والسبب بيتسجل عليه وفي التدقيق."""
++    actor = validate_approver(actor)
++    reason = check_reason(reason)
++    item = _find(news_list, item_id)
++    at = at or now_ms()
++    item['st'] = 'rejected'
++    item['rn'] = reason
++    item['by'] = actor['name']
++    item['byE'] = actor['email']
++    item['approval'] = {'by': actor['name'], 'byE': actor['email'], 'role': actor['role'],
++                        'at': at, 'reason': reason, 'decision': 'rejected', 'via': 'approve_publish'}
++    row = append_audit('rejected', item, actor, reason=reason, news_id=item['id'], path=path)
++    return item, row
+diff --git a/scripts/test_import_rss_gate.py b/scripts/test_import_rss_gate.py
+index 255434d4..53b184f5 100644
+--- a/scripts/test_import_rss_gate.py
++++ b/scripts/test_import_rss_gate.py
+@@ -1,12 +1,13 @@
+ #!/usr/bin/env python3
+-"""اختبار بوابة النشر التلقائي وحجز الشأن الإسرائيلي في scripts/import_rss.py
++"""حارس بوابة النشر في scripts/import_rss.py (بيتشغّل في CI قبل كل استيراد).
+ 
+ بيتشغّل بدون شبكة: المصدر في الاختبار ملف RSS محلي (file://)، فمفيش أي طلب خارجي.
++
+ بيغطي حاجتين:
+-  1) mode=auto لوحده مبقاش ينشر، والنشر التلقائي محتاج PUBLISHING_ENABLED=true
+-     + allowAutoPublish: true على المصدر مع بعض.
+-  2) أخبار الشأن الإسرائيلي بتتحجز للمراجعة حتى لو المفتاحين مفتوحين
+-     (كلمة مفتاحية، تصنيف، أو مصدر مذكور في data/editorial_rules.json).
++  1) الاستيراد مبيتنشرش أي حاجة بنفسه: كل عنصر بيتحجز بحالة review، حتى لو
++     mode=auto و allowAutoPublish: true و PUBLISHING_ENABLED=true مع بعض.
++  2) أخبار الشأن الإسرائيلي بتتحجز بسبب مسجّل (كلمة مفتاحية، تصنيف، أو مصدر
++     مذكور في data/editorial_rules.json).
+ 
+     python3 scripts/test_import_rss_gate.py
+ """
+@@ -37,8 +38,8 @@ def feed_xml(titles):
+ 
+ 
+ def run_case(*, mode='auto', allow_auto=None, publishing=None, titles=None,
+-             rules=None, source_cat='أخبار مصر', source_name='مصدر اختبار'):
+-    """بيشغّل الاستيراد في مجلد مؤقت ويرجّع (النتيجة، news، inbox، status)."""
++             rules=None, source_cat='أخبار مصر', source_name='مصدر اختبار', raw_rules=None):
++    """بيشغّل الاستيراد في مجلد مؤقت ويرجّع (النتيجة، news، audit، status)."""
+     titles = titles or [CLEAN_TITLE, CLEAN_TITLE + ' 2']
+     tmp = tempfile.mkdtemp(prefix='mirsad-gate-')
+     root = Path(tmp)
+@@ -54,6 +55,8 @@ def run_case(*, mode='auto', allow_auto=None, publishing=None, titles=None,
+     if rules is not None:
+         (root / 'data' / 'editorial_rules.json').write_text(
+             json.dumps(rules, ensure_ascii=False), encoding='utf-8')
++    if raw_rules is not None:
++        (root / 'data' / 'editorial_rules.json').write_text(raw_rules, encoding='utf-8')
+     (root / 'feed.xml').write_text(feed_xml(titles), encoding='utf-8')
+ 
+     env = {k: v for k, v in os.environ.items() if k != 'PUBLISHING_ENABLED'}
+@@ -63,10 +66,18 @@ def run_case(*, mode='auto', allow_auto=None, publishing=None, titles=None,
+     proc = subprocess.run([sys.executable, str(SCRIPT)], cwd=tmp, env=env,
+                           capture_output=True, text=True)
+     news = json.loads((root / 'data' / 'news.json').read_text(encoding='utf-8'))['news']
+-    inbox_file = root / 'data' / 'inbox.json'
+-    inbox = json.loads(inbox_file.read_text(encoding='utf-8'))['items'] if inbox_file.exists() else []
++    audit_file = root / 'data' / 'publish_audit.jsonl'
++    audit = [json.loads(ln) for ln in audit_file.read_text(encoding='utf-8').splitlines() if ln.strip()] if audit_file.exists() else []
+     status = json.loads((root / 'data' / 'sources_status.json').read_text(encoding='utf-8'))
+-    return proc, news, inbox, status
++    return proc, news, audit, status
++
++
++def staged(news):
++    return [n for n in news if n.get('st') == 'review']
++
++
++def published(news):
++    return [n for n in news if n.get('st') == 'published']
+ 
+ 
+ FAILS = []
+@@ -83,118 +94,101 @@ def check(name, cond, detail=''):
+ 
+ 
+ def main():
+-    # ===== 1) بوابة النشر التلقائي =====
+-    proc, news, inbox, status = run_case(mode='auto')
+-    check('mode=auto لوحده مينشرش أي خبر', len(news) == 0,
+-          'news.json فيه %d خبر' % len(news))
+-    check('mode=auto لوحده ميروحش طابور المراجعة كاقتراح', len(inbox) == 2,
+-          'inbox فيه %d عنصر' % len(inbox))
+-    check('الاقتراح متعلّم suggested=1', all(i.get('suggested') == 1 for i in inbox),
+-          str([i.get('suggested') for i in inbox]))
+-    check('الاقتراح متعلّم mode=auto', all(i.get('mode') == 'auto' for i in inbox))
++    # ===== 1) مفيش نشر تلقائي بأي شكل =====
++    proc, news, audit, status = run_case(mode='auto')
++    check('mode=auto لوحده مينشرش أي خبر', len(published(news)) == 0,
++          'news.json فيه %d منشور' % len(published(news)))
++    check('mode=auto لوحده بيحجز العناصر للمراجعة', len(staged(news)) == 2,
++          'review=%d' % len(staged(news)))
++    check('العنصر المحجوز متعلّم origin=rss', all(n.get('origin') == 'rss' for n in staged(news)))
+     check('سكربت الاستيراد خلص بنجاح', proc.returncode == 0, proc.stderr[-400:])
+     check('حالة المصدر بتقول autoPublish=false',
+-          status['sources'][0].get('autoPublish') is False, json.dumps(status['sources'][0], ensure_ascii=False))
+-    check('حالة المصدر بتحسب العناصر المحتجزة', status['sources'][0].get('held') == 2,
++          status['sources'][0].get('autoPublish') is False,
+           json.dumps(status['sources'][0], ensure_ascii=False))
++    check('حالة المصدر بتحسب العناصر المحجزة', status['sources'][0].get('held') == 2,
++          json.dumps(status['sources'][0], ensure_ascii=False))
++    check('التدقيق فيه سطر staged_for_review لكل عنصر', len([r for r in audit if r['action'] == 'staged_for_review']) == 2)
+ 
+-    proc, news, inbox, _ = run_case(mode='auto', publishing='true')
+-    check('PUBLISHING_ENABLED=true من غير allowAutoPublish مينشرش', len(news) == 0,
+-          'news.json فيه %d خبر' % len(news))
+-
+-    proc, news, inbox, _ = run_case(mode='auto', allow_auto=True, publishing='false')
+-    check('allowAutoPublish لوحده والمفتاح مطفأ مينشرش', len(news) == 0,
+-          'news.json فيه %d خبر' % len(news))
+-
+-    proc, news, inbox, status = run_case(mode='auto', allow_auto=True, publishing='true')
+-    check('بالموافقتين الصريحتين بينشر', len(news) == 2, 'news.json فيه %d خبر' % len(news))
+-    check('الخبر المنشور متعلّم by=auto و st=published',
+-          all(n.get('by') == 'auto' and n.get('st') == 'published' for n in news))
+-    check('بالموافقتين مفيش اقتراحات في الطابور', len(inbox) == 0,
+-          'inbox فيه %d عنصر' % len(inbox))
++    proc, news, audit, status = run_case(mode='auto', publishing='true', allow_auto=True)
++    check('PUBLISHING_ENABLED=true + allowAutoPublish مينشرش برضه', len(published(news)) == 0,
++          'news.json فيه %d منشور' % len(published(news)))
++    check('وبيحجز العناصر للمراجعة', len(staged(news)) == 2, 'review=%d' % len(staged(news)))
++    check('التنبيه بيوضّح إن PUBLISHING_ENABLED متجاهل',
++          'PUBLISHING_ENABLED متجاهل' in proc.stdout, proc.stdout[-300:])
+ 
+-    proc, news, inbox, _ = run_case(mode='review')
+-    check('mode=review مينشرش وبيدخل الطابور', len(news) == 0 and len(inbox) == 2,
+-          'news=%d inbox=%d' % (len(news), len(inbox)))
++    proc, news, audit, status = run_case(mode='review')
++    check('mode=review مينشرش وبيدخل المراجعة', len(published(news)) == 0 and len(staged(news)) == 2,
++          'pub=%d review=%d' % (len(published(news)), len(staged(news))))
+ 
+-    # ===== 2) حجز الشأن الإسرائيلي (المفتاحين مفتوحين) =====
++    # ===== 2) حجز الشأن الإسرائيلي =====
+     both = dict(allow_auto=True, publishing='true')
+ 
+-    proc, news, inbox, status = run_case(titles=[ISRAEL_TITLE], **both)
+-    check('إسرائيلي + المفتاحين مفتوحين: مفيش نشر', len(news) == 0,
+-          'news.json فيه %d خبر' % len(news))
+-    check('إسرائيلي + المفتاحين مفتوحين: بيتحجز في الطابور', len(inbox) == 1,
+-          'inbox فيه %d عنصر' % len(inbox))
+-    check('سبب الحجز متسجّل على العنصر', bool(inbox) and inbox[0].get('holdReason'),
+-          json.dumps(inbox[0] if inbox else {}, ensure_ascii=False))
+-    check('العنصر المحجوز متعلّم suggested=1 و mode=auto',
+-          bool(inbox) and inbox[0].get('suggested') == 1 and inbox[0].get('mode') == 'auto')
++    proc, news, audit, status = run_case(titles=[ISRAEL_TITLE], **both)
++    check('إسرائيلي: مفيش نشر', len(published(news)) == 0, 'pub=%d' % len(published(news)))
++    check('إسرائيلي: بيتحجز في المراجعة', len(staged(news)) == 1, 'review=%d' % len(staged(news)))
++    check('سبب الحجز متسجّل على العنصر', bool(staged(news)) and staged(news)[0].get('holdReason'),
++          json.dumps(staged(news)[:1], ensure_ascii=False))
++    check('سبب الحجز متسجّل في التدقيق',
++          any(r.get('holdReason') for r in audit), json.dumps(audit[:1], ensure_ascii=False))
+     check('حالة المصدر بتحسب heldRule', status['sources'][0].get('heldRule') == 1,
+           json.dumps(status['sources'][0], ensure_ascii=False))
+ 
+     # نفس الخبر بالإملاء الثاني (اسرائيل / الاسرائيلى) لازم يتحجز برضه
+-    proc, news, inbox, _ = run_case(titles=['قرار اسرائيلى جديد بشأن التصعيد'], **both)
+-    check('إملاء مختلف (اسرائيلى) بيتحجز', len(news) == 0 and len(inbox) == 1,
+-          'news=%d inbox=%d' % (len(news), len(inbox)))
++    proc, news, audit, status = run_case(titles=['قرار اسرائيلى جديد بشأن التصعيد'], **both)
++    check('إملاء مختلف (اسرائيلى) بيتحجز', len(published(news)) == 0 and len(staged(news)) == 1,
++          'pub=%d review=%d' % (len(published(news)), len(staged(news))))
+ 
+     # تصنيف إسرائيلي على المصدر
+-    proc, news, inbox, _ = run_case(titles=[CLEAN_TITLE], source_cat='الشأن الإسرائيلي', **both)
+-    check('تصنيف إسرائيلي على المصدر بيتحجز', len(news) == 0 and len(inbox) == 1,
+-          'news=%d inbox=%d' % (len(news), len(inbox)))
++    proc, news, audit, status = run_case(titles=[CLEAN_TITLE], source_cat='الشأن الإسرائيلي', **both)
++    check('تصنيف إسرائيلي على المصدر بيتحجز', len(published(news)) == 0 and len(staged(news)) == 1,
++          'pub=%d review=%d' % (len(published(news)), len(staged(news))))
+ 
+     # مصدر مذكور بالاسم في القواعد
+     custom = {'holdForReview': {'sourceNames': ['مصدر حساس']}}
+-    proc, news, inbox, _ = run_case(titles=[CLEAN_TITLE], source_name='مصدر حساس',
+-                                    rules=custom, **both)
++    proc, news, audit, status = run_case(titles=[CLEAN_TITLE], source_name='مصدر حساس',
++                                         rules=custom, **both)
+     check('مصدر مذكور بالاسم في editorial_rules بيتحجز',
+-          len(news) == 0 and len(inbox) == 1, 'news=%d inbox=%d' % (len(news), len(inbox)))
++          len(published(news)) == 0 and len(staged(news)) == 1,
++          'pub=%d review=%d' % (len(published(news)), len(staged(news))))
+ 
+     # كلمة مفتاحية مخصّصة من الملف (قابلية التعديل من غير كود)
+     custom = {'holdForReview': {'keywords': ['الكنيست', 'قرار مخصص']}}
+-    proc, news, inbox, _ = run_case(titles=['قرار مخصص جديد'], rules=custom, **both)
++    proc, news, audit, status = run_case(titles=['قرار مخصص جديد'], rules=custom, **both)
+     check('كلمة مفتاحية مخصّصة من editorial_rules بيتحجز',
+-          len(news) == 0 and len(inbox) == 1, 'news=%d inbox=%d' % (len(news), len(inbox)))
+-    proc, news, inbox, _ = run_case(titles=['الكنيست يصوّت الليلة'], rules=custom, **both)
+-    check('الكلمة المخصّصة بتمنع النشر برضه', len(news) == 0, 'news.json فيه %d خبر' % len(news))
++          len(published(news)) == 0 and len(staged(news)) == 1,
++          'pub=%d review=%d' % (len(published(news)), len(staged(news))))
++    proc, news, audit, status = run_case(titles=['الكنيست يصوّت الليلة'], rules=custom, **both)
++    check('الكلمة المخصّصة بتمنع النشر برضه', len(published(news)) == 0,
++          'pub=%d' % len(published(news)))
+ 
+     # ملف القواعد مش موجود: الافتراضي لازم يفضل شغال
+-    proc, news, inbox, _ = run_case(titles=[ISRAEL_TITLE], rules=None, **both)
+-    check('من غير ملف قواعد الافتراضي بيحجز برضه', len(news) == 0 and len(inbox) == 1,
+-          'news=%d inbox=%d' % (len(news), len(inbox)))
++    proc, news, audit, status = run_case(titles=[ISRAEL_TITLE], rules=None, **both)
++    check('من غير ملف قواعد الافتراضي بيحجز برضه', len(published(news)) == 0 and len(staged(news)) == 1,
++          'pub=%d review=%d' % (len(published(news)), len(staged(news))))
+ 
+     # ملف القواعد باظ (JSON غير صالح): الفشل في اتجاه الحجز مش النشر
+-    tmp = tempfile.mkdtemp(prefix='mirsad-bad-')
+-    root = Path(tmp)
+-    (root / 'data').mkdir()
+-    (root / 'data' / 'sources.json').write_text(json.dumps({'sources': [
+-        {'id': 's1', 'name': 'مصدر اختبار', 'cat': 'أخبار مصر', 'active': True,
+-         'url': 'file://' + str(root / 'feed.xml'), 'mode': 'auto', 'allowAutoPublish': True}]},
+-        ensure_ascii=False), encoding='utf-8')
+-    (root / 'data' / 'news.json').write_text(json.dumps({'version': 1, 'news': []}), encoding='utf-8')
+-    (root / 'data' / 'editorial_rules.json').write_text('{not json', encoding='utf-8')
+-    (root / 'feed.xml').write_text(feed_xml([ISRAEL_TITLE]), encoding='utf-8')
+-    proc = subprocess.run([sys.executable, str(SCRIPT)], cwd=tmp,
+-                          env={**os.environ, 'PUBLISHING_ENABLED': 'true'},
+-                          capture_output=True, text=True)
+-    news = json.loads((root / 'data' / 'news.json').read_text(encoding='utf-8'))['news']
+-    check('ملف قواعد باظ: بيرجع للافتراضي وبيحجز', len(news) == 0,
+-          'news.json فيه %d خبر' % len(news))
++    proc, news, audit, status = run_case(titles=[ISRAEL_TITLE], raw_rules='{not json', **both)
++    check('ملف قواعد باظ: بيرجع للافتراضي وبيحجز', len(published(news)) == 0 and len(staged(news)) == 1,
++          'pub=%d review=%d' % (len(published(news)), len(staged(news))))
+     check('ملف قواعد باظ: السكربت مبيقعش', proc.returncode == 0, proc.stderr[-300:])
+ 
+-    # خبر عادي + خبر إسرائيلي مع بعض: العادي ينشر والمحجوز يتحجز
+-    proc, news, inbox, _ = run_case(titles=[CLEAN_TITLE, ISRAEL_TITLE], **both)
+-    check('خلط: العادي ينشر والإسرائيلي يتحجز',
+-          len(news) == 1 and len(inbox) == 1
+-          and news[0]['t'] == CLEAN_TITLE and ISRAEL_TITLE == inbox[0]['title'],
+-          'news=%s inbox=%s' % ([n['t'] for n in news], [i['title'] for i in inbox]))
++    # خبر عادي + خبر إسرائيلي مع بعض: الاتنين محجوزين، والمحجوز بس عليه سبب
++    proc, news, audit, status = run_case(titles=[CLEAN_TITLE, ISRAEL_TITLE], **both)
++    by_title = {n.get('t'): n for n in news}
++    check('خلط: الاتنين محجوزين ومفيش نشر', len(published(news)) == 0 and len(staged(news)) == 2,
++          'pub=%d review=%d' % (len(published(news)), len(staged(news))))
++    check('خلط: المحجوز بس عليه سبب حجز',
++          bool(by_title.get(ISRAEL_TITLE, {}).get('holdReason')) and not by_title.get(CLEAN_TITLE, {}).get('holdReason'),
++          json.dumps([{k: v.get('holdReason')} for k, v in by_title.items()], ensure_ascii=False))
+ 
+     # دقة المطابقة: كلمة لاتينية قصيرة جوه كلمة تانية متحجزش الخبر
+-    proc, news, inbox, _ = run_case(titles=['midfielder signs a new deal with the club'], **both)
+-    check('midfielder مش بيتحجز بسبب idf', len(news) == 1 and len(inbox) == 0,
+-          'news=%d inbox=%d' % (len(news), len(inbox)))
+-    proc, news, inbox, _ = run_case(titles=['IDF announces exercises in the north'], **both)
+-    check('IDF كلمة مستقلة بتتحجز', len(news) == 0 and len(inbox) == 1,
+-          'news=%d inbox=%d' % (len(news), len(inbox)))
++    proc, news, audit, status = run_case(titles=['midfielder signs a new deal with the club'], **both)
++    check('midfielder مش بيتحجز بسبب idf',
++          len(staged(news)) == 1 and not staged(news)[0].get('holdReason'),
++          json.dumps(staged(news)[:1], ensure_ascii=False)[:200])
++    proc, news, audit, status = run_case(titles=['IDF announces exercises in the north'], **both)
++    check('IDF كلمة مستقلة بتتحجز', len(staged(news)) == 1 and bool(staged(news)[0].get('holdReason')),
++          json.dumps(staged(news)[:1], ensure_ascii=False)[:200])
+ 
+     print()
+     if FAILS:
+diff --git a/scripts/test_review_gate.py b/scripts/test_review_gate.py
+new file mode 100644
+index 00000000..84633559
+--- /dev/null
++++ b/scripts/test_review_gate.py
+@@ -0,0 +1,223 @@
++#!/usr/bin/env python3
++"""اختبارات بوابة المراجعة الموثّقة (دفعة ١ — مِرصد).
++
++بتتشغّل بدون شبكة: المصدر ملف RSS محلي (file://)، فمفيش أي طلب خارجي.
++
++بتغطي:
++  1) عنصر RSS ما بيتنشرش من غير مراجعة، حتى لو mode=auto و allowAutoPublish
++     و PUBLISHING_ENABLED=true كلهم مع بعض.
++  2) العنصر المحجوز بيبان في news.json بحالة review، وملف الصفحات (gen_pages)
++     مبيولّدش له صفحة، يعني مش بيوصل الموقع ولا التطبيق.
++  3) الاعتماد محتاج قرار موثّق: اسم + إيميل + دور من الأدوار العليا + سبب.
++  4) العنصر المعتمد بيتنشر، والرفض مبيتنشرش.
++  5) الـaudit log بيسجّل الحالتين بسطر فيه مين/إمتى/إيه.
++
++    python3 scripts/test_review_gate.py
++"""
++import json
++import os
++import subprocess
++import sys
++import tempfile
++import time
++from email.utils import formatdate
++from pathlib import Path
++
++HERE = Path(__file__).resolve().parent
++IMPORT = HERE / 'import_rss.py'
++APPROVE = HERE / 'approve_publish.py'
++GEN = HERE / 'gen_pages.py'
++
++TITLE = 'خبر اختبار عن الأسعار في السوق المحلي'
++SUMMARY = 'ملخص تجريبي طويل بما يكفي لتجاوز حد الثلاثين حرفًا في سكربت الاستيراد.'
++APPROVER = ['--actor-email', 'chief@mirsad.news', '--actor-name', 'رئيس التحرير', '--actor-role', 'editor_in_chief']
++REASON = 'راجعته وتأكدت من المصدر'
++
++FAILS = []
++TOTAL = [0]
++
++
++def check(name, cond, detail=''):
++    TOTAL[0] += 1
++    if cond:
++        print('PASS  ' + name)
++    else:
++        print('FAIL  ' + name + ('  <- ' + detail if detail else ''))
++        FAILS.append(name)
++
++
++def feed_xml(titles):
++    now = formatdate(time.time(), usegmt=True)
++    items = ''.join(
++        '<item><title>%s</title><link>https://example.com/a%d</link>'
++        '<description>%s</description><pubDate>%s</pubDate></item>' % (t, i, SUMMARY, now)
++        for i, t in enumerate(titles))
++    return ('<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel>'
++            '<title>feed</title>%s</channel></rss>' % items)
++
++
++def make_repo(titles=None, mode='auto', allow_auto=True, rules=None):
++    """مجلد مؤقت فيه مصدر auto ومفتاح النشر التلقائي مفتوح في البيئة."""
++    root = Path(tempfile.mkdtemp(prefix='mirsad-review-'))
++    (root / 'data').mkdir()
++    src = {'id': 's1', 'name': 'مصدر اختبار', 'cat': 'أخبار مصر', 'active': True,
++           'url': 'file://' + str(root / 'feed.xml'), 'mode': mode}
++    if allow_auto is not None:
++        src['allowAutoPublish'] = allow_auto
++    (root / 'data' / 'sources.json').write_text(
++        json.dumps({'sources': [src]}, ensure_ascii=False), encoding='utf-8')
++    (root / 'data' / 'news.json').write_text(
++        json.dumps({'version': 1, 'news': []}, ensure_ascii=False), encoding='utf-8')
++    if rules is not None:
++        (root / 'data' / 'editorial_rules.json').write_text(
++            json.dumps(rules, ensure_ascii=False), encoding='utf-8')
++    (root / 'feed.xml').write_text(feed_xml(titles or [TITLE, TITLE + ' 2']), encoding='utf-8')
++    (root / 'robots.txt').write_text('User-agent: *\nAllow: /\n', encoding='utf-8')
++    return root
++
++
++def run(script, root, *args, publishing='true'):
++    env = {k: v for k, v in os.environ.items() if k != 'PUBLISHING_ENABLED'}
++    if publishing is not None:
++        env['PUBLISHING_ENABLED'] = publishing
++    return subprocess.run([sys.executable, str(script)] + list(args), cwd=str(root),
++                          env=env, capture_output=True, text=True)
++
++
++def news_of(root):
++    return json.loads((root / 'data' / 'news.json').read_text(encoding='utf-8'))['news']
++
++
++def audit_of(root):
++    p = root / 'data' / 'publish_audit.jsonl'
++    if not p.exists():
++        return []
++    return [json.loads(ln) for ln in p.read_text(encoding='utf-8').splitlines() if ln.strip()]
++
++
++def main():
++    # ===== 1) الاستيراد مبيتنشرش حتى بكل المفاتيح مفتوحة =====
++    root = make_repo()
++    proc = run(IMPORT, root)
++    news = news_of(root)
++    check('الاستيراد خلص بنجاح', proc.returncode == 0, proc.stderr[-400:])
++    check('mode=auto + allowAutoPublish + PUBLISHING_ENABLED مفيش أي نشر',
++          not [n for n in news if n.get('st') == 'published'],
++          json.dumps([(n.get('id'), n.get('st')) for n in news], ensure_ascii=False))
++    check('كل عنصر محجوز بحالة review', len(news) == 2 and all(n.get('st') == 'review' for n in news),
++          json.dumps([n.get('st') for n in news], ensure_ascii=False))
++    check('العنصر متعلّم origin=rss ومصدره مسجّل',
++          all(n.get('origin') == 'rss' and n.get('sourceId') == 's1' for n in news))
++    check('العنصر مرفوع عليه by=rss-import', all(n.get('by') == 'rss-import' for n in news))
++
++    rows = audit_of(root)
++    staged = [r for r in rows if r['action'] == 'staged_for_review']
++    check('التدقيق فيه سطر لكل عنصر محجوز', len(staged) == 2, 'rows=%d' % len(staged))
++    check('سطر التدقيق فيه مين/إمتى/إيه',
++          bool(staged) and all(r.get('at') and r.get('atIso') and r.get('actor', {}).get('email')
++                               and r.get('itemId') and r.get('title') for r in staged),
++          json.dumps(staged[:1], ensure_ascii=False))
++    check('سطر التدقيق بيسمّي الوجهات المتأثرة',
++          bool(staged) and staged[0].get('destinations') == ['website', 'android_app'])
++
++    # ===== 2) العنصر المحجوز مبيوصلش الموقع =====
++    gen = subprocess.run([sys.executable, str(GEN)], cwd=str(root), capture_output=True, text=True)
++    pages = list((root / 'n').glob('*.html')) if (root / 'n').exists() else []
++    check('gen_pages مبيولّدش صفحة لعنصر قيد المراجعة', gen.returncode == 0 and pages == [],
++          'pages=%s %s' % ([p.name for p in pages], gen.stderr[-300:]))
++    sitemap = (root / 'sitemap.xml').read_text(encoding='utf-8') if (root / 'sitemap.xml').exists() else ''
++    check('sitemap مفيهوش العنصر المحجوز', TITLE not in sitemap)
++
++    # ===== 3) الاعتماد من غير توثيق مرفوض =====
++    item_id = news[0]['id']
++    before = len(news_of(root))
++
++    proc = run(APPROVE, root, '--approve', item_id, '--actor-name', 'رئيس التحرير',
++               '--actor-role', 'editor_in_chief', '--reason', REASON, publishing=None)
++    check('اعتماد من غير إيميل مرفوض', proc.returncode == 2, proc.stdout[-200:])
++    check('اعتماد من غير إيميل مبيغيّرش news.json', len(news_of(root)) == before)
++
++    proc = run(APPROVE, root, '--approve', item_id, '--actor-email', 'rep@mirsad.news',
++               '--actor-name', 'مراسل', '--actor-role', 'reporter', '--reason', REASON, publishing=None)
++    check('اعتماد بدور مش من الأدوار العليا مرفوض', proc.returncode == 2, proc.stdout[-200:])
++    check('العنصر فضل قيد المراجعة بعد الرفض',
++          all(n.get('st') == 'review' for n in news_of(root)))
++
++    proc = run(APPROVE, root, '--approve', item_id, *APPROVER, '--reason', '', publishing=None)
++    check('اعتماد من غير سبب مكتوب مرفوض', proc.returncode == 2, proc.stdout[-200:])
++
++    proc = run(APPROVE, root, '--approve', 'r-doesnotexist', *APPROVER, '--reason', REASON, publishing=None)
++    check('اعتماد معرّف مش موجود مرفوض', proc.returncode == 2, proc.stdout[-200:])
++    check('مفيش سطر "approved" اتكتب في التدقيق من المحاولات المرفوضة',
++          not [r for r in audit_of(root) if r['action'] == 'approved'])
++
++    # ===== 4) الاعتماد الموثّق بينشر =====
++    proc = run(APPROVE, root, '--approve', item_id, *APPROVER, '--reason', REASON, publishing=None)
++    news = news_of(root)
++    item = next((n for n in news if n.get('id') == item_id), None)
++    check('الاعتماد الموثّق نجح', proc.returncode == 0, (proc.stdout + proc.stderr)[-300:])
++    check('العنصر المعتمد بقى published', bool(item) and item.get('st') == 'published',
++          json.dumps(item, ensure_ascii=False)[:300] if item else 'missing')
++    check('العنصر المعتمد عليه موافقة موثّقة (اسم/إيميل/دور/سبب)',
++          bool(item) and item.get('approval', {}).get('byE') == 'chief@mirsad.news'
++          and item['approval'].get('role') == 'editor_in_chief' and item['approval'].get('reason') == REASON)
++    check('العنصر المعتمد متسجّل باسم المحرر', bool(item) and item.get('byE') == 'chief@mirsad.news')
++
++    approved = [r for r in audit_of(root) if r['action'] == 'approved']
++    check('التدقيق سجّل الاعتماد بسطر واحد', len(approved) == 1, 'rows=%d' % len(approved))
++    check('سطر الاعتماد فيه مين/إمتى/إيه والعنصر',
++          bool(approved) and approved[0]['actor']['email'] == 'chief@mirsad.news'
++          and approved[0]['itemId'] == item_id and approved[0]['title'] == TITLE
++          and approved[0]['at'] > 0 and approved[0]['reason'] == REASON,
++          json.dumps(approved[:1], ensure_ascii=False))
++
++    gen = subprocess.run([sys.executable, str(GEN)], cwd=str(root), capture_output=True, text=True)
++    pages = list((root / 'n').glob('*.html')) if (root / 'n').exists() else []
++    check('بعد الاعتماد الصفحة اتولدت للموقع', gen.returncode == 0 and len(pages) == 1,
++          'pages=%s %s' % ([p.name for p in pages], gen.stderr[-300:]))
++
++    # اعتماد تاني لنفس العنصر مرفوض (مفيش نشر مكرر)
++    proc = run(APPROVE, root, '--approve', item_id, *APPROVER, '--reason', REASON, publishing=None)
++    check('اعتماد نفس العنصر تاني مرفوض', proc.returncode == 2, proc.stdout[-200:])
++
++    # ===== 5) الرفض مبيتنشرش وبيسجّل =====
++    other_id = news[1]['id'] if len(news) > 1 else None
++    proc = run(APPROVE, root, '--reject', other_id, *APPROVER, '--reason', 'المصدر غير موثوق', publishing=None)
++    news = news_of(root)
++    other = next((n for n in news if n.get('id') == other_id), None)
++    check('الرفض نجح', proc.returncode == 0, (proc.stdout + proc.stderr)[-300:])
++    check('العنصر المرفوض مش منشور', bool(other) and other.get('st') == 'rejected',
++          json.dumps(other, ensure_ascii=False)[:200] if other else 'missing')
++    rejected = [r for r in audit_of(root) if r['action'] == 'rejected']
++    check('التدقيق سجّل الرفض بسطر فيه السبب والاسم',
++          len(rejected) == 1 and rejected[0]['itemId'] == other_id
++          and rejected[0]['reason'] == 'المصدر غير موثوق'
++          and rejected[0]['actor']['email'] == 'chief@mirsad.news',
++          json.dumps(rejected[:1], ensure_ascii=False))
++
++    # ===== 6) قاعدة الشأن الإسرائيلي بتحجز بسبب مسجّل =====
++    root2 = make_repo(titles=['نتنياهو يبحث ترتيبات أمنية جديدة'])
++    run(IMPORT, root2)
++    news2 = news_of(root2)
++    check('عنصر الشأن الإسرائيلي محجوز ومفيش نشر',
++          len(news2) == 1 and news2[0].get('st') == 'review', json.dumps(news2, ensure_ascii=False)[:200])
++    check('سبب الحجز مسجّل على العنصر وفي التدقيق',
++          bool(news2) and news2[0].get('holdReason')
++          and any(r.get('holdReason') for r in audit_of(root2)),
++          json.dumps(news2[:1], ensure_ascii=False)[:200])
++
++    # ===== 7) سجل التدقيق ملف JSONL سليم ومتسلسل =====
++    rows = audit_of(root)
++    check('كل سطور التدقيق JSON سليم', len(rows) >= 4, 'rows=%d' % len(rows))
++    check('الترتيب الزمني للتدقيق تصاعدي', [r['at'] for r in rows] == sorted(r['at'] for r in rows))
++
++    print()
++    if FAILS:
++        print('فشل %d اختبار من أصل %d' % (len(FAILS), TOTAL[0]))
++        return 1
++    print('كل الاختبارات نجحت (%d)' % TOTAL[0])
++    return 0
++
++
++if __name__ == '__main__':
++    sys.exit(main())
+diff --git a/scripts/worker-tests.mjs b/scripts/worker-tests.mjs
+index 4a0c9709..409881c9 100644
+--- a/scripts/worker-tests.mjs
++++ b/scripts/worker-tests.mjs
+@@ -19,8 +19,10 @@ const env = {
+ 
+ // GitHub API stub
+ const ghCalls = [];
++const ghBodies = [];
+ globalThis.fetch = async (url, init = {}) => {
+   ghCalls.push(init.method + ' ' + String(url).replace('https://api.github.com', ''));
++  if (init.body) { try { ghBodies.push({ url: String(url), method: init.method, body: JSON.parse(init.body) }); } catch (e) {} }
+   if (init.method === 'GET') {
+     const body = JSON.stringify({ version: 1, news: [] });
+     return new Response(JSON.stringify({ sha: 'sha-news', content: Buffer.from(body).toString('base64') }), { status: 200 });
+@@ -117,7 +119,16 @@ const okDb = { version: 2, news: [{ id: 'n1', t: 'خبر', st: 'review', byE: 'r
+ r = await call('/gh/data/news.json', { method: 'PUT', token: rep.token, origin: GH, body: { content: b64(JSON.stringify(okDb)), message: 'مراجعة' } });
+ ok('المراسل يبعت خبر للمراجعة', r.status === 201, 'status=' + r.status);
+ 
+-// 8 audit read by reporter
++// 8 نشر خبر مستورد من RSS: قرار موثّق + سطر في السجل
++const rssDb = { version: 3, news: [{ id: 'r1', t: 'خبر مستورد من مصدر', st: 'published', origin: 'rss' }] };
++r = await call('/gh/data/news.json', { method: 'PUT', token: chair.token, origin: GH, body: { content: b64(JSON.stringify(rssDb)), message: 'نشر' } });
++ok('رئيس التحرير ينشر خبر مستورد', r.status === 201, 'status=' + r.status);
++const lastPut = ghBodies.filter((b) => b.method === 'PUT' && b.url.includes('news.json')).pop();
++const sent = lastPut ? JSON.parse(Buffer.from(lastPut.body.content, 'base64').toString('utf8')) : { news: [{}] };
++ok('القرار الموثّق اتسجّل على الخبر المستورد', !!(sent.news[0].approval && sent.news[0].approval.byE === 'chair@b.co'), JSON.stringify(sent.news[0]));
++ok('سجل الأخبار فيه سطر اعتماد خبر مستورد', (sent.log || []).some((x) => String(x.act).includes('اعتماد نشر خبر مستورد')), JSON.stringify((sent.log || []).slice(0, 2)));
++
++// 9 audit read by reporter
+ r = await call('/audit', { token: rep.token, origin: GH });
+ ok('المراسل ما يقرأش سجل التدقيق 403', r.status === 403, 'status=' + r.status);
+ 
+diff --git a/worker/worker.js b/worker/worker.js
+index 31101e32..34e46cb5 100644
+--- a/worker/worker.js
++++ b/worker/worker.js
+@@ -91,6 +91,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+ function checkNews(user, oldDb, newDb, msg) {
+   if (!newDb || !Array.isArray(newDb.news)) throw new Error('بيانات غير صالحة');
+   const senior = SENIOR.includes(user.role), olds = new Map((oldDb.news || []).map((n) => [n.id, n])), news = newDb.news;
++  const approvals = [];
+   if (!senior) {
+     for (const k of new Set([...Object.keys(oldDb), ...Object.keys(newDb)])) {
+       if (['news', 'log', 'version'].includes(k)) continue;
+@@ -111,9 +112,17 @@ function checkNews(user, oldDb, newDb, msg) {
+       }
+     }
+   } else {
+-    for (const n of news) { const o = olds.get(n.id); if (!o) { n.byE = n.byE || user.email; n.by = n.by || user.name } else if (!same(o, n) && n.st !== o.st) { n.rb = user.name; n.rbE = user.email; n.rbAt = Date.now() } }
++    for (const n of news) {
++      const o = olds.get(n.id);
++      if (!o) { n.byE = n.byE || user.email; n.by = n.by || user.name } else if (!same(o, n) && n.st !== o.st) { n.rb = user.name; n.rbE = user.email; n.rbAt = Date.now() }
++      // خبر مستورد من RSS: أول نشر لازم يتحمّل قرار موثّق (مين/إمتى) على الخبر وفي السجل
++      if (n.st === 'published' && (n.origin === 'rss' || n.auto === 1 || n.inboxId) && (!o || o.st !== 'published')) {
++        if (!n.approval || !n.approval.byE) n.approval = { by: user.name, byE: user.email, role: user.role, at: Date.now(), via: 'platform' };
++        approvals.push({ at: Date.now(), by: user.name, role: user.role, act: 'اعتماد نشر خبر مستورد: ' + String(n.t || '').slice(0, 120) });
++      }
++    }
+   }
+-  newDb.log = [{ at: Date.now(), by: user.name, role: user.role, act: msg }].concat(oldDb.log || []).slice(0, 300);
++  newDb.log = approvals.concat([{ at: Date.now(), by: user.name, role: user.role, act: msg }], oldDb.log || []).slice(0, 300);
+   return newDb;
+ }
+ 
+-- 
+2.34.1
+
+
+From 37cb039646063b7bc66b70a8079241228dcd6052 Mon Sep 17 00:00:00 2001
+From: mirsad-batch1 <mirsad-batch1@users.noreply.github.com>
+Date: Wed, 16 Dec 2026 11:53:37 +0200
+Subject: [PATCH 2/2] =?UTF-8?q?batch1:=20=D8=B3=D9=8A=D8=A7=D8=B3=D8=A9=20?=
+ =?UTF-8?q?=D9=86=D8=B4=D8=B1=20=D8=AA=D9=84=D9=82=D8=A7=D8=A6=D9=8A=20?=
+ =?UTF-8?q?=D9=84=D9=84=D9=85=D9=88=D9=82=D8=B9=20=D9=88=D8=A7=D9=84=D8=AA?=
+ =?UTF-8?q?=D8=B7=D8=A8=D9=8A=D9=82=20+=20=D8=B3=D8=AC=D9=84=20=D8=AA?=
+ =?UTF-8?q?=D8=AF=D9=82=D9=8A=D9=82=20=D8=AE=D8=A7=D8=B5?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+قرارات ١٦ ديسمبر:
+- data/publish_policy.json: مكان واحد لتفعيل/إطفاء النشر التلقائي، بقرار موثّق وسبب،
+  والوجهات محصورة في website/android_app (أي محاولة لإضافة فيسبوك بتتشال).
+- import_rss.py: التلقائي محتاج سياسة مفعّلة + مصدر موثوق (allowAutoPublish) +
+  مفيش حجز تحريري؛ غير كده العنصر بيروح طابور المراجعة.
+- review_gate.py: سجل تدقيق خاص (D1 لو متظبّط، وإلا ~/.mirsad/publish_audit.jsonl)،
+  بمعرّف مجزّأ بدل الإيميل، وكل سطر فيه المصدر ووقت القراءة وسبب الأهلية.
+- approve_publish.py: الاعتماد البشري للموقع والتطبيق بس.
+- worker.js: الخبر التلقائي مش محتاج قرار بشري، والمستورد المحجوز بيسجّل قرار موثّق.
+- scripts/publish_audit_schema.sql: جدول D1 للسجل.
+- اختبارات: 36 (حارس الاستيراد) + 37 (بوابة المراجعة) + 33 (الـWorker).
+---
+ .github/workflows/import-news.yml |  11 +-
+ .gitignore                        |   3 +
+ data/publish_policy.json          |  22 +++
+ index.html                        |   4 +-
+ scripts/approve_publish.py        |   6 +-
+ scripts/import_rss.py             |  92 +++++++----
+ scripts/publish_audit_schema.sql  |  18 +++
+ scripts/review_gate.py            | 146 ++++++++++++++---
+ scripts/test_import_rss_gate.py   | 159 +++++++++---------
+ scripts/test_review_gate.py       | 258 +++++++++++++++++-------------
+ worker/worker.js                  |   2 +-
+ 11 files changed, 468 insertions(+), 253 deletions(-)
+ create mode 100644 data/publish_policy.json
+ create mode 100644 scripts/publish_audit_schema.sql
+
+diff --git a/.github/workflows/import-news.yml b/.github/workflows/import-news.yml
+index 52860ad7..ac67416b 100644
+--- a/.github/workflows/import-news.yml
++++ b/.github/workflows/import-news.yml
+@@ -15,13 +15,14 @@ concurrency:
+ jobs:
+   import:
+     runs-on: ubuntu-latest
+-    # مفيش نشر تلقائي: كل عنصر RSS بيتحجز بحالة review في news.json، والنشر محتاج
+-    # اعتماد موثّق من محرر من الأدوار العليا (مين/إمتى/إيه في data/publish_audit.jsonl).
++    # النشر التلقائي للموقع والتطبيق بس، ومن مصادر موثوقة بس، ومتحكوم من
++    # data/publish_policy.json (مكان واحد للإطفاء). أي عنصر مش مؤهل بيتحجز للمراجعة.
++    # صفحات فيسبوك خارج النطاق دايمًا. سجل التدقيق في مخزن خاص (D1 أو بره الريبو).
+     steps:
+       - uses: actions/checkout@v4
+-      - name: 'Guard: no auto-publish, review gate, Israel-affairs hold'
+-        # بيفشل الـworkflow لو رجع أي نشر تلقائي أو اتشال حجز الشأن الإسرائيلي
+-        # أو اتفتحت بوابة المراجعة من غير قرار موثّق
++      - name: 'Guard: site-only auto-publish, review gate, Israel-affairs hold'
++        # بيفشل الـworkflow لو النشر التلقائي خرج عن الموقع والتطبيق، أو اتشال
++        # حجز الشأن الإسرائيلي، أو اتفتحت بوابة المراجعة من غير قرار موثّق
+         run: |
+           python3 scripts/test_import_rss_gate.py
+           python3 scripts/test_review_gate.py
+diff --git a/.gitignore b/.gitignore
+index ecfb511d..b0d9883a 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -16,5 +16,8 @@ data/sources.json
+ data/review.json
+ data/sources_status.json
+ 
++# سجل تدقيق النشر: مخزن خاص (D1 أو ~/.mirsad). لو حد حطّه جوه الريبو بالغلط، ميتكمّش.
++data/publish_audit.jsonl
++
+ # Python bytecode
+ __pycache__/
+diff --git a/data/publish_policy.json b/data/publish_policy.json
+new file mode 100644
+index 00000000..85a9e81c
+--- /dev/null
++++ b/data/publish_policy.json
+@@ -0,0 +1,22 @@
++{
++ "version": 1,
++ "autoPublish": {
++  "enabled": true,
++  "destinations": [
++   "website",
++   "android_app"
++  ],
++  "reason": "قرار ١٦ ديسمبر ٢٠٢٦: الموقع والتطبيق أجندة أخبار بتتحدث كل نص ساعة، فالنشر التلقائي مسموح لهم من المصادر الموثوقة بس. صفحات فيسبوك خارج النطاق.",
++  "approvedBy": "رئيس مجلس الإدارة",
++  "approvedAt": "2026-12-16"
++ },
++ "trustedSources": {
++  "ids": [],
++  "names": []
++ },
++ "notes": [
++  "الإطفاء من مكان واحد: autoPublish.enabled = false في الملف ده، أو امسح الملف كله (أي نقص = مقفول).",
++  "المصدر الموثوق = allowAutoPublish: true في إعداد المصدر، ولو trustedSources فيها أسماء/معرّفات يبقى لازم يكون منها كمان.",
++  "الوجهات الاجتماعية (facebook_pages) مش مسموحة هنا ولا ليها استثناء: كل نشر عليها بموافقة صريحة منفصلة."
++ ]
++}
+diff --git a/index.html b/index.html
+index c8e160ca..606143a0 100644
+--- a/index.html
++++ b/index.html
+@@ -462,13 +462,13 @@ async function aRev(){$('#ad').innerHTML=LOADING;await loadAD();if(S.tab==='rev'
+ function drawRev(){const q=pendQ(),rq=NEWS.filter(n=>n.st==='review'&&n.origin==='rss');
+  const inboxCards=q.map(i=>{const d=AD.review[i.id];return`<div class="card"><div class="cb"><span class="tg">${esc(i.source)}</span>${d?'<span class="newchip">مُرجَع</span>':''}<h3>${esc(i.title)}</h3><p class="mut">${esc(i.summary)}</p><small>${ago(i.at)}${safeU(i.link)?` · <a href="${esc(i.link)}" target="_blank" rel="noopener" style="color:var(--blue)">رابط المصدر</a>`:''}${d&&d.note?' · ملاحظة: '+esc(d.note):''}</small><div class="acts" style="margin-top:8px;flex-wrap:wrap"><button onclick="revEdit('${i.id}')">تحرير ونشر</button><button onclick="revRet('${i.id}')">إرجاع</button><button class="dl" onclick="revRej('${i.id}')">رفض</button></div></div></div>`}).join('');
+  const rssCards=rq.map(n=>`<div class="card"><div class="cb"><span class="tg">${esc(n.src||'RSS')}</span><h3>${esc(n.t)}</h3><p class="mut">${esc((n.b||'').slice(0,220))}</p><small>${ago(n.at)}${safeU(n.srcUrl)?` · <a href="${esc(n.srcUrl)}" target="_blank" rel="noopener" style="color:var(--blue)">رابط المصدر</a>`:''}${n.holdReason?' · '+esc(n.holdReason):''}</small><div class="acts" style="margin-top:8px;flex-wrap:wrap">${SEN()?`<button onclick="revAct('${n.id}','published')">اعتماد ونشر</button>`:''}<button onclick="ed('${n.id}')">تحرير ونشر</button>${SEN()?`<button class="dl" onclick="revAct('${n.id}','rejected')">رفض</button>`:''}</div></div></div>`).join('');
+- $('#ad').innerHTML=`<div class="bar"><b style="flex:1;align-self:center">طابور المراجعة (${q.length+rq.length})</b><button onclick="importNow()">استيراد الآن</button></div><small>كل خبر مستورد لازم يتراجع ويتعتمد قبل النشر. الاعتماد بيتسجل باسمك ووقته في سجل التدقيق، ومفيش نشر تلقائي.</small>`+(rq.length?`<h4>مستورد من RSS — في انتظار اعتماد (${rq.length})</h4>`+rssCards:'')+inboxCards+((rq.length||inboxCards)?'':'<p class="empty">مفيش أخبار مستوردة بتنتظر المراجعة.</p>')}
++ $('#ad').innerHTML=`<div class="bar"><b style="flex:1;align-self:center">طابور المراجعة (${q.length+rq.length})</b><button onclick="importNow()">استيراد الآن</button></div><small>النشر التلقائي للموقع والتطبيق بس ومن المصادر الموثوقة. أي عنصر مش مؤهل لازم يتراجع ويتعتمد، والاعتماد بيتسجل باسمك ووقته في سجل التدقيق. صفحات فيسبوك بموافقة صريحة منفصلة.</small>`+(rq.length?`<h4>مستورد من RSS — في انتظار اعتماد (${rq.length})</h4>`+rssCards:'')+inboxCards+((rq.length||inboxCards)?'':'<p class="empty">مفيش أخبار مستوردة بتنتظر المراجعة.</p>')}
+ function revEdit(id){const i=AD.inbox.find(x=>x.id===id);if(!i)return;S.fromInbox=id;S.edit=null;S.vfile=null;S.img='';S.imgs=[];S.pre={t:i.title,b:i.summary,cat:CATS.includes(i.cat)?i.cat:'أخبار مصر',src:i.source,srcUrl:safeU(i.link)?i.link:'',au:'',fb:[]};S.tab='new';render()}
+ async function decide(id,st,note){try{await mutF('review.json',{decisions:{}},x=>{x.decisions[id]={status:st,note:note||'',at:now(),by:(USR&&USR.email)||'admin',byName:(USR&&USR.name)||'',byRole:ROLE()}},'Review: '+st);AD.review[id]={status:st,note:note||'',at:now()};drawRev();toast('تم')}catch(e){toast(e.message)}}
+ function revRej(id){const n=prompt('سبب الرفض (اختياري)');if(n===null)return;decide(id,'rejected',n.trim())}
+ function revRet(id){const n=prompt('ملاحظة للتعديل');if(n===null)return;decide(id,'returned',n.trim())}
+ async function aSrc(){$('#ad').innerHTML=LOADING;await loadAD();if(S.tab==='src')drawSrc()}
+-function drawSrc(){$('#ad').innerHTML=`<h4>مصادر الاستيراد (RSS)</h4>${AD.sources.map(x=>`<div class="row"><div><b>${esc(x.name)}</b> ${x.active===false?'<span class="st pending">متوقف</span>':'<span class="st published">يعمل</span>'}<br><small style="word-break:break-all">${esc(x.url)}${x.cat?' · '+esc(x.cat):''}${x.group?' · '+esc(x.group):''}${x.country?' · '+esc(x.country):''}</small><br><small class="mut">${x.mode==='auto'?'سحب أوسع':'طابور مراجعة'}</small>${x.lic?`<br><small class="mut">ترخيص: ${esc(x.lic)}</small>`:''}</div><div class="acts"><button onclick="srcForm('${x.id}')">تعديل</button><button onclick="srcTog('${x.id}')">${x.active===false?'تشغيل':'إيقاف'}</button><button class="dl" onclick="srcDel('${x.id}')">حذف</button></div></div>`).join('')||'<p class="empty">مفيش مصادر.</p>'}<div class="two"><button class="ob" onclick="srcForm()">+ مصدر جديد</button><button class="ob" onclick="importNow()">استيراد الآن</button></div><small>بيتفحص كل نص ساعة تقريباً. كل عنصر جاي من أي مصدر بيدخل طابور المراجعة، ومفيش نشر تلقائي: النشر محتاج اعتماد موثّق من رئيس التحرير أو رئيس المجلس.</small>`}
++function drawSrc(){$('#ad').innerHTML=`<h4>مصادر الاستيراد (RSS)</h4>${AD.sources.map(x=>`<div class="row"><div><b>${esc(x.name)}</b> ${x.active===false?'<span class="st pending">متوقف</span>':'<span class="st published">يعمل</span>'}<br><small style="word-break:break-all">${esc(x.url)}${x.cat?' · '+esc(x.cat):''}${x.group?' · '+esc(x.group):''}${x.country?' · '+esc(x.country):''}</small><br><small class="mut">${x.mode==='auto'?'سحب أوسع':'طابور مراجعة'}</small>${x.lic?`<br><small class="mut">ترخيص: ${esc(x.lic)}</small>`:''}</div><div class="acts"><button onclick="srcForm('${x.id}')">تعديل</button><button onclick="srcTog('${x.id}')">${x.active===false?'تشغيل':'إيقاف'}</button><button class="dl" onclick="srcDel('${x.id}')">حذف</button></div></div>`).join('')||'<p class="empty">مفيش مصادر.</p>'}<div class="two"><button class="ob" onclick="srcForm()">+ مصدر جديد</button><button class="ob" onclick="importNow()">استيراد الآن</button></div><small>بيتفحص كل نص ساعة تقريباً. المصادر الموثوقة بتنشر تلقائي على الموقع والتطبيق بس (بيتظبط من data/publish_policy.json)، وأي عنصر تاني بيدخل طابور المراجعة. صفحات فيسبوك مش بتتنشر من هنا.</small>`}
+ async function srcSave(fn,msg){try{const x=await mutF('sources.json',{sources:[]},fn,msg);AD.sources=x.sources;drawSrc();toast('تم')}catch(e){toast(e.message)}}
+ function srcAdd(){const n=(prompt('اسم المصدر')||'').trim();if(!n)return;const u=(prompt('رابط RSS (يبدأ بـ https://)')||'').trim();if(!safeU(u))return toast('الرابط لازم يبدأ بـ https://');const c=(prompt('القسم الافتراضي: '+CATS.join(' / '),'أخبار مصر')||'').trim();srcSave(x=>{x.sources.push({id:'s'+now().toString(36),name:n,url:u,cat:c,active:true})},'Source: '+n)}
+ function srcTog(id){srcSave(x=>{const e=x.sources.find(y=>y.id===id);if(e)e.active=e.active===false}, 'Toggle source')}
+diff --git a/scripts/approve_publish.py b/scripts/approve_publish.py
+index f556ff63..6d607a00 100644
+--- a/scripts/approve_publish.py
++++ b/scripts/approve_publish.py
+@@ -9,8 +9,8 @@
+         --actor-email editor@mirsad.news --actor-name "اسم المحرر" \
+         --actor-role editor_in_chief --reason "المصدر غير موثوق"
+ 
+-مفيش نشر تلقائي في السكربت ده: أي نشر محتاج قرار موثّق من دور عليا، وكل قرار
+-بيتكتب في data/publish_audit.jsonl.
++النشر من هنا بيوصل الموقع والتطبيق بس، ومحتاج قرار موثّق من دور عليا.
++صفحات فيسبوك مش بتتنشر من السكربت ده. كل قرار بيتكتب في سجل التدقيق الخاص.
+ """
+ import argparse
+ import os
+@@ -80,7 +80,7 @@ def main(argv=None):
+     for row in rows:
+         print('%s: %s | %s' % (verb, row['itemId'], row['title'][:80]))
+     print('القرار مسجّل باسم %s (%s) في %s' % (actor['name'], actor['email'], g.AUDIT_PATH))
+-    print('الوجهات المتأثرة: %s' % ', '.join(g.DESTINATIONS))
++    print('الوجهات المتأثرة: %s (صفحات فيسبوك بموافقة صريحة منفصلة)' % ', '.join(g.SITE_DESTINATIONS))
+     return 0
+ 
+ 
+diff --git a/scripts/import_rss.py b/scripts/import_rss.py
+index 03ed83da..5aefe570 100644
+--- a/scripts/import_rss.py
++++ b/scripts/import_rss.py
+@@ -32,13 +32,15 @@ def safe(u):
+     u = (u or '').strip()
+     return u if re.match(r'^https?://', u) else ''
+ 
+-# ===== بوابة المراجعة =====
+-# مفيش نشر تلقائي خالص: كل عنصر بيتحجز بحالة st="review" في data/news.json،
+-# والنشر بيحصل بعد كده بقرار موثّق (مين/إمتى/إيه) من محرر من الأدوار العليا.
+-# القرار بيتكتب في data/publish_audit.jsonl عن طريق scripts/review_gate.py.
++# ===== بوابة النشر =====
++# النشر التلقائي مسموح للموقع والتطبيق بس، ومن مصادر موثوقة بس، ومحتاج تفعيل صريح
++# في data/publish_policy.json (مكان واحد للإطفاء) مع سبب مسجّل.
++# كل عنصر مش مؤهل بيتحجز بحالة st="review" وبينتظر قرار موثّق من محرر من الأدوار العليا.
++# صفحات فيسبوك الخمسة خارج النطاق دايمًا: مفيش أي نشر اجتماعي من السكربت ده.
+ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+ import review_gate
+-# PUBLISHING_ENABLED بقت متجاهلة تمامًا (بنطبع تنبيه لو لسه موجودة في البيئة).
++POLICY = review_gate.load_policy()
++# PUBLISHING_ENABLED بقت متجاهلة (السياسة في data/publish_policy.json بس).
+ PUBLISHING_ENABLED = os.environ.get('PUBLISHING_ENABLED', '').strip().lower() == 'true'
+ 
+ 
+@@ -184,6 +186,7 @@ links = {n.get('srcUrl') for n in nlist if n.get('srcUrl')}
+ norm = lambda t: re.sub(r'[^\w]+', '', t or '')[:60]
+ titles = {norm(n.get('t')) for n in nlist}
+ added = pub = held = held_sources = held_rule = 0
++CAP_AUTO = 60
+ status = []
+ active_sources = [s for s in sources if s.get('active', True) and (safe(s.get('url')) or s.get('url', '').startswith('file://'))]
+ _google_lock = threading.Lock()
+@@ -236,9 +239,14 @@ for s in sources:
+         status.append(st)
+         continue
+     auto = s.get('mode') == 'auto'
+-    # مفيش نشر تلقائي: وضع auto بيغيّر حدود السحب والمدة بس، والعنصر بيفضل للمراجعة
++    # وضع auto لوحده مش كفاية: لازم سياسة مفعّلة + مصدر موثوق + مفيش حجز تحريري
++    src_allowed, src_why = review_gate.auto_publish_decision(s, POLICY)
++    if auto and not src_allowed:
++        held_sources += 1
++        print('auto held for review:', s.get('name'), '-', src_why)
+     st['auto'] = auto
+-    st['autoPublish'] = False
++    st['autoPublish'] = src_allowed
++    st['autoPublishReason'] = src_why
+     st['held'] = 0
+     st['heldRule'] = 0
+     lim = int(s.get('max', 3 if auto else 20))
+@@ -259,34 +267,51 @@ for s in sources:
+         if 'news.google.com' not in s.get('url', ''):
+             srcname = ''
+         sname = srcname or s.get('name', '')
+-        # مفيش نشر هنا: العنصر بيتحجز للمراجعة، والقرار بعد كده لازم يكون موثّق
++        # قرار الأهلية: مصدر موثوق + سياسة مفعّلة + مفيش حجز تحريري ⇒ موقع وتطبيق بس
+         hold_reason = hold_reason_for(s, title, desc, sname, RULES)
++        allowed, why = review_gate.auto_publish_decision(s, POLICY, hold_reason)
+         summ = clean(desc, 320)
+         if summ.startswith(title[:40]) or len(summ) < 30:
+             summ = ''
+         body = (summ + '\n\n' if summ else '') + 'المصدر: ' + sname
+-        row = {'id': 'r' + iid, 'h': [], 't': title, 'b': body, 'cat': s.get('cat') or 'أخبار مصر',
+-               'src': sname, 'au': '', 'gov': '', 'kw': '', 'vid': link if s.get('video') else '',
+-               'srcUrl': link, 'note': '', 'brand': '', 'an': None,
+-               'img': img, 'imgs': [img] if img else [], 'st': 'review', 'by': 'rss-import',
+-               'byE': '', 'rn': '', 'at': at, 'later': 0, 'fb': [],
+-               'origin': 'rss', 'sourceId': s.get('id', ''), 'mode': s.get('mode', 'review'),
+-               'suggested': 1 if auto else 0, 'imported': now}
+-        if hold_reason:
+-            row['holdReason'] = hold_reason
+-            st['heldRule'] += 1
+-            held_rule += 1
+-        nlist.append(row)
+-        titles.add(norm(title))
+-        if link:
+-            links.add(link)
+-        st['held'] += 1
+-        held += 1
+-        added += 1
+-        review_gate.append_audit(
+-            'staged_for_review', row, review_gate.MACHINE_ACTOR,
+-            reason=('حجز: ' + hold_reason) if hold_reason else ('مصدر auto' if auto else 'طابور المراجعة'),
+-            extra={'mode': row['mode']})
++        common = {'h': [], 't': title, 'b': body, 'cat': s.get('cat') or 'أخبار مصر',
++                  'src': sname, 'au': '', 'gov': '', 'kw': '', 'vid': link if s.get('video') else '',
++                  'srcUrl': link, 'note': '', 'brand': '', 'an': None,
++                  'img': img, 'imgs': [img] if img else [], 'byE': '', 'rn': '', 'at': at,
++                  'later': 0, 'fb': [], 'origin': 'rss', 'sourceId': s.get('id', ''),
++                  'mode': s.get('mode', 'review'), 'imported': now}
++        if allowed and pub < CAP_AUTO:
++            row = dict(common, id='a' + iid, st='published', by='auto', auto=1, autoPublished=1)
++            nlist.append(row)
++            titles.add(norm(title))
++            if link:
++                links.add(link)
++            pub += 1
++            review_gate.append_audit(
++                'auto_published', row, review_gate.MACHINE_ACTOR,
++                reason='أهلية النشر التلقائي: ' + why,
++                destinations=review_gate.SITE_DESTINATIONS,
++                extra={'eligibility': why, 'readAt': now,
++                       'policyReason': POLICY['autoPublish']['reason']})
++        else:
++            row = dict(common, id='r' + iid, st='review', by='rss-import',
++                       suggested=1 if auto else 0)
++            if hold_reason:
++                row['holdReason'] = hold_reason
++                st['heldRule'] += 1
++                held_rule += 1
++            nlist.append(row)
++            titles.add(norm(title))
++            if link:
++                links.add(link)
++            st['held'] += 1
++            held += 1
++            added += 1
++            review_gate.append_audit(
++                'staged_for_review', row, review_gate.MACHINE_ACTOR,
++                reason=('حجز: ' + hold_reason) if hold_reason else why,
++                destinations=review_gate.SITE_DESTINATIONS,
++                extra={'mode': row['mode']})
+         have.add(iid)
+         n += 1
+     st['new'] = n
+@@ -429,6 +454,7 @@ if pub or len(nlist) != before:
+ with open('data/sources_status.json', 'w', encoding='utf-8') as f:
+     json.dump({'at': now, 'published': pub, 'queued': added, 'sources': status}, f, ensure_ascii=False, indent=1)
+ if PUBLISHING_ENABLED:
+-    print('تنبيه: PUBLISHING_ENABLED متجاهل — كل عناصر RSS بتستنى اعتماد موثّق قبل النشر')
+-print('staged-for-review', added, 'held-for-review', held, 'held-israel', held_rule,
+-      'published-by-import', pub)
++    print('تنبيه: PUBLISHING_ENABLED متجاهل — السياسة في data/publish_policy.json بس')
++print('auto-published', pub, 'staged-for-review', added, 'held-for-review', held,
++      'held-israel', held_rule, 'auto-sources-held', held_sources,
++      'autoPublish', POLICY['autoPublish']['enabled'], 'destinations', POLICY['autoPublish']['destinations'])
+diff --git a/scripts/publish_audit_schema.sql b/scripts/publish_audit_schema.sql
+new file mode 100644
+index 00000000..2d2e1331
+--- /dev/null
++++ b/scripts/publish_audit_schema.sql
+@@ -0,0 +1,18 @@
++-- جدول سجل تدقيق النشر في D1 (مخزن خاص، مش في الريبو العام).
++-- الاستيراد بيكتب فيه لو الأسرار MIRSAD_D1_ACCOUNT_ID و MIRSAD_D1_DATABASE_ID
++-- و MIRSAD_D1_TOKEN متظبطة؛ غير كده بيكتب في ملف بره الريبو (~/.mirsad/publish_audit.jsonl).
++CREATE TABLE IF NOT EXISTS publish_audit (
++  at          INTEGER NOT NULL,   -- مللي ثانية
++  at_iso      TEXT    NOT NULL,   -- وقت مقروء
++  action      TEXT    NOT NULL,   -- auto_published | staged_for_review | approved | rejected | expired_pending
++  item_id     TEXT    NOT NULL,
++  title       TEXT,
++  source      TEXT,
++  actor_ref   TEXT,               -- معرّف مجزّأ (sha256 أول 12) — مفيش إيميلات
++  actor_name  TEXT,
++  actor_role  TEXT,
++  reason      TEXT,
++  destinations TEXT,              -- JSON array: website / android_app (الاجتماعي مش هنا)
++  news_id     TEXT
++);
++CREATE INDEX IF NOT EXISTS publish_audit_at ON publish_audit (at);
+diff --git a/scripts/review_gate.py b/scripts/review_gate.py
+index 9a506982..b17430b2 100644
+--- a/scripts/review_gate.py
++++ b/scripts/review_gate.py
+@@ -1,34 +1,43 @@
+ #!/usr/bin/env python3
+-"""بوابة المراجعة الموثّقة لمنصة مِرصد.
+-
+-القواعد:
+-- أي عنصر جاي من مصدر RSS بيتحجز بحالة st="review" (قيد المراجعة) في data/news.json،
+-  ومبيتنشرش لوحده أبدًا.
+-- النشر محتاج قرار موثّق من محرر من الأدوار العليا (رئيس مجلس الإدارة أو رئيس التحرير):
+-  اسم + إيميل + دور + سبب مكتوب.
+-- كل قرار (استيراد، اعتماد، رفض، انتهاء صلاحية) بيتكتب في data/publish_audit.jsonl
+-  بسطر JSON فيه مين/إمتى/إيه، والعنصر، والوجهات اللي القرار بيأثر عليها.
++"""بوابة النشر الموثّقة لمنصة مِرصد.
++
++- النشر التلقائي مسموح للموقع والتطبيق بس، ومن مصادر موثوقة بس، ومحتاج تفعيل صريح
++  في data/publish_policy.json (مكان واحد للإطفاء) مع سبب مسجّل.
++- الوجهات الاجتماعية (صفحات فيسبوك الخمسة) مش بتتنشر من الاستيراد أبدًا؛ كل نشر
++  عليها بموافقة صريحة منفصلة.
++- أي عنصر مش مؤهل للتلقائي (مصدر غير موثوق، حجز تحريري، أو التلقائي مقفول) بيتحجز
++  في طابور المراجعة بحالة st="review"، ومبيتنشرش غير بقرار موثّق.
++- كل قرار بيتسجّل في سجل تدقيق (مين/إمتى/إيه) في مخزن خاص: D1 لو متظبّط، وإلا ملف
++  بره الريبو. مفيش إيميلات في السجل: بيتخزن معرّف مجزّأ (actor.ref).
+ """
++import hashlib
+ import json
+ import os
+ import time
++import urllib.request
+ from datetime import datetime, timezone
+ 
+-AUDIT_PATH = os.environ.get('MIRSAD_AUDIT_PATH', 'data/publish_audit.jsonl')
++# سجل التدقيق بره الريبو افتراضيًا (مفيش إيميلات ولا بيانات تحريرية في ريبو عام).
++AUDIT_PATH = os.environ.get('MIRSAD_AUDIT_PATH') or os.path.join(
++    os.path.expanduser('~'), '.mirsad', 'publish_audit.jsonl')
+ NEWS_PATH = os.environ.get('MIRSAD_NEWS_PATH', 'data/news.json')
++POLICY_PATH = os.environ.get('MIRSAD_POLICY_PATH', 'data/publish_policy.json')
+ AUDIT_MAX_LINES = 5000
+ 
+-# الأدوار اللي تقدر تعتمد النشر. نفس أدوار المنصة في worker/worker.js (SENIOR).
+ APPROVER_ROLES = {'chairman': 'رئيس مجلس الإدارة', 'editor_in_chief': 'رئيس التحرير'}
+ 
+-# الوجهات اللي بيأثر عليها قرار النشر في news.json:
+-# الموقع (الصفحات + sitemap) والتطبيق (نفس الملف). صفحات فيسبوك الخمسة
+-# ليها موافقة منفصلة قبل كل نشر، ومش بتتنشر من السكربت ده.
+-DESTINATIONS = ['website', 'android_app']
++# الوجهات اللي النشر التلقائي مسموح بيها. الاجتماعية مش هنا ومالهاش استثناء.
++SITE_DESTINATIONS = ['website', 'android_app']
++SOCIAL_DESTINATIONS = ['facebook_pages']
+ 
+-# حالات العنصر اللي تعتبر "في انتظار المراجعة".
+-PENDING_STATES = ('review', 'returned', 'pending_review')
++POLICY_DEFAULT = {
++    'version': 1,
++    'autoPublish': {'enabled': False, 'destinations': list(SITE_DESTINATIONS),
++                    'reason': '', 'approvedBy': '', 'approvedAt': ''},
++    'trustedSources': {'ids': [], 'names': []},
++}
+ 
++PENDING_STATES = ('review', 'returned', 'pending_review')
+ MACHINE_ACTOR = {'email': 'rss-import@mirsad.local', 'name': 'استيراد RSS', 'role': 'system'}
+ 
+ 
+@@ -57,8 +66,93 @@ def save(path, data):
+         json.dump(data, f, ensure_ascii=False, separators=(',', ':'))
+ 
+ 
++def actor_ref(email):
++    """معرّف مجزّأ بدل الإيميل: أول ١٢ حرف من sha256. الإيميل نفسه مش بيتخزن."""
++    e = str(email or '').strip().lower()
++    return hashlib.sha256(e.encode('utf-8')).hexdigest()[:12] if e else ''
++
++
++# ===== سياسة النشر: مكان واحد للتفعيل والإطفاء =====
++def load_policy(path=None):
++    """بيقرا سياسة النشر. أي نقص أو خطأ في الملف = النشر التلقائي مقفول."""
++    data = load(path or POLICY_PATH, {})
++    p = json.loads(json.dumps(POLICY_DEFAULT))
++    if not isinstance(data, dict):
++        return p
++    ap = data.get('autoPublish')
++    if isinstance(ap, dict):
++        p['autoPublish']['enabled'] = ap.get('enabled') is True
++        dest = ap.get('destinations')
++        if isinstance(dest, list):
++            # ممنوع تخرج عن الموقع والتطبيق، والاجتماعية مالهاش طريق من هنا
++            p['autoPublish']['destinations'] = [d for d in dest if d in SITE_DESTINATIONS]
++        for k in ('reason', 'approvedBy', 'approvedAt'):
++            if isinstance(ap.get(k), str):
++                p['autoPublish'][k] = ap[k]
++    ts = data.get('trustedSources')
++    if isinstance(ts, dict):
++        for k in ('ids', 'names'):
++            if isinstance(ts.get(k), list):
++                p['trustedSources'][k] = [str(x) for x in ts[k] if str(x).strip()]
++    return p
++
++
++def auto_publish_decision(source, policy, hold_reason=''):
++    """(مسموح؟، السبب) للنشر التلقائي لعنصر واحد من مصدر واحد."""
++    if source.get('mode') != 'auto':
++        return False, 'المصدر مش في وضع auto'
++    if not policy['autoPublish']['enabled']:
++        return False, 'النشر التلقائي مقفول في ' + POLICY_PATH
++    if not policy['autoPublish']['destinations']:
++        return False, 'مفيش وجهات مفعّلة للنشر التلقائي'
++    if source.get('allowAutoPublish') is not True:
++        return False, 'المصدر مش موثوق (allowAutoPublish مش مفعّل)'
++    if hold_reason:
++        return False, 'حجز تحريري: ' + hold_reason
++    ids = policy['trustedSources']['ids']
++    names = policy['trustedSources']['names']
++    if ids or names:
++        sid = str(source.get('id') or '')
++        sname = str(source.get('name') or '')
++        if sid not in ids and sname not in names:
++            return False, 'المصدر مش في قائمة المصادر الموثوقة'
++    return True, 'مصدر موثوق + النشر التلقائي مفعّل للموقع والتطبيق'
++
++
++# ===== سجل التدقيق =====
++def _d1_config():
++    acc = os.environ.get('MIRSAD_D1_ACCOUNT_ID')
++    db = os.environ.get('MIRSAD_D1_DATABASE_ID')
++    tok = os.environ.get('MIRSAD_D1_TOKEN')
++    return (acc, db, tok) if (acc and db and tok) else None
++
++
++def _d1_insert(row):
++    """بيكتب السطر في D1. بيرجّع True لو نجح."""
++    cfg = _d1_config()
++    if not cfg:
++        return False
++    acc, db, tok = cfg
++    base = os.environ.get('MIRSAD_D1_BASE_URL', 'https://api.cloudflare.com/client/v4').rstrip('/')
++    url = '%s/accounts/%s/d1/database/%s/execute' % (base, acc, db)
++    sql = ('INSERT INTO publish_audit (at, at_iso, action, item_id, title, source, actor_ref, '
++           'actor_name, actor_role, reason, destinations, news_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)')
++    params = [row['at'], row['atIso'], row['action'], row['itemId'], row['title'], row['source'],
++              row['actor']['ref'], row['actor']['name'], row['actor']['role'], row['reason'],
++              json.dumps(row['destinations'], ensure_ascii=False), row.get('newsId', '')]
++    body = json.dumps({'sql': sql, 'params': params}, ensure_ascii=False).encode('utf-8')
++    req = urllib.request.Request(url, data=body, method='POST', headers={
++        'Authorization': 'Bearer ' + tok, 'Content-Type': 'application/json'})
++    try:
++        with urllib.request.urlopen(req, timeout=15) as r:
++            return 200 <= r.status < 300
++    except Exception as e:
++        print('تحذير: تعذّر تسجيل التدقيق في D1 (%s) — السطر محفوظ في %s' % (e, AUDIT_PATH))
++        return False
++
++
+ def append_audit(action, item, actor, reason='', news_id='', destinations=None, path=None, extra=None):
+-    """بيكتب سطر تدقيق واحد ويرجّعه. مين/إمتى/إيه + العنصر + الوجهات."""
++    """سطر تدقيق واحد: مين/إمتى/إيه + العنصر + الوجهات. من غير إيميلات."""
+     at = now_ms()
+     actor = actor or {}
+     row = {
+@@ -69,12 +163,12 @@ def append_audit(action, item, actor, reason='', news_id='', destinations=None,
+         'title': str(item.get('t') or item.get('title') or '')[:300],
+         'source': str(item.get('src') or item.get('source') or '')[:200],
+         'actor': {
+-            'email': str(actor.get('email') or ''),
++            'ref': actor_ref(actor.get('email')),
+             'name': str(actor.get('name') or ''),
+             'role': str(actor.get('role') or ''),
+         },
+         'reason': str(reason or '')[:500],
+-        'destinations': list(destinations if destinations is not None else DESTINATIONS),
++        'destinations': list(destinations if destinations is not None else SITE_DESTINATIONS),
+     }
+     if news_id:
+         row['newsId'] = str(news_id)
+@@ -93,11 +187,12 @@ def append_audit(action, item, actor, reason='', news_id='', destinations=None,
+     lines.append(json.dumps(row, ensure_ascii=False))
+     with open(path, 'w', encoding='utf-8') as f:
+         f.write('\n'.join(lines[-AUDIT_MAX_LINES:]) + '\n')
++    _d1_insert(row)
+     return row
+ 
+ 
++# ===== قرارات الاعتماد =====
+ def validate_approver(actor):
+-    """بيرجّع المحرر بعد التحقق، أو يرفع GateError لو الموافقة مش موثّقة."""
+     a = {k: str((actor or {}).get(k) or '').strip() for k in ('email', 'name', 'role')}
+     if not a['email'] or '@' not in a['email']:
+         raise GateError('الموافقة محتاجة إيميل المحرر اللي وافق')
+@@ -117,7 +212,6 @@ def check_reason(reason):
+ 
+ 
+ def pending_items(news_list):
+-    """العناصر اللي في انتظار المراجعة، الأحدث الأول."""
+     return sorted([n for n in news_list if n.get('st') in PENDING_STATES],
+                   key=lambda n: n.get('at', 0), reverse=True)
+ 
+@@ -133,7 +227,7 @@ def _find(news_list, item_id):
+ 
+ 
+ def promote(news_list, item_id, actor, reason, at=None, path=None):
+-    """اعتماد ونشر عنصر واحد. بيرجّع (العنصر، سطر التدقيق)."""
++    """اعتماد ونشر عنصر واحد على الموقع والتطبيق (مش على صفحات فيسبوك)."""
+     actor = validate_approver(actor)
+     reason = check_reason(reason)
+     item = _find(news_list, item_id)
+@@ -146,7 +240,8 @@ def promote(news_list, item_id, actor, reason, at=None, path=None):
+     item['rn'] = ''
+     item['approval'] = {'by': actor['name'], 'byE': actor['email'], 'role': actor['role'],
+                         'at': at, 'reason': reason, 'via': 'approve_publish'}
+-    row = append_audit('approved', item, actor, reason=reason, news_id=item['id'], path=path)
++    row = append_audit('approved', item, actor, reason=reason, news_id=item['id'],
++                       destinations=SITE_DESTINATIONS, path=path)
+     return item, row
+ 
+ 
+@@ -162,5 +257,6 @@ def reject(news_list, item_id, actor, reason, at=None, path=None):
+     item['byE'] = actor['email']
+     item['approval'] = {'by': actor['name'], 'byE': actor['email'], 'role': actor['role'],
+                         'at': at, 'reason': reason, 'decision': 'rejected', 'via': 'approve_publish'}
+-    row = append_audit('rejected', item, actor, reason=reason, news_id=item['id'], path=path)
++    row = append_audit('rejected', item, actor, reason=reason, news_id=item['id'],
++                       destinations=SITE_DESTINATIONS, path=path)
+     return item, row
+diff --git a/scripts/test_import_rss_gate.py b/scripts/test_import_rss_gate.py
+index 53b184f5..2c52a7c8 100644
+--- a/scripts/test_import_rss_gate.py
++++ b/scripts/test_import_rss_gate.py
+@@ -1,13 +1,13 @@
+ #!/usr/bin/env python3
+ """حارس بوابة النشر في scripts/import_rss.py (بيتشغّل في CI قبل كل استيراد).
+ 
+-بيتشغّل بدون شبكة: المصدر في الاختبار ملف RSS محلي (file://)، فمفيش أي طلب خارجي.
++بدون شبكة: المصدر ملف RSS محلي (file://)، وسجل التدقيق في مجلد مؤقت.
+ 
+-بيغطي حاجتين:
+-  1) الاستيراد مبيتنشرش أي حاجة بنفسه: كل عنصر بيتحجز بحالة review، حتى لو
+-     mode=auto و allowAutoPublish: true و PUBLISHING_ENABLED=true مع بعض.
+-  2) أخبار الشأن الإسرائيلي بتتحجز بسبب مسجّل (كلمة مفتاحية، تصنيف، أو مصدر
+-     مذكور في data/editorial_rules.json).
++بيغطي:
++  1) النشر التلقائي محتاج سياسة مفعّلة (data/publish_policy.json) + مصدر موثوق
++     (allowAutoPublish) + مفيش حجز تحريري. أي نقص ⇒ طابور المراجعة.
++  2) التلقائي بيكتب على الموقع والتطبيق بس، وعمره ما بيلمس صفحات فيسبوك.
++  3) الحجز التحريري (data/editorial_rules.json) بيمنع التلقائي وسبب الحجز بيتسجل.
+ 
+     python3 scripts/test_import_rss_gate.py
+ """
+@@ -24,6 +24,11 @@ SCRIPT = Path(__file__).resolve().parent / 'import_rss.py'
+ SUMMARY = 'ملخص تجريبي طويل بما يكفي لتجاوز حد الثلاثين حرفًا في سكربت الاستيراد.'
+ CLEAN_TITLE = 'خبر اختبار عادي عن الأسعار في السوق'
+ ISRAEL_TITLE = 'نتنياهو يبحث ترتيبات أمنية جديدة'
++POLICY_ON = {'version': 1,
++             'autoPublish': {'enabled': True, 'destinations': ['website', 'android_app'],
++                             'reason': 'قرار تجريبي', 'approvedBy': 'رئيس مجلس الإدارة',
++                             'approvedAt': '2026-12-16'},
++             'trustedSources': {'ids': [], 'names': []}}
+ 
+ 
+ def feed_xml(titles):
+@@ -31,16 +36,13 @@ def feed_xml(titles):
+     items = ''.join(
+         '<item><title>%s</title><link>https://example.com/a%d</link>'
+         '<description>%s</description><pubDate>%s</pubDate></item>' % (t, i, SUMMARY, now)
+-        for i, t in enumerate(titles)
+-    )
++        for i, t in enumerate(titles))
+     return ('<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel>'
+             '<title>feed</title>%s</channel></rss>' % items)
+ 
+ 
+-def run_case(*, mode='auto', allow_auto=None, publishing=None, titles=None,
+-             rules=None, source_cat='أخبار مصر', source_name='مصدر اختبار', raw_rules=None):
+-    """بيشغّل الاستيراد في مجلد مؤقت ويرجّع (النتيجة، news، audit، status)."""
+-    titles = titles or [CLEAN_TITLE, CLEAN_TITLE + ' 2']
++def run_case(*, mode='auto', allow_auto=None, publishing=None, titles=None, pol=POLICY_ON,
++             rules=None, raw_rules=None, source_cat='أخبار مصر', source_name='مصدر اختبار'):
+     tmp = tempfile.mkdtemp(prefix='mirsad-gate-')
+     root = Path(tmp)
+     (root / 'data').mkdir()
+@@ -52,21 +54,25 @@ def run_case(*, mode='auto', allow_auto=None, publishing=None, titles=None,
+         json.dumps({'sources': [src]}, ensure_ascii=False), encoding='utf-8')
+     (root / 'data' / 'news.json').write_text(
+         json.dumps({'version': 1, 'news': []}, ensure_ascii=False), encoding='utf-8')
++    if pol is not None:
++        (root / 'data' / 'publish_policy.json').write_text(
++            json.dumps(pol, ensure_ascii=False), encoding='utf-8')
+     if rules is not None:
+         (root / 'data' / 'editorial_rules.json').write_text(
+             json.dumps(rules, ensure_ascii=False), encoding='utf-8')
+     if raw_rules is not None:
+         (root / 'data' / 'editorial_rules.json').write_text(raw_rules, encoding='utf-8')
+-    (root / 'feed.xml').write_text(feed_xml(titles), encoding='utf-8')
++    (root / 'feed.xml').write_text(feed_xml(titles or [CLEAN_TITLE, CLEAN_TITLE + ' 2']), encoding='utf-8')
+ 
+-    env = {k: v for k, v in os.environ.items() if k != 'PUBLISHING_ENABLED'}
++    env = {k: v for k, v in os.environ.items() if k not in ('PUBLISHING_ENABLED', 'MIRSAD_AUDIT_PATH')}
++    env['MIRSAD_AUDIT_PATH'] = str(root / 'audit' / 'publish_audit.jsonl')
+     if publishing is not None:
+         env['PUBLISHING_ENABLED'] = publishing
+ 
+     proc = subprocess.run([sys.executable, str(SCRIPT)], cwd=tmp, env=env,
+                           capture_output=True, text=True)
+     news = json.loads((root / 'data' / 'news.json').read_text(encoding='utf-8'))['news']
+-    audit_file = root / 'data' / 'publish_audit.jsonl'
++    audit_file = root / 'audit' / 'publish_audit.jsonl'
+     audit = [json.loads(ln) for ln in audit_file.read_text(encoding='utf-8').splitlines() if ln.strip()] if audit_file.exists() else []
+     status = json.loads((root / 'data' / 'sources_status.json').read_text(encoding='utf-8'))
+     return proc, news, audit, status
+@@ -94,101 +100,106 @@ def check(name, cond, detail=''):
+ 
+ 
+ def main():
+-    # ===== 1) مفيش نشر تلقائي بأي شكل =====
+-    proc, news, audit, status = run_case(mode='auto')
+-    check('mode=auto لوحده مينشرش أي خبر', len(published(news)) == 0,
+-          'news.json فيه %d منشور' % len(published(news)))
+-    check('mode=auto لوحده بيحجز العناصر للمراجعة', len(staged(news)) == 2,
+-          'review=%d' % len(staged(news)))
+-    check('العنصر المحجوز متعلّم origin=rss', all(n.get('origin') == 'rss' for n in staged(news)))
+-    check('سكربت الاستيراد خلص بنجاح', proc.returncode == 0, proc.stderr[-400:])
+-    check('حالة المصدر بتقول autoPublish=false',
+-          status['sources'][0].get('autoPublish') is False,
+-          json.dumps(status['sources'][0], ensure_ascii=False))
+-    check('حالة المصدر بتحسب العناصر المحجزة', status['sources'][0].get('held') == 2,
+-          json.dumps(status['sources'][0], ensure_ascii=False))
+-    check('التدقيق فيه سطر staged_for_review لكل عنصر', len([r for r in audit if r['action'] == 'staged_for_review']) == 2)
+-
+-    proc, news, audit, status = run_case(mode='auto', publishing='true', allow_auto=True)
+-    check('PUBLISHING_ENABLED=true + allowAutoPublish مينشرش برضه', len(published(news)) == 0,
+-          'news.json فيه %d منشور' % len(published(news)))
+-    check('وبيحجز العناصر للمراجعة', len(staged(news)) == 2, 'review=%d' % len(staged(news)))
+-    check('التنبيه بيوضّح إن PUBLISHING_ENABLED متجاهل',
+-          'PUBLISHING_ENABLED متجاهل' in proc.stdout, proc.stdout[-300:])
++    trusted = dict(mode='auto', allow_auto=True)
+ 
+-    proc, news, audit, status = run_case(mode='review')
+-    check('mode=review مينشرش وبيدخل المراجعة', len(published(news)) == 0 and len(staged(news)) == 2,
++    # ===== 1) مصدر موثوق + سياسة مفعّلة = نشر على الموقع والتطبيق بس =====
++    proc, news, audit, status = run_case(**trusted)
++    auto = [r for r in audit if r['action'] == 'auto_published']
++    check('الاستيراد خلص بنجاح', proc.returncode == 0, proc.stderr[-400:])
++    check('مصدر موثوق + سياسة مفعّلة بينشر تلقائي', len(published(news)) == 2,
+           'pub=%d review=%d' % (len(published(news)), len(staged(news))))
++    check('العناصر التلقائية متعلّمة autoPublished', all(n.get('autoPublished') == 1 for n in published(news)))
++    check('التدقيق فيه سطر auto_published لكل خبر', len(auto) == 2, 'rows=%d' % len(auto))
++    check('التلقائي على الموقع والتطبيق بس',
++          bool(auto) and auto[0].get('destinations') == ['website', 'android_app'],
++          json.dumps(auto[:1], ensure_ascii=False))
++    check('سطر التلقائي فيه المصدر ووقت القراءة وسبب الأهلية',
++          bool(auto) and auto[0].get('source') and auto[0].get('readAt') and auto[0].get('eligibility'),
++          json.dumps(auto[:1], ensure_ascii=False))
++    check('مفيش نشر اجتماعي من الاستيراد', all(not n.get('fb') for n in news)
++          and all('facebook_pages' not in (r.get('destinations') or []) for r in audit))
++    check('حالة المصدر بتقول autoPublish=true', status['sources'][0].get('autoPublish') is True,
++          json.dumps(status['sources'][0], ensure_ascii=False))
+ 
+-    # ===== 2) حجز الشأن الإسرائيلي =====
+-    both = dict(allow_auto=True, publishing='true')
++    # ===== 2) أي شرط ناقص ⇒ مراجعة =====
++    off = json.loads(json.dumps(POLICY_ON))
++    off['autoPublish']['enabled'] = False
++    cases = [
++        ('سياسة مقفولة', dict(mode='auto', allow_auto=True, pol=off)),
++        ('ملف سياسة ناقص', dict(mode='auto', allow_auto=True, pol=None)),
++        ('مصدر غير موثوق', dict(mode='auto', allow_auto=False)),
++        ('مصدر من غير allowAutoPublish', dict(mode='auto')),
++        ('وضع review', dict(mode='review', allow_auto=True)),
++    ]
++    for label, kw in cases:
++        proc, news, audit, status = run_case(**kw)
++        check(label + ': مفيش نشر', len(published(news)) == 0,
++              'pub=%d' % len(published(news)))
++        check(label + ': العناصر في المراجعة', len(staged(news)) == 2,
++              'review=%d' % len(staged(news)))
++    proc, news, audit, status = run_case(mode='auto', allow_auto=True, publishing='true')
++    check('PUBLISHING_ENABLED لوحده مبقى بيفتح حاجة', len(published(news)) == 2,
++          'pub=%d' % len(published(news)))
++    check('PUBLISHING_ENABLED متجاهل وبيطبع تنبيه', 'PUBLISHING_ENABLED متجاهل' in proc.stdout)
+ 
+-    proc, news, audit, status = run_case(titles=[ISRAEL_TITLE], **both)
+-    check('إسرائيلي: مفيش نشر', len(published(news)) == 0, 'pub=%d' % len(published(news)))
++    # ===== 3) الحجز التحريري بيمنع التلقائي =====
++    proc, news, audit, status = run_case(titles=[ISRAEL_TITLE], **trusted)
++    check('إسرائيلي + مصدر موثوق: مفيش نشر تلقائي', len(published(news)) == 0,
++          'pub=%d' % len(published(news)))
+     check('إسرائيلي: بيتحجز في المراجعة', len(staged(news)) == 1, 'review=%d' % len(staged(news)))
+     check('سبب الحجز متسجّل على العنصر', bool(staged(news)) and staged(news)[0].get('holdReason'),
+           json.dumps(staged(news)[:1], ensure_ascii=False))
+-    check('سبب الحجز متسجّل في التدقيق',
+-          any(r.get('holdReason') for r in audit), json.dumps(audit[:1], ensure_ascii=False))
++    check('سبب الحجز متسجّل في التدقيق', any(r.get('holdReason') for r in audit))
+     check('حالة المصدر بتحسب heldRule', status['sources'][0].get('heldRule') == 1,
+           json.dumps(status['sources'][0], ensure_ascii=False))
+ 
+-    # نفس الخبر بالإملاء الثاني (اسرائيل / الاسرائيلى) لازم يتحجز برضه
+-    proc, news, audit, status = run_case(titles=['قرار اسرائيلى جديد بشأن التصعيد'], **both)
++    proc, news, audit, status = run_case(titles=['قرار اسرائيلى جديد بشأن التصعيد'], **trusted)
+     check('إملاء مختلف (اسرائيلى) بيتحجز', len(published(news)) == 0 and len(staged(news)) == 1,
+           'pub=%d review=%d' % (len(published(news)), len(staged(news))))
+ 
+-    # تصنيف إسرائيلي على المصدر
+-    proc, news, audit, status = run_case(titles=[CLEAN_TITLE], source_cat='الشأن الإسرائيلي', **both)
++    proc, news, audit, status = run_case(titles=[CLEAN_TITLE], source_cat='الشأن الإسرائيلي', **trusted)
+     check('تصنيف إسرائيلي على المصدر بيتحجز', len(published(news)) == 0 and len(staged(news)) == 1,
+           'pub=%d review=%d' % (len(published(news)), len(staged(news))))
+ 
+-    # مصدر مذكور بالاسم في القواعد
+     custom = {'holdForReview': {'sourceNames': ['مصدر حساس']}}
+     proc, news, audit, status = run_case(titles=[CLEAN_TITLE], source_name='مصدر حساس',
+-                                         rules=custom, **both)
++                                         rules=custom, **trusted)
+     check('مصدر مذكور بالاسم في editorial_rules بيتحجز',
+           len(published(news)) == 0 and len(staged(news)) == 1,
+           'pub=%d review=%d' % (len(published(news)), len(staged(news))))
+ 
+-    # كلمة مفتاحية مخصّصة من الملف (قابلية التعديل من غير كود)
+     custom = {'holdForReview': {'keywords': ['الكنيست', 'قرار مخصص']}}
+-    proc, news, audit, status = run_case(titles=['قرار مخصص جديد'], rules=custom, **both)
++    proc, news, audit, status = run_case(titles=['قرار مخصص جديد'], rules=custom, **trusted)
+     check('كلمة مفتاحية مخصّصة من editorial_rules بيتحجز',
+           len(published(news)) == 0 and len(staged(news)) == 1,
+           'pub=%d review=%d' % (len(published(news)), len(staged(news))))
+-    proc, news, audit, status = run_case(titles=['الكنيست يصوّت الليلة'], rules=custom, **both)
+-    check('الكلمة المخصّصة بتمنع النشر برضه', len(published(news)) == 0,
+-          'pub=%d' % len(published(news)))
+ 
+-    # ملف القواعد مش موجود: الافتراضي لازم يفضل شغال
+-    proc, news, audit, status = run_case(titles=[ISRAEL_TITLE], rules=None, **both)
++    proc, news, audit, status = run_case(titles=[ISRAEL_TITLE], rules=None, **trusted)
+     check('من غير ملف قواعد الافتراضي بيحجز برضه', len(published(news)) == 0 and len(staged(news)) == 1,
+           'pub=%d review=%d' % (len(published(news)), len(staged(news))))
+ 
+-    # ملف القواعد باظ (JSON غير صالح): الفشل في اتجاه الحجز مش النشر
+-    proc, news, audit, status = run_case(titles=[ISRAEL_TITLE], raw_rules='{not json', **both)
++    proc, news, audit, status = run_case(titles=[ISRAEL_TITLE], raw_rules='{not json', **trusted)
+     check('ملف قواعد باظ: بيرجع للافتراضي وبيحجز', len(published(news)) == 0 and len(staged(news)) == 1,
+           'pub=%d review=%d' % (len(published(news)), len(staged(news))))
+     check('ملف قواعد باظ: السكربت مبيقعش', proc.returncode == 0, proc.stderr[-300:])
+ 
+-    # خبر عادي + خبر إسرائيلي مع بعض: الاتنين محجوزين، والمحجوز بس عليه سبب
+-    proc, news, audit, status = run_case(titles=[CLEAN_TITLE, ISRAEL_TITLE], **both)
++    proc, news, audit, status = run_case(titles=[CLEAN_TITLE, ISRAEL_TITLE], **trusted)
+     by_title = {n.get('t'): n for n in news}
+-    check('خلط: الاتنين محجوزين ومفيش نشر', len(published(news)) == 0 and len(staged(news)) == 2,
+-          'pub=%d review=%d' % (len(published(news)), len(staged(news))))
++    check('خلط: العادي ينشر والمحجوز يتحجز',
++          len(published(news)) == 1 and len(staged(news)) == 1
++          and by_title.get(CLEAN_TITLE, {}).get('st') == 'published'
++          and by_title.get(ISRAEL_TITLE, {}).get('st') == 'review',
++          json.dumps([(k, v.get('st')) for k, v in by_title.items()], ensure_ascii=False))
+     check('خلط: المحجوز بس عليه سبب حجز',
+-          bool(by_title.get(ISRAEL_TITLE, {}).get('holdReason')) and not by_title.get(CLEAN_TITLE, {}).get('holdReason'),
+-          json.dumps([{k: v.get('holdReason')} for k, v in by_title.items()], ensure_ascii=False))
+-
+-    # دقة المطابقة: كلمة لاتينية قصيرة جوه كلمة تانية متحجزش الخبر
+-    proc, news, audit, status = run_case(titles=['midfielder signs a new deal with the club'], **both)
+-    check('midfielder مش بيتحجز بسبب idf',
+-          len(staged(news)) == 1 and not staged(news)[0].get('holdReason'),
+-          json.dumps(staged(news)[:1], ensure_ascii=False)[:200])
+-    proc, news, audit, status = run_case(titles=['IDF announces exercises in the north'], **both)
+-    check('IDF كلمة مستقلة بتتحجز', len(staged(news)) == 1 and bool(staged(news)[0].get('holdReason')),
+-          json.dumps(staged(news)[:1], ensure_ascii=False)[:200])
++          bool(by_title.get(ISRAEL_TITLE, {}).get('holdReason'))
++          and not by_title.get(CLEAN_TITLE, {}).get('holdReason'))
++
++    proc, news, audit, status = run_case(titles=['midfielder signs a new deal with the club'], **trusted)
++    check('midfielder مش بيتحجز بسبب idf', len(published(news)) == 1 and len(staged(news)) == 0,
++          'pub=%d review=%d' % (len(published(news)), len(staged(news))))
++    proc, news, audit, status = run_case(titles=['IDF announces exercises in the north'], **trusted)
++    check('IDF كلمة مستقلة بتتحجز', len(published(news)) == 0 and len(staged(news)) == 1,
++          'pub=%d review=%d' % (len(published(news)), len(staged(news))))
+ 
+     print()
+     if FAILS:
+diff --git a/scripts/test_review_gate.py b/scripts/test_review_gate.py
+index 84633559..d622f010 100644
+--- a/scripts/test_review_gate.py
++++ b/scripts/test_review_gate.py
+@@ -1,19 +1,19 @@
+ #!/usr/bin/env python3
+-"""اختبارات بوابة المراجعة الموثّقة (دفعة ١ — مِرصد).
++"""اختبارات بوابة النشر الموثّقة (دفعة ١ — مِرصد).
+ 
+-بتتشغّل بدون شبكة: المصدر ملف RSS محلي (file://)، فمفيش أي طلب خارجي.
++بدون شبكة: المصدر ملف RSS محلي (file://)، وسجل التدقيق في مجلد مؤقت.
+ 
+ بتغطي:
+-  1) عنصر RSS ما بيتنشرش من غير مراجعة، حتى لو mode=auto و allowAutoPublish
+-     و PUBLISHING_ENABLED=true كلهم مع بعض.
+-  2) العنصر المحجوز بيبان في news.json بحالة review، وملف الصفحات (gen_pages)
+-     مبيولّدش له صفحة، يعني مش بيوصل الموقع ولا التطبيق.
+-  3) الاعتماد محتاج قرار موثّق: اسم + إيميل + دور من الأدوار العليا + سبب.
+-  4) العنصر المعتمد بيتنشر، والرفض مبيتنشرش.
+-  5) الـaudit log بيسجّل الحالتين بسطر فيه مين/إمتى/إيه.
++  1) النشر التلقائي: مصدر موثوق + سياسة مفعّلة ⇒ ينشر على الموقع والتطبيق بس.
++  2) مصدر غير موثوق أو سياسة مقفولة أو ملف سياسة ناقص ⇒ طابور المراجعة.
++  3) الحجز التحريري (الشأن الإسرائيلي) بيمنع التلقائي حتى لو المصدر موثوق.
++  4) الوجهات الاجتماعية (صفحات فيسبوك) عمرها ما بتتنشر من الاستيراد.
++  5) الاعتماد البشري: قرار موثّق (اسم/دور/سبب) وبيسجّل في التدقيق، والرفض مبيتنشرش.
++  6) سجل التدقيق: مين/إمتى/إيه، من غير أي إيميل (معرّف مجزّأ بس)، وبره الريبو.
+ 
+     python3 scripts/test_review_gate.py
+ """
++import hashlib
+ import json
+ import os
+ import subprocess
+@@ -29,8 +29,10 @@ APPROVE = HERE / 'approve_publish.py'
+ GEN = HERE / 'gen_pages.py'
+ 
+ TITLE = 'خبر اختبار عن الأسعار في السوق المحلي'
++TITLE2 = TITLE + ' 2'
+ SUMMARY = 'ملخص تجريبي طويل بما يكفي لتجاوز حد الثلاثين حرفًا في سكربت الاستيراد.'
+-APPROVER = ['--actor-email', 'chief@mirsad.news', '--actor-name', 'رئيس التحرير', '--actor-role', 'editor_in_chief']
++APPROVER = ['--actor-email', 'chief@mirsad.news', '--actor-name', 'رئيس التحرير',
++            '--actor-role', 'editor_in_chief']
+ REASON = 'راجعته وتأكدت من المصدر'
+ 
+ FAILS = []
+@@ -56,8 +58,18 @@ def feed_xml(titles):
+             '<title>feed</title>%s</channel></rss>' % items)
+ 
+ 
+-def make_repo(titles=None, mode='auto', allow_auto=True, rules=None):
+-    """مجلد مؤقت فيه مصدر auto ومفتاح النشر التلقائي مفتوح في البيئة."""
++def policy(enabled=True, trusted_ids=None, trusted_names=None, destinations=None):
++    return {
++        'version': 1,
++        'autoPublish': {'enabled': enabled,
++                        'destinations': destinations if destinations is not None else ['website', 'android_app'],
++                        'reason': 'قرار تجريبي للنشر التلقائي على الموقع والتطبيق',
++                        'approvedBy': 'رئيس مجلس الإدارة', 'approvedAt': '2026-12-16'},
++        'trustedSources': {'ids': trusted_ids or [], 'names': trusted_names or []},
++    }
++
++
++def make_repo(titles=None, mode='auto', allow_auto=True, pol=None, rules=None, raw_policy=None):
+     root = Path(tempfile.mkdtemp(prefix='mirsad-review-'))
+     (root / 'data').mkdir()
+     src = {'id': 's1', 'name': 'مصدر اختبار', 'cat': 'أخبار مصر', 'active': True,
+@@ -68,18 +80,23 @@ def make_repo(titles=None, mode='auto', allow_auto=True, rules=None):
+         json.dumps({'sources': [src]}, ensure_ascii=False), encoding='utf-8')
+     (root / 'data' / 'news.json').write_text(
+         json.dumps({'version': 1, 'news': []}, ensure_ascii=False), encoding='utf-8')
++    if raw_policy is not None:
++        (root / 'data' / 'publish_policy.json').write_text(raw_policy, encoding='utf-8')
++    elif pol is not None:
++        (root / 'data' / 'publish_policy.json').write_text(
++            json.dumps(pol, ensure_ascii=False), encoding='utf-8')
+     if rules is not None:
+         (root / 'data' / 'editorial_rules.json').write_text(
+             json.dumps(rules, ensure_ascii=False), encoding='utf-8')
+-    (root / 'feed.xml').write_text(feed_xml(titles or [TITLE, TITLE + ' 2']), encoding='utf-8')
++    (root / 'feed.xml').write_text(feed_xml(titles or [TITLE, TITLE2]), encoding='utf-8')
+     (root / 'robots.txt').write_text('User-agent: *\nAllow: /\n', encoding='utf-8')
+     return root
+ 
+ 
+-def run(script, root, *args, publishing='true'):
+-    env = {k: v for k, v in os.environ.items() if k != 'PUBLISHING_ENABLED'}
+-    if publishing is not None:
+-        env['PUBLISHING_ENABLED'] = publishing
++def run(script, root, *args, audit=None):
++    env = {k: v for k, v in os.environ.items()
++           if k not in ('PUBLISHING_ENABLED', 'MIRSAD_AUDIT_PATH', 'MIRSAD_POLICY_PATH')}
++    env['MIRSAD_AUDIT_PATH'] = audit or str(root / 'audit' / 'publish_audit.jsonl')
+     return subprocess.run([sys.executable, str(script)] + list(args), cwd=str(root),
+                           env=env, capture_output=True, text=True)
+ 
+@@ -89,127 +106,148 @@ def news_of(root):
+ 
+ 
+ def audit_of(root):
+-    p = root / 'data' / 'publish_audit.jsonl'
++    p = Path(root / 'audit' / 'publish_audit.jsonl')
+     if not p.exists():
+         return []
+     return [json.loads(ln) for ln in p.read_text(encoding='utf-8').splitlines() if ln.strip()]
+ 
+ 
+ def main():
+-    # ===== 1) الاستيراد مبيتنشرش حتى بكل المفاتيح مفتوحة =====
+-    root = make_repo()
++    # ===== 1) مصدر موثوق + سياسة مفعّلة ⇒ نشر تلقائي للموقع والتطبيق =====
++    root = make_repo(pol=policy())
+     proc = run(IMPORT, root)
+     news = news_of(root)
++    audit = audit_of(root)
++    auto = [r for r in audit if r['action'] == 'auto_published']
+     check('الاستيراد خلص بنجاح', proc.returncode == 0, proc.stderr[-400:])
+-    check('mode=auto + allowAutoPublish + PUBLISHING_ENABLED مفيش أي نشر',
+-          not [n for n in news if n.get('st') == 'published'],
++    check('مصدر موثوق + سياسة مفعّلة بينشر تلقائي', len([n for n in news if n.get('st') == 'published']) == 2,
+           json.dumps([(n.get('id'), n.get('st')) for n in news], ensure_ascii=False))
+-    check('كل عنصر محجوز بحالة review', len(news) == 2 and all(n.get('st') == 'review' for n in news),
+-          json.dumps([n.get('st') for n in news], ensure_ascii=False))
+-    check('العنصر متعلّم origin=rss ومصدره مسجّل',
+-          all(n.get('origin') == 'rss' and n.get('sourceId') == 's1' for n in news))
+-    check('العنصر مرفوع عليه by=rss-import', all(n.get('by') == 'rss-import' for n in news))
+-
+-    rows = audit_of(root)
+-    staged = [r for r in rows if r['action'] == 'staged_for_review']
+-    check('التدقيق فيه سطر لكل عنصر محجوز', len(staged) == 2, 'rows=%d' % len(staged))
+-    check('سطر التدقيق فيه مين/إمتى/إيه',
+-          bool(staged) and all(r.get('at') and r.get('atIso') and r.get('actor', {}).get('email')
+-                               and r.get('itemId') and r.get('title') for r in staged),
+-          json.dumps(staged[:1], ensure_ascii=False))
+-    check('سطر التدقيق بيسمّي الوجهات المتأثرة',
+-          bool(staged) and staged[0].get('destinations') == ['website', 'android_app'])
+-
+-    # ===== 2) العنصر المحجوز مبيوصلش الموقع =====
+-    gen = subprocess.run([sys.executable, str(GEN)], cwd=str(root), capture_output=True, text=True)
+-    pages = list((root / 'n').glob('*.html')) if (root / 'n').exists() else []
+-    check('gen_pages مبيولّدش صفحة لعنصر قيد المراجعة', gen.returncode == 0 and pages == [],
+-          'pages=%s %s' % ([p.name for p in pages], gen.stderr[-300:]))
+-    sitemap = (root / 'sitemap.xml').read_text(encoding='utf-8') if (root / 'sitemap.xml').exists() else ''
+-    check('sitemap مفيهوش العنصر المحجوز', TITLE not in sitemap)
+-
+-    # ===== 3) الاعتماد من غير توثيق مرفوض =====
++    check('الخبر التلقائي متعلّم by=auto و autoPublished=1',
++          all(n.get('by') == 'auto' and n.get('autoPublished') == 1 for n in news))
++    check('التدقيق فيه سطر auto_published لكل خبر', len(auto) == 2, 'rows=%d' % len(auto))
++    check('سطر التلقائي فيه المصدر ووقت القراءة وسبب الأهلية',
++          bool(auto) and auto[0].get('source') and auto[0].get('readAt') and auto[0].get('eligibility')
++          and auto[0].get('policyReason'), json.dumps(auto[:1], ensure_ascii=False))
++    check('التلقائي بيكتب على الموقع والتطبيق بس',
++          bool(auto) and auto[0].get('destinations') == ['website', 'android_app'],
++          json.dumps(auto[:1], ensure_ascii=False))
++
++    # ===== 2) الوجهات الاجتماعية ممنوعة دايمًا =====
++    check('مفيش أي عنصر منشور على فيسبوك من الاستيراد',
++          all(not n.get('fb') for n in news), json.dumps([n.get('fb') for n in news], ensure_ascii=False))
++    check('مفيش سطر تدقيق بوجهة اجتماعية',
++          all('facebook_pages' not in (r.get('destinations') or []) for r in audit))
++    root_soc = make_repo(pol=policy(destinations=['website', 'android_app', 'facebook_pages']))
++    run(IMPORT, root_soc)
++    soc_audit = audit_of(root_soc)
++    check('محاولة إضافة فيسبوك للسياسة بتتشال',
++          all('facebook_pages' not in (r.get('destinations') or []) for r in soc_audit),
++          json.dumps([r.get('destinations') for r in soc_audit], ensure_ascii=False))
++
++    # ===== 3) سياسة مقفولة أو ملف ناقص ⇒ مراجعة =====
++    for label, kw in (('سياسة مقفولة', dict(pol=policy(enabled=False))),
++                      ('ملف سياسة ناقص', dict(pol=None))):
++        r = make_repo(**kw)
++        run(IMPORT, r)
++        n = news_of(r)
++        check(label + ': مفيش نشر تلقائي', not [x for x in n if x.get('st') == 'published'],
++              json.dumps([x.get('st') for x in n], ensure_ascii=False))
++        check(label + ': العناصر في المراجعة', len([x for x in n if x.get('st') == 'review']) == 2,
++              json.dumps([x.get('st') for x in n], ensure_ascii=False))
++
++    # ===== 4) مصدر غير موثوق ⇒ مراجعة =====
++    r = make_repo(allow_auto=False, pol=policy())
++    run(IMPORT, r)
++    n = news_of(r)
++    check('مصدر غير موثوق مينشرش تلقائي', not [x for x in n if x.get('st') == 'published'],
++          json.dumps([x.get('st') for x in n], ensure_ascii=False))
++    check('مصدر غير موثوق بيروح المراجعة', len([x for x in n if x.get('st') == 'review']) == 2)
++
++    r = make_repo(pol=policy(trusted_ids=['s9']))
++    run(IMPORT, r)
++    n = news_of(r)
++    check('قائمة المصادر الموثوقة بتحصر التلقائي', not [x for x in n if x.get('st') == 'published'],
++          json.dumps([x.get('st') for x in n], ensure_ascii=False))
++
++    # ===== 5) الحجز التحريري بيمنع التلقائي =====
++    r = make_repo(titles=['نتنياهو يبحث ترتيبات أمنية جديدة'], pol=policy())
++    run(IMPORT, r)
++    n = news_of(r)
++    check('الحجز التحريري بيمنع التلقائي', len(n) == 1 and n[0].get('st') == 'review',
++          json.dumps(n[:1], ensure_ascii=False)[:200])
++    check('سبب الحجز مسجّل على العنصر وفي التدقيق',
++          bool(n) and n[0].get('holdReason') and any(x.get('holdReason') for x in audit_of(r)))
++
++    # ===== 6) الاعتماد البشري =====
++    r = make_repo(allow_auto=False, pol=policy())
++    run(IMPORT, r)
++    news = news_of(r)
+     item_id = news[0]['id']
+-    before = len(news_of(root))
+ 
+-    proc = run(APPROVE, root, '--approve', item_id, '--actor-name', 'رئيس التحرير',
+-               '--actor-role', 'editor_in_chief', '--reason', REASON, publishing=None)
++    proc = run(APPROVE, r, '--approve', item_id, '--actor-name', 'رئيس التحرير',
++               '--actor-role', 'editor_in_chief', '--reason', REASON)
+     check('اعتماد من غير إيميل مرفوض', proc.returncode == 2, proc.stdout[-200:])
+-    check('اعتماد من غير إيميل مبيغيّرش news.json', len(news_of(root)) == before)
+-
+-    proc = run(APPROVE, root, '--approve', item_id, '--actor-email', 'rep@mirsad.news',
+-               '--actor-name', 'مراسل', '--actor-role', 'reporter', '--reason', REASON, publishing=None)
++    proc = run(APPROVE, r, '--approve', item_id, '--actor-email', 'rep@mirsad.news',
++               '--actor-name', 'مراسل', '--actor-role', 'reporter', '--reason', REASON)
+     check('اعتماد بدور مش من الأدوار العليا مرفوض', proc.returncode == 2, proc.stdout[-200:])
+-    check('العنصر فضل قيد المراجعة بعد الرفض',
+-          all(n.get('st') == 'review' for n in news_of(root)))
+-
+-    proc = run(APPROVE, root, '--approve', item_id, *APPROVER, '--reason', '', publishing=None)
++    proc = run(APPROVE, r, '--approve', item_id, *APPROVER, '--reason', '')
+     check('اعتماد من غير سبب مكتوب مرفوض', proc.returncode == 2, proc.stdout[-200:])
+-
+-    proc = run(APPROVE, root, '--approve', 'r-doesnotexist', *APPROVER, '--reason', REASON, publishing=None)
+-    check('اعتماد معرّف مش موجود مرفوض', proc.returncode == 2, proc.stdout[-200:])
+-    check('مفيش سطر "approved" اتكتب في التدقيق من المحاولات المرفوضة',
+-          not [r for r in audit_of(root) if r['action'] == 'approved'])
+-
+-    # ===== 4) الاعتماد الموثّق بينشر =====
+-    proc = run(APPROVE, root, '--approve', item_id, *APPROVER, '--reason', REASON, publishing=None)
+-    news = news_of(root)
+-    item = next((n for n in news if n.get('id') == item_id), None)
++    check('العنصر فضل قيد المراجعة بعد المحاولات المرفوضة',
++          all(x.get('st') == 'review' for x in news_of(r)))
++    check('مفيش سطر approved اتكتب من المحاولات المرفوضة',
++          not [x for x in audit_of(r) if x['action'] == 'approved'])
++
++    proc = run(APPROVE, r, '--approve', item_id, *APPROVER, '--reason', REASON)
++    news = news_of(r)
++    item = next((x for x in news if x.get('id') == item_id), None)
+     check('الاعتماد الموثّق نجح', proc.returncode == 0, (proc.stdout + proc.stderr)[-300:])
+-    check('العنصر المعتمد بقى published', bool(item) and item.get('st') == 'published',
+-          json.dumps(item, ensure_ascii=False)[:300] if item else 'missing')
+-    check('العنصر المعتمد عليه موافقة موثّقة (اسم/إيميل/دور/سبب)',
++    check('العنصر المعتمد بقى published', bool(item) and item.get('st') == 'published')
++    check('العنصر المعتمد عليه موافقة موثّقة',
+           bool(item) and item.get('approval', {}).get('byE') == 'chief@mirsad.news'
+-          and item['approval'].get('role') == 'editor_in_chief' and item['approval'].get('reason') == REASON)
+-    check('العنصر المعتمد متسجّل باسم المحرر', bool(item) and item.get('byE') == 'chief@mirsad.news')
+-
+-    approved = [r for r in audit_of(root) if r['action'] == 'approved']
++          and item['approval'].get('reason') == REASON)
++    approved = [x for x in audit_of(r) if x['action'] == 'approved']
+     check('التدقيق سجّل الاعتماد بسطر واحد', len(approved) == 1, 'rows=%d' % len(approved))
+     check('سطر الاعتماد فيه مين/إمتى/إيه والعنصر',
+-          bool(approved) and approved[0]['actor']['email'] == 'chief@mirsad.news'
+-          and approved[0]['itemId'] == item_id and approved[0]['title'] == TITLE
++          bool(approved) and approved[0]['itemId'] == item_id and approved[0]['title'] == TITLE
+           and approved[0]['at'] > 0 and approved[0]['reason'] == REASON,
+           json.dumps(approved[:1], ensure_ascii=False))
+ 
+-    gen = subprocess.run([sys.executable, str(GEN)], cwd=str(root), capture_output=True, text=True)
+-    pages = list((root / 'n').glob('*.html')) if (root / 'n').exists() else []
++    gen = subprocess.run([sys.executable, str(GEN)], cwd=str(r), capture_output=True, text=True)
++    pages = list((r / 'n').glob('*.html')) if (r / 'n').exists() else []
+     check('بعد الاعتماد الصفحة اتولدت للموقع', gen.returncode == 0 and len(pages) == 1,
+-          'pages=%s %s' % ([p.name for p in pages], gen.stderr[-300:]))
++          'pages=%s %s' % ([p.name for p in pages], gen.stderr[-200:]))
+ 
+-    # اعتماد تاني لنفس العنصر مرفوض (مفيش نشر مكرر)
+-    proc = run(APPROVE, root, '--approve', item_id, *APPROVER, '--reason', REASON, publishing=None)
++    proc = run(APPROVE, r, '--approve', item_id, *APPROVER, '--reason', REASON)
+     check('اعتماد نفس العنصر تاني مرفوض', proc.returncode == 2, proc.stdout[-200:])
+ 
+-    # ===== 5) الرفض مبيتنشرش وبيسجّل =====
+     other_id = news[1]['id'] if len(news) > 1 else None
+-    proc = run(APPROVE, root, '--reject', other_id, *APPROVER, '--reason', 'المصدر غير موثوق', publishing=None)
+-    news = news_of(root)
+-    other = next((n for n in news if n.get('id') == other_id), None)
+-    check('الرفض نجح', proc.returncode == 0, (proc.stdout + proc.stderr)[-300:])
+-    check('العنصر المرفوض مش منشور', bool(other) and other.get('st') == 'rejected',
+-          json.dumps(other, ensure_ascii=False)[:200] if other else 'missing')
+-    rejected = [r for r in audit_of(root) if r['action'] == 'rejected']
+-    check('التدقيق سجّل الرفض بسطر فيه السبب والاسم',
++    proc = run(APPROVE, r, '--reject', other_id, *APPROVER, '--reason', 'المصدر غير موثوق')
++    other = next((x for x in news_of(r) if x.get('id') == other_id), None)
++    check('الرفض نجح والعنصر مش منشور',
++          proc.returncode == 0 and bool(other) and other.get('st') == 'rejected',
++          (proc.stdout + proc.stderr)[-200:])
++    rejected = [x for x in audit_of(r) if x['action'] == 'rejected']
++    check('التدقيق سجّل الرفض بالسبب',
+           len(rejected) == 1 and rejected[0]['itemId'] == other_id
+-          and rejected[0]['reason'] == 'المصدر غير موثوق'
+-          and rejected[0]['actor']['email'] == 'chief@mirsad.news',
+-          json.dumps(rejected[:1], ensure_ascii=False))
+-
+-    # ===== 6) قاعدة الشأن الإسرائيلي بتحجز بسبب مسجّل =====
+-    root2 = make_repo(titles=['نتنياهو يبحث ترتيبات أمنية جديدة'])
+-    run(IMPORT, root2)
+-    news2 = news_of(root2)
+-    check('عنصر الشأن الإسرائيلي محجوز ومفيش نشر',
+-          len(news2) == 1 and news2[0].get('st') == 'review', json.dumps(news2, ensure_ascii=False)[:200])
+-    check('سبب الحجز مسجّل على العنصر وفي التدقيق',
+-          bool(news2) and news2[0].get('holdReason')
+-          and any(r.get('holdReason') for r in audit_of(root2)),
+-          json.dumps(news2[:1], ensure_ascii=False)[:200])
+-
+-    # ===== 7) سجل التدقيق ملف JSONL سليم ومتسلسل =====
+-    rows = audit_of(root)
+-    check('كل سطور التدقيق JSON سليم', len(rows) >= 4, 'rows=%d' % len(rows))
+-    check('الترتيب الزمني للتدقيق تصاعدي', [r['at'] for r in rows] == sorted(r['at'] for r in rows))
++          and rejected[0]['reason'] == 'المصدر غير موثوق', json.dumps(rejected[:1], ensure_ascii=False))
++
++    # ===== 7) السجل: من غير إيميلات وبره الريبو =====
++    rows = audit_of(r)
++    blob = json.dumps(rows, ensure_ascii=False)
++    check('سجل التدقيق مفيهوش أي إيميل', '@' not in blob, blob[:200])
++    check('المعرّف المجزّأ موجود في السجل',
++          all(x['actor'].get('ref') for x in rows if x['action'] == 'approved'))
++    want = hashlib.sha256(b'chief@mirsad.news').hexdigest()[:12]
++    check('المعرّف المجزّأ صح', any(x['actor'].get('ref') == want for x in rows))
++    default_path = str(Path.home() / '.mirsad' / 'publish_audit.jsonl')
++    sys.path.insert(0, str(HERE))
++    os.environ.pop('MIRSAD_AUDIT_PATH', None)
++    import review_gate
++    check('المسار الافتراضي للسجل بره الريبو', review_gate.AUDIT_PATH == default_path,
++          review_gate.AUDIT_PATH)
++    check('التدقيق ملف JSONL سليم ومتسلسل',
++          [x['at'] for x in rows] == sorted(x['at'] for x in rows) and len(rows) >= 4,
++          'rows=%d' % len(rows))
+ 
+     print()
+     if FAILS:
+diff --git a/worker/worker.js b/worker/worker.js
+index 34e46cb5..4c885ebb 100644
+--- a/worker/worker.js
++++ b/worker/worker.js
+@@ -116,7 +116,7 @@ function checkNews(user, oldDb, newDb, msg) {
+       const o = olds.get(n.id);
+       if (!o) { n.byE = n.byE || user.email; n.by = n.by || user.name } else if (!same(o, n) && n.st !== o.st) { n.rb = user.name; n.rbE = user.email; n.rbAt = Date.now() }
+       // خبر مستورد من RSS: أول نشر لازم يتحمّل قرار موثّق (مين/إمتى) على الخبر وفي السجل
+-      if (n.st === 'published' && (n.origin === 'rss' || n.auto === 1 || n.inboxId) && (!o || o.st !== 'published')) {
++      if (n.st === 'published' && (n.origin === 'rss' || n.auto === 1 || n.inboxId) && !n.autoPublished && (!o || o.st !== 'published')) {
+         if (!n.approval || !n.approval.byE) n.approval = { by: user.name, byE: user.email, role: user.role, at: Date.now(), via: 'platform' };
+         approvals.push({ at: Date.now(), by: user.name, role: user.role, act: 'اعتماد نشر خبر مستورد: ' + String(n.t || '').slice(0, 120) });
+       }
+-- 
+2.34.1
+
