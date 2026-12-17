@@ -246,7 +246,7 @@ function catBlocks(){const p=pub();return`<div class="cblocks">${homeCats().filt
 function stripP(){return`<div class="cstrip" style="grid-area:strip">${navList().slice(0,5).map(c=>`<button onclick="openCat('${c}')">${icon(CI[c]||'news')}<span>${esc(lbl('c:'+c))}</span></button>`).join('')}</div>`}
 function socF(){const k=[['fb','#1877f2','f'],['yt','#e00','▶'],['xx','#000','X'],['wa','#25d366','W']].filter(x=>lbl(x[0]));return`<footer class="sfoot"><span>© ${new Date().getFullYear()} مرصد .. جميع الحقوق محفوظة</span><span class="lg"><a href="${WEB}legal/privacy.html" target="_blank">الخصوصية</a> · <a href="${WEB}legal/terms.html" target="_blank">الشروط</a> · <a href="${WEB}legal/copyright.html" target="_blank">حقوق النشر</a> · <a href="${WEB}legal/transparency.html" target="_blank">الشفافية</a></span><span class="soc">${k.map(x=>`<a href="${esc(lbl(x[0]))}" target="_blank" rel="noopener" style="background:${x[1]}">${x[2]}</a>`).join('')}</span></footer>`}
 let VID=null;
-const VURL='https://elsayedabosama1-cmyk.github.io/mersad-command/data/videos.json';
+const VURL='https://elsayedabosama1-cmyk.github.io/mirsad/data/videos.json';
 async function vidLoad(){try{const r=await fetch(VURL+'?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j||!Array.isArray(j.videos))return;if(JSON.stringify(j)===JSON.stringify(VID))return;VID=j;try{localStorage.setItem('rmVID',JSON.stringify(j))}catch(e){}if(!S.admin&&!$('#sh').className&&(S.view==='vid'||(S.view==='cat'&&S.brand)))render()}catch(e){}}
 function openVid(){S.view='vid';S.q='';S.gov='';S.brand='';render();scrollTo(0,0);vidLoad()}
 setInterval(()=>{if(S.view==='vid')vidLoad()},300000);
