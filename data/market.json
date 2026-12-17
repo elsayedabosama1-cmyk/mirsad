@@ -1,100 +1,98 @@
 {
-  "updated": 1797432960000,
-  "updatedAt": "2026-12-16T16:56:00+02:00",
+  "updated": 1797493680000,
+  "updatedAt": "2026-12-17T09:48:00+02:00",
   "currency": "EGP",
-  "gold21": 5805,
-  "gold24": 6634,
+  "gold21": 5810,
+  "gold24": 6640,
   "usd": 54.25,
   "egx30": 49005.85,
   "egx70": 16113.53,
   "egx100": 21580.37,
-  "gold18": 4976,
-  "goldPound": 46440,
-  "gold22": 6081,
-  "gold14": 3870,
+  "gold18": 4980,
+  "goldPound": 46480,
+  "gold22": 6087,
+  "gold14": 3873,
   "details": {
     "gold": {
       "karat24": {
-        "value": 6634,
-        "buy": 6611,
-        "readAt": "2026-12-16T16:56:00+02:00",
+        "value": 6640,
+        "buy": 6617,
+        "readAt": "2026-12-17T09:05:00+02:00",
         "source": "https://goldbullioneg.com/",
         "note": "سعر البيع للعميل، جنيه للجرام، بدون مصنعية"
       },
       "karat22": {
-        "value": 6081,
-        "buy": 6060,
-        "readAt": "2026-12-16T16:56:00+02:00",
+        "value": 6087,
+        "buy": 6066,
+        "readAt": "2026-12-17T09:05:00+02:00",
         "source": "https://goldbullioneg.com/",
         "note": "سعر البيع للعميل، جنيه للجرام، بدون مصنعية"
       },
       "karat21": {
-        "value": 5805,
-        "buy": 5785,
-        "readAt": "2026-12-16T16:56:00+02:00",
+        "value": 5810,
+        "buy": 5790,
+        "readAt": "2026-12-17T09:05:00+02:00",
         "source": "https://goldbullioneg.com/",
         "note": "سعر البيع للعميل، جنيه للجرام، بدون مصنعية"
       },
       "karat18": {
-        "value": 4976,
-        "buy": 4959,
-        "readAt": "2026-12-16T16:56:00+02:00",
+        "value": 4980,
+        "buy": 4963,
+        "readAt": "2026-12-17T09:05:00+02:00",
         "source": "https://goldbullioneg.com/",
         "note": "سعر البيع للعميل، جنيه للجرام، بدون مصنعية"
       },
       "karat14": {
-        "value": 3870,
-        "buy": 3856,
-        "readAt": "2026-12-16T16:56:00+02:00",
+        "value": 3873,
+        "buy": 3859,
+        "readAt": "2026-12-17T09:05:00+02:00",
         "source": "https://goldbullioneg.com/",
         "note": "سعر البيع للعميل، جنيه للجرام، بدون مصنعية"
       },
       "pound": {
-        "value": 46440,
-        "buy": 46280,
-        "readAt": "2026-12-16T16:56:00+02:00",
+        "value": 46480,
+        "buy": 46320,
+        "readAt": "2026-12-17T09:05:00+02:00",
         "source": "https://goldbullioneg.com/",
         "note": "الجنيه الذهب، جنيه مصري"
       }
     },
     "goldComparison": {
       "source": "https://www.egy.gold/",
-      "readAt": "2026-12-16T16:48:00+02:00",
+      "readAt": "2026-12-17T09:05:00+02:00",
       "karat21": {
-        "sell": 5805,
-        "buy": 5785
+        "sell": 5810,
+        "buy": 5790
       },
       "karat24": {
-        "sell": 6634,
-        "buy": 6611
+        "sell": 6640,
+        "buy": 6617
       },
       "pound": {
-        "sell": 46440,
-        "buy": 46280
+        "sell": 46480,
+        "buy": 46320
       },
       "note": "مطابق لجولد بيليون بالجنيه. مصراوي واقفة على Cloudflare فاستخدمت ايجي جولد كتحقق."
     },
     "ounce": {
-      "usd": 3643.84,
-      "sell": 3643.34,
-      "changeUsd": -21.54,
-      "changePct": -0.59,
-      "readAt": "2026-12-16T16:56:00+02:00",
+      "usd": 3683.94,
+      "sell": 3683.44,
+      "readAt": "2026-12-17T09:05:00+02:00",
       "source": "https://goldbullioneg.com/",
-      "note": "كانت 3,677.03 في رصد الصبح 09:48، و3,643.84 دلوقتي"
+      "note": "كانت 3,643.84 في رصد أمس 04:56 م"
     },
     "usd": {
       "value": 54.25,
       "buy": 54.15,
-      "readAt": "2026-12-16T15:39:00+02:00",
-      "source": "https://hapijournal.com/2026/12/16/",
-      "note": "متوسط البنوك بختام التعاملات: 54.15 شراء و54.25 بيع، مقابل 54.19/54.29 إمبارح (نزول 4 قروش). الأهلي ومصر والعربي الأفريقي والإسكندرية والبركة على نفس السعر، وCIB وQNB 54.18/54.28، وكريدي أجريكول 54.05/54.15",
+      "readAt": "2026-12-17T07:58:00+02:00",
+      "source": "https://www.mubasher.info/news/21593413/",
+      "note": "بداية تعاملات الخميس: الأهلي ومصر والبركة والإسكندرية والتعمير 54.15/54.25، وCIB 54.18/54.28، وأبوظبي الإسلامي 54.21/54.31، وكريدي أجريكول 54.12/54.22",
       "cbe": {
         "buy": 54.144,
         "sell": 54.284,
         "asOf": "2026-12-16",
         "source": "https://www.cbe.org.eg/ar/economic-research/statistics/cbe-exchange-rates",
-        "note": "صفحة المركزي محدثة بتاريخ 16/12/2026"
+        "note": "صفحة المركزي لسه بتاريخ 16/12/2026 وقت الرصد 09:48 ص، يعني أسعار أمس"
       }
     },
     "egx30": {
@@ -106,7 +104,7 @@
       "live": false,
       "readAt": "2026-12-16T15:06:32+02:00",
       "source": "https://www.egx.com.eg/WebService.asmx/getIndexChartData?index=EGX30&period=0&gtk=0",
-      "note": "من data/egx.json. إقفال جلسة الأربعاء 16 ديسمبر 2026."
+      "note": "من data/egx.json. إقفال جلسة 2026-12-16 (آخر جلسة مكتملة)؛ جلسة الخميس 17 ديسمبر بتفتح 10:00 ص."
     },
     "egx70": {
       "value": 16113.53,
@@ -117,7 +115,7 @@
       "live": false,
       "readAt": "2026-12-16T15:06:46+02:00",
       "source": "https://www.egx.com.eg/WebService.asmx/getIndexChartData?index=EGX70_EWI&period=0&gtk=0",
-      "note": "من data/egx.json. إقفال جلسة الأربعاء 16 ديسمبر 2026."
+      "note": "من data/egx.json. إقفال جلسة 2026-12-16 (آخر جلسة مكتملة)؛ جلسة الخميس 17 ديسمبر بتفتح 10:00 ص."
     },
     "egx100": {
       "value": 21580.37,
@@ -128,13 +126,12 @@
       "live": false,
       "readAt": "2026-12-16T15:06:59+02:00",
       "source": "https://www.egx.com.eg/WebService.asmx/getIndexChartData?index=EGX100_EWI&period=0&gtk=0",
-      "note": "من data/egx.json. إقفال جلسة الأربعاء 16 ديسمبر 2026."
+      "note": "من data/egx.json. إقفال جلسة 2026-12-16 (آخر جلسة مكتملة)؛ جلسة الخميس 17 ديسمبر بتفتح 10:00 ص."
     },
     "egxExtra": {
       "marketCapTrillion": 3.926,
       "marketCapChangeBn": -28.3,
       "turnoverBn": 11.18,
-      "turnoverBnAlt": 10.751,
       "breadth": {
         "up": 52,
         "down": 149,
@@ -143,20 +140,20 @@
       },
       "session": "جلسة الأربعاء 16 ديسمبر 2026",
       "source": "https://www.mubasher.info/news/21593330/",
-      "note": "قيمة التداول 11.18 مليار عند مباشر و10.751 مليار عند آراب فاينانس؛ صافي بيع العرب 5.716 مليار"
+      "note": "أرقام جلسة الأربعاء 16 ديسمبر، آخر جلسة مكتملة"
     }
   },
   "egxSource": "https://raw.githubusercontent.com/elsayedabosama1-cmyk/mirsad/main/data/egx.json",
-  "egxNote": "مفاتيح egx* بتتكتب من data/egx.json بس، من غير حساب. الأرقام الحالية إقفال جلسة الأربعاء 16 ديسمبر 2026.",
+  "egxNote": "مفاتيح egx* بتتكتب من data/egx.json بس، من غير حساب. الأرقام الحالية إقفال جلسة الأربعاء 16 ديسمبر 2026 (آخر جلسة مكتملة)، مش قراءة حية.",
   "session": {
     "gold21Open": 5835,
     "gold21High": 5835,
-    "gold21Low": 5795,
-    "gold21Last": 5805,
-    "changePct": -0.51,
-    "readAt": "2026-12-16T16:56:00+02:00",
+    "gold21Low": 5780,
+    "gold21Last": 5810,
+    "changePct": -0.43,
+    "readAt": "2026-12-17T09:05:00+02:00",
     "source": "https://goldbullioneg.com/",
-    "note": "بوكس جلسة اليوم على الصفحة: فتح 5,835 وأعلى 5,835 وأدنى 5,795 وإغلاق 5,805"
+    "note": "بوكس الصفحة بعنوان «آخر يوم تداول» = جلسة الأربعاء 16 ديسمبر"
   },
   "notes": [
     "كل الأرقام بالجنيه المصري.",
