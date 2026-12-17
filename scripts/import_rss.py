@@ -1,14 +1,13 @@
 #!/usr/bin/env python3
 """Imports items from RSS/Atom sources.
 
-mode=review (default): items wait in data/inbox.json for approval.
-mode=auto: items are held as suggestions in data/inbox.json too. A feed item reaches
-data/news.json only when auto-publishing is switched on twice, explicitly:
-PUBLISHING_ENABLED=true in the environment AND "allowAutoPublish": true on that
-source. If either one is missing the item waits for a human editor.
-A third rule always wins over both switches: anything that touches Israeli affairs
-(keywords, category or source listed in data/editorial_rules.json) is held for a
-human editor and never auto-published.
+كل عنصر جاي من مصدر بيتحجز للمراجعة: بيتكتب في data/news.json بحالة st="review"،
+وعمره ما بيتكتب بحالة st="published" من السكربت ده. النشر محتاج قرار موثّق من محرر
+من الأدوار العليا: إما اعتماد من المنصة، أو scripts/approve_publish.py بالاسم
+والإيميل والدور والسبب. كل قرار بيتكتب في data/publish_audit.jsonl (مين/إمتى/إيه).
+
+mode=auto مبقاش ينشر حاجة: بيغيّر حدود السحب والمدة بس، والعنصر بيفضل مقترح للمراجعة.
+قاعدة الشأن الإسرائيلي (data/editorial_rules.json) بتتحجز برضه وبتتسجل بسبب الحجز.
 Writes data/sources_status.json."""
 import json, hashlib, os, re, html, time, sys, gzip, urllib.request, urllib.error
 from xml.etree import ElementTree as ET
@@ -33,17 +32,16 @@ def safe(u):
     u = (u or '').strip()
     return u if re.match(r'^https?://', u) else ''
 
-# ===== بوابة النشر التلقائي =====
-# mode=auto لوحده مبقاش ينشر. النشر التلقائي محتاج موافقتين صريحتين مع بعض:
-#   1) PUBLISHING_ENABLED=true في البيئة (مطفأ افتراضيًا: غياب المتغير أو أي قيمة تانية = ممنوع)
-#   2) allowAutoPublish: true جوه المصدر نفسه في data/sources.json
-# أي واحدة ناقصة ⇒ الخبر بيروح طابور المراجعة كاقتراح (suggested) ومش بيتنشر.
+# ===== بوابة النشر =====
+# النشر التلقائي مسموح للموقع والتطبيق بس، ومن مصادر موثوقة بس، ومحتاج تفعيل صريح
+# في data/publish_policy.json (مكان واحد للإطفاء) مع سبب مسجّل.
+# كل عنصر مش مؤهل بيتحجز بحالة st="review" وبينتظر قرار موثّق من محرر من الأدوار العليا.
+# صفحات فيسبوك الخمسة خارج النطاق دايمًا: مفيش أي نشر اجتماعي من السكربت ده.
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import review_gate
+POLICY = review_gate.load_policy()
+# PUBLISHING_ENABLED بقت متجاهلة (السياسة في data/publish_policy.json بس).
 PUBLISHING_ENABLED = os.environ.get('PUBLISHING_ENABLED', '').strip().lower() == 'true'
-
-
-def auto_publish_allowed(source):
-    """True بس لما المنصة مفعّلة للنشر التلقائي والمصدر معاه موافقة صريحة."""
-    return PUBLISHING_ENABLED and source.get('allowAutoPublish') is True
 
 
 # ===== حجز الشأن الإسرائيلي للمراجعة =====
@@ -241,13 +239,14 @@ for s in sources:
         status.append(st)
         continue
     auto = s.get('mode') == 'auto'
-    # auto لوحده مش كفاية للنشر: لازم allowAutoPublish + PUBLISHING_ENABLED
-    can_publish_auto = auto and auto_publish_allowed(s)
-    if auto and not can_publish_auto:
+    # وضع auto لوحده مش كفاية: لازم سياسة مفعّلة + مصدر موثوق + مفيش حجز تحريري
+    src_allowed, src_why = review_gate.auto_publish_decision(s, POLICY)
+    if auto and not src_allowed:
         held_sources += 1
-        print('auto mode held for review:', s.get('name'))
+        print('auto held for review:', s.get('name'), '-', src_why)
     st['auto'] = auto
-    st['autoPublish'] = can_publish_auto
+    st['autoPublish'] = src_allowed
+    st['autoPublishReason'] = src_why
     st['held'] = 0
     st['heldRule'] = 0
     lim = int(s.get('max', 3 if auto else 20))
@@ -268,47 +267,59 @@ for s in sources:
         if 'news.google.com' not in s.get('url', ''):
             srcname = ''
         sname = srcname or s.get('name', '')
-        # الشأن الإسرائيلي بيتحجز دايمًا، حتى لو المفتاحين مفتوحين
-        hold_reason = hold_reason_for(s, title, desc, sname, RULES) if auto else ''
-        if can_publish_auto and not hold_reason:
-            if pub >= CAP_AUTO:
-                continue
-            summ = clean(desc, 320)
-            if summ.startswith(title[:40]) or len(summ) < 30:
-                summ = ''
-            body = (summ + '\n\n' if summ else '') + 'المصدر: ' + sname
-            nlist.append({'id': 'a' + iid, 'h': [], 't': title, 'b': body, 'cat': s.get('cat') or 'أخبار مصر', 'src': sname,
-                          'au': '', 'gov': '', 'kw': '', 'vid': link if s.get('video') else '', 'srcUrl': link, 'note': '', 'brand': '', 'an': None,
-                          'img': img, 'imgs': [img] if img else [], 'st': 'published', 'by': 'auto', 'auto': 1, 'byE': '',
-                          'rn': '', 'at': at, 'later': 0, 'fb': []})
+        # قرار الأهلية: مصدر موثوق + سياسة مفعّلة + مفيش حجز تحريري ⇒ موقع وتطبيق بس
+        hold_reason = hold_reason_for(s, title, desc, sname, RULES)
+        allowed, why = review_gate.auto_publish_decision(s, POLICY, hold_reason)
+        summ = clean(desc, 320)
+        if summ.startswith(title[:40]) or len(summ) < 30:
+            summ = ''
+        body = (summ + '\n\n' if summ else '') + 'المصدر: ' + sname
+        common = {'h': [], 't': title, 'b': body, 'cat': s.get('cat') or 'أخبار مصر',
+                  'src': sname, 'au': '', 'gov': '', 'kw': '', 'vid': link if s.get('video') else '',
+                  'srcUrl': link, 'note': '', 'brand': '', 'an': None,
+                  'img': img, 'imgs': [img] if img else [], 'byE': '', 'rn': '', 'at': at,
+                  'later': 0, 'fb': [], 'origin': 'rss', 'sourceId': s.get('id', ''),
+                  'mode': s.get('mode', 'review'), 'imported': now}
+        if allowed and pub < CAP_AUTO:
+            row = dict(common, id='a' + iid, st='published', by='auto', auto=1, autoPublished=1)
+            nlist.append(row)
             titles.add(norm(title))
             if link:
                 links.add(link)
             pub += 1
+            review_gate.append_audit(
+                'auto_published', row, review_gate.MACHINE_ACTOR,
+                reason='أهلية النشر التلقائي: ' + why,
+                destinations=review_gate.SITE_DESTINATIONS,
+                extra={'eligibility': why, 'readAt': now,
+                       'policyReason': POLICY['autoPublish']['reason']})
         else:
-            row = {'id': iid, 'sid': s.get('id', ''), 'source': sname, 'cat': s.get('cat', ''),
-                   'title': title, 'summary': clean(desc), 'link': link, 'at': at, 'imported': now}
-            if auto:
-                # مصدر auto من غير الموافقتين أو بخبر محجوز: بيوصل كمقترح للمحرر مش كخبر منشور
-                row['suggested'] = 1
-                row['mode'] = 'auto'
-                st['held'] += 1
-                held += 1
-                if hold_reason:
-                    row['holdReason'] = hold_reason
-                    st['heldRule'] += 1
-                    held_rule += 1
-            items.append(row)
+            row = dict(common, id='r' + iid, st='review', by='rss-import',
+                       suggested=1 if auto else 0)
+            if hold_reason:
+                row['holdReason'] = hold_reason
+                st['heldRule'] += 1
+                held_rule += 1
+            nlist.append(row)
+            titles.add(norm(title))
+            if link:
+                links.add(link)
+            st['held'] += 1
+            held += 1
             added += 1
+            review_gate.append_audit(
+                'staged_for_review', row, review_gate.MACHINE_ACTOR,
+                reason=('حجز: ' + hold_reason) if hold_reason else why,
+                destinations=review_gate.SITE_DESTINATIONS,
+                extra={'mode': row['mode']})
         have.add(iid)
         n += 1
     st['new'] = n
     status.append(st)
 items.sort(key=lambda i: i['at'], reverse=True)
 inbox['items'] = items[:300]
-if added:
-    with open('data/inbox.json', 'w', encoding='utf-8') as f:
-        json.dump(inbox, f, ensure_ascii=False, indent=1)
+# data/inbox.json مبقى مش مسار المراجعة: العناصر بتتحجز في news.json بحالة review
+# (الملف القديم كان مستثنى من git، فكانت العناصر بتضيع مع كل تشغيل).
 def og_image(url):
     try:
         req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0 (compatible; MirsadBot/1.0)'})
@@ -387,7 +398,7 @@ image_candidates = []
 for n in nlist:
     if len(image_candidates) >= 20:
         break
-    if n.get('auto') and not n.get('img') and n.get('srcUrl') and not n.get('imgTried') and n.get('imgFail', 0) < 3:
+    if n.get('origin') == 'rss' and n.get('st') == 'review' and not n.get('img') and n.get('srcUrl') and not n.get('imgTried') and n.get('imgFail', 0) < 3:
         image_candidates.append(n)
 with ThreadPoolExecutor(max_workers=5) as pool:
     image_results = list(pool.map(fetch_image, image_candidates))
@@ -423,6 +434,17 @@ for n in sorted(nlist, key=lambda n: n.get('at', 0), reverse=True):
             continue
     _keep.append(n)
 nlist[:] = _keep
+# الطابور ميكبرش بلا حد: بنشيل عناصر المراجعة الأقدم من ١٤ يوم أو الزيادة عن ٣٠٠
+MAX_PENDING = 300
+_pending = sorted([n for n in nlist if n.get('st') == 'review' and n.get('origin') == 'rss'],
+                  key=lambda n: n.get('at', 0), reverse=True)
+_drop = [n for n in _pending if n.get('at', 0) < now - 14 * 86400000] + _pending[MAX_PENDING:]
+if _drop:
+    _drop_ids = {n['id'] for n in _drop}
+    nlist[:] = [n for n in nlist if n['id'] not in _drop_ids]
+    for n in _drop:
+        review_gate.append_audit('expired_pending', n, review_gate.MACHINE_ACTOR,
+                                 reason='عنصر مراجعة قديم اتشال من الطابور')
 if pub or len(nlist) != before:
     nlist.sort(key=lambda n: n.get('at', 0), reverse=True)
     NEWS['news'] = nlist
@@ -431,5 +453,8 @@ if pub or len(nlist) != before:
         json.dump(NEWS, f, ensure_ascii=False, separators=(',', ':'))
 with open('data/sources_status.json', 'w', encoding='utf-8') as f:
     json.dump({'at': now, 'published': pub, 'queued': added, 'sources': status}, f, ensure_ascii=False, indent=1)
-print('auto-published', pub, 'queued', added, 'held-for-review', held, 'held-israel', held_rule,
-      'auto-sources-held', held_sources, 'PUBLISHING_ENABLED', PUBLISHING_ENABLED)
+if PUBLISHING_ENABLED:
+    print('تنبيه: PUBLISHING_ENABLED متجاهل — السياسة في data/publish_policy.json بس')
+print('auto-published', pub, 'staged-for-review', added, 'held-for-review', held,
+      'held-israel', held_rule, 'auto-sources-held', held_sources,
+      'autoPublish', POLICY['autoPublish']['enabled'], 'destinations', POLICY['autoPublish']['destinations'])

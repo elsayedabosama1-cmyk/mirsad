@@ -15,3 +15,9 @@ data/inbox.json
 data/sources.json
 data/review.json
 data/sources_status.json
+
+# سجل تدقيق النشر: مخزن خاص (D1 أو ~/.mirsad). لو حد حطّه جوه الريبو بالغلط، ميتكمّش.
+data/publish_audit.jsonl
+
+# Python bytecode
+__pycache__/

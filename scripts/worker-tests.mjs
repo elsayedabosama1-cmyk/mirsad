@@ -19,8 +19,10 @@ const env = {
 
 // GitHub API stub
 const ghCalls = [];
+const ghBodies = [];
 globalThis.fetch = async (url, init = {}) => {
   ghCalls.push(init.method + ' ' + String(url).replace('https://api.github.com', ''));
+  if (init.body) { try { ghBodies.push({ url: String(url), method: init.method, body: JSON.parse(init.body) }); } catch (e) {} }
   if (init.method === 'GET') {
     const body = JSON.stringify({ version: 1, news: [] });
     return new Response(JSON.stringify({ sha: 'sha-news', content: Buffer.from(body).toString('base64') }), { status: 200 });
@@ -117,7 +119,16 @@ const okDb = { version: 2, news: [{ id: 'n1', t: 'خبر', st: 'review', byE: 'r
 r = await call('/gh/data/news.json', { method: 'PUT', token: rep.token, origin: GH, body: { content: b64(JSON.stringify(okDb)), message: 'مراجعة' } });
 ok('المراسل يبعت خبر للمراجعة', r.status === 201, 'status=' + r.status);
 
-// 8 audit read by reporter
+// 8 نشر خبر مستورد من RSS: قرار موثّق + سطر في السجل
+const rssDb = { version: 3, news: [{ id: 'r1', t: 'خبر مستورد من مصدر', st: 'published', origin: 'rss' }] };
+r = await call('/gh/data/news.json', { method: 'PUT', token: chair.token, origin: GH, body: { content: b64(JSON.stringify(rssDb)), message: 'نشر' } });
+ok('رئيس التحرير ينشر خبر مستورد', r.status === 201, 'status=' + r.status);
+const lastPut = ghBodies.filter((b) => b.method === 'PUT' && b.url.includes('news.json')).pop();
+const sent = lastPut ? JSON.parse(Buffer.from(lastPut.body.content, 'base64').toString('utf8')) : { news: [{}] };
+ok('القرار الموثّق اتسجّل على الخبر المستورد', !!(sent.news[0].approval && sent.news[0].approval.byE === 'chair@b.co'), JSON.stringify(sent.news[0]));
+ok('سجل الأخبار فيه سطر اعتماد خبر مستورد', (sent.log || []).some((x) => String(x.act).includes('اعتماد نشر خبر مستورد')), JSON.stringify((sent.log || []).slice(0, 2)));
+
+// 9 audit read by reporter
 r = await call('/audit', { token: rep.token, origin: GH });
 ok('المراسل ما يقرأش سجل التدقيق 403', r.status === 403, 'status=' + r.status);
 

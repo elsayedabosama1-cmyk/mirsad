@@ -91,6 +91,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 function checkNews(user, oldDb, newDb, msg) {
   if (!newDb || !Array.isArray(newDb.news)) throw new Error('بيانات غير صالحة');
   const senior = SENIOR.includes(user.role), olds = new Map((oldDb.news || []).map((n) => [n.id, n])), news = newDb.news;
+  const approvals = [];
   if (!senior) {
     for (const k of new Set([...Object.keys(oldDb), ...Object.keys(newDb)])) {
       if (['news', 'log', 'version'].includes(k)) continue;
@@ -111,9 +112,17 @@ function checkNews(user, oldDb, newDb, msg) {
       }
     }
   } else {
-    for (const n of news) { const o = olds.get(n.id); if (!o) { n.byE = n.byE || user.email; n.by = n.by || user.name } else if (!same(o, n) && n.st !== o.st) { n.rb = user.name; n.rbE = user.email; n.rbAt = Date.now() } }
+    for (const n of news) {
+      const o = olds.get(n.id);
+      if (!o) { n.byE = n.byE || user.email; n.by = n.by || user.name } else if (!same(o, n) && n.st !== o.st) { n.rb = user.name; n.rbE = user.email; n.rbAt = Date.now() }
+      // خبر مستورد من RSS: أول نشر لازم يتحمّل قرار موثّق (مين/إمتى) على الخبر وفي السجل
+      if (n.st === 'published' && (n.origin === 'rss' || n.auto === 1 || n.inboxId) && !n.autoPublished && (!o || o.st !== 'published')) {
+        if (!n.approval || !n.approval.byE) n.approval = { by: user.name, byE: user.email, role: user.role, at: Date.now(), via: 'platform' };
+        approvals.push({ at: Date.now(), by: user.name, role: user.role, act: 'اعتماد نشر خبر مستورد: ' + String(n.t || '').slice(0, 120) });
+      }
+    }
   }
-  newDb.log = [{ at: Date.now(), by: user.name, role: user.role, act: msg }].concat(oldDb.log || []).slice(0, 300);
+  newDb.log = approvals.concat([{ at: Date.now(), by: user.name, role: user.role, act: msg }], oldDb.log || []).slice(0, 300);
   return newDb;
 }
 
