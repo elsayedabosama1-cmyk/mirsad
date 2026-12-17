@@ -1,0 +1,26 @@
+name: apply-batch1b-temp
+# ملف مؤقت: بيطبّق باتش دفعة مِرصد ١ (بدون ملف الـworkflow نفسه، لأن توكن الأفعال
+# مش مسموح له يعدّل workflows) على فرع feat/rss-review-gate.
+on:
+  push:
+    branches: [ feat/rss-review-gate ]
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feat/rss-review-gate
+      - name: Apply batch1 patch (skip workflow file)
+        run: |
+          set -e
+          P=batch1.patch
+          if [ ! -f "$P" ]; then echo "no patch left; nothing to do"; exit 0; fi
+          git apply --exclude=.github/workflows/import-news.yml --verbose "$P"
+          git config user.name "mirsad-bot"
+          git config user.email "mirsad-bot@users.noreply.github.com"
+          git add -A
+          git commit -m "دمج دفعة مِرصد ١: بوابة مراجعة RSS + سجل نشر (الموقع والتطبيق بس)"
+          git push origin HEAD:feat/rss-review-gate
