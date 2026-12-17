@@ -1,13 +1,13 @@
 {
-  "updated": 1797493680000,
-  "updatedAt": "2026-12-17T09:48:00+02:00",
+  "updated": 1797519360000,
+  "updatedAt": "2026-12-17T16:56:00+02:00",
   "currency": "EGP",
   "gold21": 5810,
   "gold24": 6640,
-  "usd": 54.25,
-  "egx30": 49005.85,
-  "egx70": 16113.53,
-  "egx100": 21580.37,
+  "usd": 54.2,
+  "egx30": 50029.36,
+  "egx70": 15981.17,
+  "egx100": 21518.39,
   "gold18": 4980,
   "goldPound": 46480,
   "gold22": 6087,
@@ -17,49 +17,49 @@
       "karat24": {
         "value": 6640,
         "buy": 6617,
-        "readAt": "2026-12-17T09:05:00+02:00",
+        "readAt": "2026-12-17T16:56:00+02:00",
         "source": "https://goldbullioneg.com/",
         "note": "سعر البيع للعميل، جنيه للجرام، بدون مصنعية"
       },
       "karat22": {
         "value": 6087,
         "buy": 6066,
-        "readAt": "2026-12-17T09:05:00+02:00",
+        "readAt": "2026-12-17T16:56:00+02:00",
         "source": "https://goldbullioneg.com/",
         "note": "سعر البيع للعميل، جنيه للجرام، بدون مصنعية"
       },
       "karat21": {
         "value": 5810,
         "buy": 5790,
-        "readAt": "2026-12-17T09:05:00+02:00",
+        "readAt": "2026-12-17T16:56:00+02:00",
         "source": "https://goldbullioneg.com/",
         "note": "سعر البيع للعميل، جنيه للجرام، بدون مصنعية"
       },
       "karat18": {
         "value": 4980,
         "buy": 4963,
-        "readAt": "2026-12-17T09:05:00+02:00",
+        "readAt": "2026-12-17T16:56:00+02:00",
         "source": "https://goldbullioneg.com/",
         "note": "سعر البيع للعميل، جنيه للجرام، بدون مصنعية"
       },
       "karat14": {
         "value": 3873,
         "buy": 3859,
-        "readAt": "2026-12-17T09:05:00+02:00",
+        "readAt": "2026-12-17T16:56:00+02:00",
         "source": "https://goldbullioneg.com/",
         "note": "سعر البيع للعميل، جنيه للجرام، بدون مصنعية"
       },
       "pound": {
         "value": 46480,
         "buy": 46320,
-        "readAt": "2026-12-17T09:05:00+02:00",
+        "readAt": "2026-12-17T16:56:00+02:00",
         "source": "https://goldbullioneg.com/",
         "note": "الجنيه الذهب، جنيه مصري"
       }
     },
     "goldComparison": {
       "source": "https://www.egy.gold/",
-      "readAt": "2026-12-17T09:05:00+02:00",
+      "readAt": "2026-12-17T16:45:00+02:00",
       "karat21": {
         "sell": 5810,
         "buy": 5790
@@ -75,90 +75,93 @@
       "note": "مطابق لجولد بيليون بالجنيه. مصراوي واقفة على Cloudflare فاستخدمت ايجي جولد كتحقق."
     },
     "ounce": {
-      "usd": 3683.94,
-      "sell": 3683.44,
-      "readAt": "2026-12-17T09:05:00+02:00",
+      "usd": 3674.98,
+      "sell": 3674.48,
+      "changeUsd": -3.82,
+      "changePct": -0.1,
+      "readAt": "2026-12-17T16:56:00+02:00",
       "source": "https://goldbullioneg.com/",
-      "note": "كانت 3,643.84 في رصد أمس 04:56 م"
+      "note": "كانت 3,683.94 في رصد الصبح"
     },
     "usd": {
-      "value": 54.25,
-      "buy": 54.15,
-      "readAt": "2026-12-17T07:58:00+02:00",
-      "source": "https://www.mubasher.info/news/21593413/",
-      "note": "بداية تعاملات الخميس: الأهلي ومصر والبركة والإسكندرية والتعمير 54.15/54.25، وCIB 54.18/54.28، وأبوظبي الإسلامي 54.21/54.31، وكريدي أجريكول 54.12/54.22",
+      "value": 54.2,
+      "buy": 54.1,
+      "readAt": "2026-12-17T15:42:00+02:00",
+      "source": "https://hapijournal.com/2026/12/17/",
+      "note": "بختام تعاملات الأسبوع: متوسط 54.1014 شراء و54.2014 بيع، نزول 5 قروش عن إقفال أمس",
       "cbe": {
-        "buy": 54.144,
-        "sell": 54.284,
-        "asOf": "2026-12-16",
+        "buy": 54.0831,
+        "sell": 54.223,
+        "asOf": "2026-12-17",
         "source": "https://www.cbe.org.eg/ar/economic-research/statistics/cbe-exchange-rates",
-        "note": "صفحة المركزي لسه بتاريخ 16/12/2026 وقت الرصد 09:48 ص، يعني أسعار أمس"
+        "note": "صفحة المركزي محدثة بتاريخ 17/12/2026"
       }
     },
     "egx30": {
-      "value": 49005.85,
-      "changePct": -1.3,
-      "prevClose": 49651.46,
-      "asOf": "2026-12-16",
-      "session": "جلسة الأربعاء 16 ديسمبر 2026",
+      "value": 50029.36,
+      "changePct": 2.09,
+      "prevClose": 49005.85,
+      "asOf": "2026-12-17",
+      "session": "جلسة الخميس 17 ديسمبر 2026",
       "live": false,
-      "readAt": "2026-12-16T15:06:32+02:00",
+      "readAt": "2026-12-17T15:07:29+02:00",
       "source": "https://www.egx.com.eg/WebService.asmx/getIndexChartData?index=EGX30&period=0&gtk=0",
-      "note": "من data/egx.json. إقفال جلسة 2026-12-16 (آخر جلسة مكتملة)؛ جلسة الخميس 17 ديسمبر بتفتح 10:00 ص."
+      "note": "من data/egx.json. إقفال جلسة الخميس 17 ديسمبر 2026."
     },
     "egx70": {
-      "value": 16113.53,
-      "changePct": -1.11,
-      "prevClose": 16294.1,
-      "asOf": "2026-12-16",
-      "session": "جلسة الأربعاء 16 ديسمبر 2026",
+      "value": 15981.17,
+      "changePct": -0.82,
+      "prevClose": 16113.53,
+      "asOf": "2026-12-17",
+      "session": "جلسة الخميس 17 ديسمبر 2026",
       "live": false,
-      "readAt": "2026-12-16T15:06:46+02:00",
+      "readAt": "2026-12-17T15:07:36+02:00",
       "source": "https://www.egx.com.eg/WebService.asmx/getIndexChartData?index=EGX70_EWI&period=0&gtk=0",
-      "note": "من data/egx.json. إقفال جلسة 2026-12-16 (آخر جلسة مكتملة)؛ جلسة الخميس 17 ديسمبر بتفتح 10:00 ص."
+      "note": "من data/egx.json. إقفال جلسة الخميس 17 ديسمبر 2026."
     },
     "egx100": {
-      "value": 21580.37,
-      "changePct": -1.2,
-      "prevClose": 21843.5,
-      "asOf": "2026-12-16",
-      "session": "جلسة الأربعاء 16 ديسمبر 2026",
+      "value": 21518.39,
+      "changePct": -0.29,
+      "prevClose": 21580.37,
+      "asOf": "2026-12-17",
+      "session": "جلسة الخميس 17 ديسمبر 2026",
       "live": false,
-      "readAt": "2026-12-16T15:06:59+02:00",
+      "readAt": "2026-12-17T15:07:43+02:00",
       "source": "https://www.egx.com.eg/WebService.asmx/getIndexChartData?index=EGX100_EWI&period=0&gtk=0",
-      "note": "من data/egx.json. إقفال جلسة 2026-12-16 (آخر جلسة مكتملة)؛ جلسة الخميس 17 ديسمبر بتفتح 10:00 ص."
+      "note": "من data/egx.json. إقفال جلسة الخميس 17 ديسمبر 2026."
     },
     "egxExtra": {
-      "marketCapTrillion": 3.926,
-      "marketCapChangeBn": -28.3,
-      "turnoverBn": 11.18,
+      "marketCapTrillion": 3.963,
+      "marketCapChangeBn": 36.69,
+      "turnoverBn": 5.05,
+      "turnoverBnAlt": 5.095,
       "breadth": {
-        "up": 52,
-        "down": 149,
-        "flat": 26,
-        "traded": 227
+        "up": 72,
+        "down": 128,
+        "flat": 29,
+        "traded": 229
       },
-      "session": "جلسة الأربعاء 16 ديسمبر 2026",
-      "source": "https://www.mubasher.info/news/21593330/",
-      "note": "أرقام جلسة الأربعاء 16 ديسمبر، آخر جلسة مكتملة"
+      "session": "جلسة الخميس 17 ديسمبر 2026",
+      "source": "https://www.mubasher.info/news/21593574/",
+      "note": "أول يوم لآلية الشورت سيلينج؛ صافي شراء أجانب 150.75 مليون، وبيع مصريين 131.26 مليون وعرب 19.49 مليون"
     }
   },
   "egxSource": "https://raw.githubusercontent.com/elsayedabosama1-cmyk/mirsad/main/data/egx.json",
-  "egxNote": "مفاتيح egx* بتتكتب من data/egx.json بس، من غير حساب. الأرقام الحالية إقفال جلسة الأربعاء 16 ديسمبر 2026 (آخر جلسة مكتملة)، مش قراءة حية.",
+  "egxNote": "مفاتيح egx* بتتكتب من data/egx.json بس، من غير حساب. الأرقام الحالية إقفال جلسة الخميس 17 ديسمبر 2026.",
   "session": {
-    "gold21Open": 5835,
-    "gold21High": 5835,
-    "gold21Low": 5780,
+    "gold21Open": 5839,
+    "gold21High": 5839,
+    "gold21Low": 5785,
     "gold21Last": 5810,
-    "changePct": -0.43,
-    "readAt": "2026-12-17T09:05:00+02:00",
+    "readAt": "2026-12-17T16:56:00+02:00",
     "source": "https://goldbullioneg.com/",
-    "note": "بوكس الصفحة بعنوان «آخر يوم تداول» = جلسة الأربعاء 16 ديسمبر"
+    "note": "مدى تحرك عيار 21 خلال اليوم من ايجي جولد: أعلى 5,839 وأقل 5,785"
   },
   "notes": [
     "كل الأرقام بالجنيه المصري.",
     "أرقام الذهب من جولد بيليون وقت الرصد أعلاه، وايجي جولد للمقارنة (مطابقة).",
-    "أرقام البورصة من data/egx.json، إقفال الأربعاء 16 ديسمبر.",
+    "أرقام البورصة من data/egx.json، إقفال الخميس 17 ديسمبر.",
+    "البنك المركزي ثبّت أسعار الفائدة النهاردة: إيداع 20%، إقراض 21%، العملية الرئيسية 20.5%.",
     "مفيش أرقام مخترعة أو محسوبة: أي رقم مش متاح بيتكتب null."
   ]
 }
