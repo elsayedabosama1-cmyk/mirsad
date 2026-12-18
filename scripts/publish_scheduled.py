@@ -77,7 +77,7 @@ def same_scheduled_item(existing, it):
         return False
     scheduled_url = str(it.get('srcUrl') or '').strip()
     existing_url = str(existing.get('srcUrl') or '').strip()
-    return not (scheduled_url and existing_url and scheduled_url != existing_url)
+    return not scheduled_url or existing_url == scheduled_url
 
 
 def main():
@@ -95,6 +95,7 @@ def main():
     taken = set(by_id)
     t = now_ms()
     due = []
+    reconciled = 0
     changed_schedule = False
 
     for it in items:
@@ -125,6 +126,7 @@ def main():
                 continue
             it['status'] = 'published'
             it['published_at'] = existing.get('at') or at
+            reconciled += 1
             changed_schedule = True
             continue
 
@@ -159,7 +161,7 @@ def main():
         write_json_atomic(SCHED, sched, indent=1)
 
     print('published:', len(inserted))
-    print('reconciled:', sum(1 for it in items if it.get('status') == 'published') - len(inserted))
+    print('reconciled:', reconciled)
     for it, nid, at in inserted:
         print(' ', nid, str(it['t'])[:60],
               datetime.fromtimestamp(at / 1000, timezone.utc).isoformat())
