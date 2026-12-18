@@ -4,6 +4,7 @@ import json
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
@@ -16,7 +17,7 @@ class PublishScheduledTests(unittest.TestCase):
         (self.root / 'data').mkdir()
         self.sched_path = self.root / 'data' / 'scheduled.json'
         self.news_path = self.root / 'data' / 'news.json'
-        self.now = 1_900_000_000_000
+        self.now = int(time.time() * 1000) - 1_000
         self.item = {'at': self.now, 't': 'خبر اختبار مجدول', 'b': 'تفاصيل الخبر',
                      'cat': 'أخبار مصر', 'srcUrl': 'https://example.test/story/1'}
         self.write_json(self.sched_path, {'items': [dict(self.item)]})
