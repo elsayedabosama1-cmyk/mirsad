@@ -20,13 +20,19 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: سحب المؤشرات من البورصة المصرية
-        run: python3 scripts/egx.py --out data/egx.json --only-if-changed
-      - name: كوميت بس لو الأرقام اتغيرت
+      - name: Fetch and commit indices with conflict-safe retries
         run: |
           git config user.name "egx-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/egx.json
-          if git diff --cached --quiet; then echo "مفيش تغيير — مفيش كوميت"; exit 0; fi
-          git commit -m "تحديث مؤشرات البورصة EGX30/EGX70/EGX100"
-          git push
+          for i in 1 2 3 4; do
+            git fetch -q origin main && git reset -q --hard origin/main
+            python3 scripts/egx.py --out data/egx.json --only-if-changed
+            git add data/egx.json
+            if git diff --cached --quiet; then echo "مفيش تغيير — مفيش كوميت"; exit 0; fi
+            git commit -q -m "تحديث مؤشرات البورصة EGX30/EGX70/EGX100"
+            if git push -q origin HEAD:main; then exit 0; fi
+            echo "push attempt $i failed; refreshing main and retrying"
+            sleep 5
+          done
+          echo "::error::تعذّر حفظ مؤشرات البورصة بعد أربع محاولات."
+          exit 1
