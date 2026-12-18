@@ -71,6 +71,8 @@ ok('حد محاولات الدخول لكل بريد يرجّع 429', r.status =
 r = await call('/login', { method: 'POST', origin: GH, body: { email: 'chair@b.co', password: 'pass12345' } });
 const chair = await r.json();
 ok('دخول صحيح 200 + توكن', r.status === 200 && !!chair.token, 'status=' + r.status);
+r = await call('/users', { method: 'PATCH', token: chair.token, origin: GH, body: { email: 'chair@b.co', active: false } });
+ok('حماية آخر رئيس مجلس إدارة نشط من التعطيل', r.status === 409, 'status=' + r.status);
 
 // audit contains failed logins
 r = await call('/audit', { token: chair.token, origin: GH });
