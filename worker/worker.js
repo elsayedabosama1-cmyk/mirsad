@@ -86,10 +86,46 @@ async function audit(env, user, act, ip) {
 }
 const deny = async (env, user, msg, act, ip) => { await audit(env, user, act || ('مرفوض: ' + msg), ip); return ERR(msg, 403); };
 
+// حدّ محاولات الدخول عبر KV. هذا حدّ تشغيلي best-effort؛ KV ليست مخزنًا ذريًا للعدادات المتزامنة.
+async function loginRateAllowed(env, key, limit, windowSeconds) {
+  const storageKey = 'rl:login:' + key;
+  const now = Date.now();
+  const current = JSON.parse(await env.USERS.get(storageKey) || 'null');
+  if (!current || current.resetAt <= now) {
+    await env.USERS.put(storageKey, JSON.stringify({ count: 1, resetAt: now + windowSeconds * 1000 }), { expirationTtl: windowSeconds });
+    return true;
+  }
+  if (current.count >= limit) return false;
+  current.count += 1;
+  await env.USERS.put(storageKey, JSON.stringify(current), { expirationTtl: Math.max(1, Math.ceil((current.resetAt - now) / 1000)) });
+  return true;
+}
+
+async function hasOtherActiveChairman(env, excludedEmail) {
+  const list = await env.USERS.list({ prefix: 'u:' });
+  for (const key of list.keys) {
+    const raw = await env.USERS.get(key.name);
+    if (!raw) continue;
+    const candidate = JSON.parse(raw);
+    if (candidate.email !== excludedEmail && candidate.role === 'chairman' && candidate.active) return true;
+  }
+  return false;
+}
+
 // ===== التحقق من تعديلات news.json حسب الدور =====
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 function checkNews(user, oldDb, newDb, msg) {
-  if (!newDb || !Array.isArray(newDb.news)) throw new Error('بيانات غير صالحة');
+  if (!newDb || !Array.isArray(newDb.news) || newDb.news.length > 20000) throw new Error('بيانات الأخبار غير صالحة أو تجاوزت الحد المسموح');
+  const ids = new Set();
+  for (const item of newDb.news) {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) throw new Error('سجل خبر غير صالح');
+    if (typeof item.id !== 'string' || !item.id.trim() || item.id.length > 128 || ids.has(item.id)) throw new Error('معرّف خبر مفقود أو مكرر أو غير صالح');
+    ids.add(item.id);
+    if (typeof item.t !== 'string' || !item.t.trim() || item.t.length > 1000) throw new Error('عنوان خبر مفقود أو غير صالح');
+    if (!['review', 'draft', 'returned', 'rejected', 'published', 'scheduled'].includes(item.st)) throw new Error('حالة خبر غير معروفة');
+    if (item.b != null && (typeof item.b !== 'string' || item.b.length > 200000)) throw new Error('محتوى خبر غير صالح');
+  }
+  if (new TextEncoder().encode(JSON.stringify(newDb)).length > 12 * 1024 * 1024) throw new Error('حجم قاعدة الأخبار تجاوز الحد المسموح');
   const senior = SENIOR.includes(user.role), olds = new Map((oldDb.news || []).map((n) => [n.id, n])), news = newDb.news;
   const approvals = [];
   if (!senior) {
@@ -205,7 +241,14 @@ async function route(req, env) {
     if (path === '/' && req.method === 'GET') return J({ ok: true, app: 'mirsad-api' });
     if (path === '/login' && req.method === 'POST') {
       const { email, password } = await req.json().catch(() => ({}));
-      const raw = email && await env.USERS.get(ukey(email));
+      const normalizedEmail = String(email || '').trim().toLowerCase();
+      const ipAllowed = await loginRateAllowed(env, 'ip:' + (ip || 'unknown'), 20, 300);
+      const emailAllowed = await loginRateAllowed(env, 'email:' + normalizedEmail, 8, 900);
+      if (!ipAllowed || !emailAllowed) {
+        await audit(env, { email: normalizedEmail }, 'رفض تسجيل الدخول: تجاوز حد المحاولات', ip);
+        return ERR('محاولات دخول كثيرة. انتظر قليلًا ثم أعد المحاولة.', 429);
+      }
+      const raw = normalizedEmail && await env.USERS.get(ukey(normalizedEmail));
       if (!raw) { await audit(env, { email: String(email || '').trim().toLowerCase() }, 'محاولة دخول فاشلة: الحساب مش موجود', ip); return ERR('الإيميل أو كلمة السر غلط', 401); }
       const u = JSON.parse(raw);
       if (u.lock > Date.now()) { await audit(env, u, 'محاولة دخول على حساب مقفول', ip); return ERR('الحساب مقفول مؤقتًا بعد محاولات غلط، جرّب بعد شوية', 429); }
@@ -237,6 +280,8 @@ async function route(req, env) {
       if (req.method === 'PATCH') {
         const b = await req.json(), raw = await env.USERS.get(ukey(b.email)); if (!raw) return ERR('الحساب مش موجود', 404);
         const u = JSON.parse(raw);
+        const removesChairman = u.role === 'chairman' && (b.active === false || (b.role && b.role !== 'chairman'));
+        if (removesChairman && !(await hasOtherActiveChairman(env, u.email))) return ERR('لا يمكن تعطيل أو تخفيض صلاحية آخر حساب رئيس مجلس إدارة نشط', 409);
         if (u.email === user.email && (b.active === false || (b.role && b.role !== 'chairman'))) return ERR('ماينفعش تجمّد أو تنزّل دور حسابك', 400);
         if (b.role) { if (!ROLES[b.role]) return ERR('الدور مش معروف'); u.role = b.role }
         if (typeof b.active === 'boolean') u.active = b.active;

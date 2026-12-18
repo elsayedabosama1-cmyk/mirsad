@@ -55,6 +55,11 @@ public class MainActivity extends Activity {
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
+        s.setAllowFileAccess(true); // مطلوب لنسخة assets الاحتياطية فقط
+        s.setAllowFileAccessFromFileURLs(false);
+        s.setAllowUniversalAccessFromFileURLs(false);
+        s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        if (Build.VERSION.SDK_INT >= 26) s.setSafeBrowsingEnabled(true);
         web.addJavascriptInterface(new Object() {
             @JavascriptInterface
             public void setTopics(String t) {
@@ -140,11 +145,12 @@ public class MainActivity extends Activity {
             @Override
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
                 Uri u = r.getUrl();
-                if ("file".equals(u.getScheme())) return false;
-                String h = u.getHost();
-                // روابط موقع مرصد تفضل جوّه التطبيق؛ أي حاجة تانية تفتح في المتصفح
-                if (h != null && (h.endsWith("github.io") || h.endsWith("githubusercontent.com"))) return false;
-                startActivity(new Intent(Intent.ACTION_VIEW, u));
+                // لا نسمح إلا بموقع مرصد المحدد أو صفحة النسخة المحلية المضمّنة.
+                if (isTrustedWebUrl(u) || ASSET_PAGE.equals(u.toString())) return false;
+                // امنع الإطارات الخارجية؛ الروابط الخارجية في الصفحة الرئيسية تفتح بالمتصفح.
+                if (r.isForMainFrame() && ("https".equals(u.getScheme()) || "http".equals(u.getScheme()))) {
+                    try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception ignored) { }
+                }
                 return true;
             }
 
@@ -155,7 +161,9 @@ public class MainActivity extends Activity {
                 Uri u = req.getUrl();
                 String host = u.getHost() == null ? "" : u.getHost();
                 String path = u.getPath() == null ? "" : u.getPath();
-                if (host.endsWith("raw.githubusercontent.com") && path.startsWith(RAW_DATA_PREFIX)) {
+                if ("https".equals(u.getScheme()) && "raw.githubusercontent.com".equals(host)
+                        && path.startsWith(RAW_DATA_PREFIX) && !path.contains("..")
+                        && path.matches("/elsayedabosama1-cmyk/mirsad/main/data/[A-Za-z0-9_-]+\\.json")) {
                     String file = path.substring(path.lastIndexOf('/') + 1);
                     String query = u.getEncodedQuery();
                     String live = PAGES_DATA + file + (query == null ? "" : "?" + query);
@@ -177,6 +185,7 @@ public class MainActivity extends Activity {
             @Override
             public void onPageFinished(WebView v, String url) {
                 // شريط الأرقام (الدهب/الدولار) من data/market.json — الموقع نفسه مش بيعرضه
+                if (!(isTrustedWebUrl(Uri.parse(url)) || url.startsWith("file:///android_asset/"))) return;
                 try {
                     InputStream in = getResources().openRawResource(R.raw.mirsad_extras);
                     ByteArrayOutputStream bo = new ByteArrayOutputStream();
@@ -199,6 +208,12 @@ public class MainActivity extends Activity {
         });
         if (b == null) web.loadUrl(LIVE);
         else web.restoreState(b);
+    }
+
+    private static boolean isTrustedWebUrl(Uri u) {
+        return u != null && "https".equals(u.getScheme())
+            && "elsayedabosama1-cmyk.github.io".equals(u.getHost())
+            && (u.getPort() == -1 || u.getPort() == 443);
     }
 
     @Override

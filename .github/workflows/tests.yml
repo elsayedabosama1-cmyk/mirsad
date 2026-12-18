@@ -35,3 +35,19 @@ jobs:
           node-version: '20'
       - name: Test Cloudflare Worker authorization and data operations
         run: node scripts/worker-tests.mjs
+
+  android-debug-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.7' }
+      - name: Copy web app into Android assets
+        run: |
+          mkdir -p android/app/src/main/assets
+          cp index.html logo.png icon-192.png icon-512.png manifest.json android/app/src/main/assets/
+      - name: Compile Android debug APK (no release publishing or signing secrets)
+        run: gradle assembleDebug --no-daemon
+        working-directory: android
