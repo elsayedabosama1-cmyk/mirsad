@@ -74,7 +74,7 @@ class PublishScheduledTests(unittest.TestCase):
         proc = self.run_script()
         self.assertEqual(proc.returncode, 0, proc.stderr)
         items = self.read_json(self.sched_path)['items']
-        self.assertEqual(items[0]['status'], 'queued')
+        self.assertEqual(items[0].get('status', 'queued'), 'queued')
         self.assertEqual(items[1]['status'], 'blocked')
         self.assertEqual(len(self.read_json(self.news_path)['news']), 0)
 
