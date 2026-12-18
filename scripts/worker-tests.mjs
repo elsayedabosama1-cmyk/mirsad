@@ -66,6 +66,8 @@ r = await call('/login', { method: 'POST', origin: GH, body: { email: 'chair@b.c
 ok('دخول بكلمة سر غلط 401', r.status === 401, 'status=' + r.status);
 r = await call('/login', { method: 'POST', origin: GH, body: { email: 'nobody@b.co', password: 'x' } });
 ok('دخول بحساب مش موجود 401', r.status === 401);
+for (let i = 0; i < 9; i++) r = await call('/login', { method: 'POST', origin: GH, body: { email: 'unknown-rate@b.co', password: 'x' } });
+ok('حد محاولات الدخول لكل بريد يرجّع 429', r.status === 429, 'status=' + r.status);
 r = await call('/login', { method: 'POST', origin: GH, body: { email: 'chair@b.co', password: 'pass12345' } });
 const chair = await r.json();
 ok('دخول صحيح 200 + توكن', r.status === 200 && !!chair.token, 'status=' + r.status);
@@ -128,7 +130,15 @@ const sent = lastPut ? JSON.parse(Buffer.from(lastPut.body.content, 'base64').to
 ok('القرار الموثّق اتسجّل على الخبر المستورد', !!(sent.news[0].approval && sent.news[0].approval.byE === 'chair@b.co'), JSON.stringify(sent.news[0]));
 ok('سجل الأخبار فيه سطر اعتماد خبر مستورد', (sent.log || []).some((x) => String(x.act).includes('اعتماد نشر خبر مستورد')), JSON.stringify((sent.log || []).slice(0, 2)));
 
-// 9 audit read by reporter
+// 9 validation: duplicate IDs and invalid status must be rejected before GitHub write
+const duplicateDb = { version: 2, news: [{ id: 'dup', t: 'عنوان أول', st: 'review' }, { id: 'dup', t: 'عنوان ثان', st: 'review' }] };
+r = await call('/gh/data/news.json', { method: 'PUT', token: rep.token, origin: GH, body: { content: b64(JSON.stringify(duplicateDb)), message: 'اختبار تكرار' } });
+ok('رفض معرّفات الأخبار المكررة', r.status === 403, 'status=' + r.status);
+const invalidStatusDb = { version: 2, news: [{ id: 'bad-status', t: 'عنوان', st: 'unexpected' }] };
+r = await call('/gh/data/news.json', { method: 'PUT', token: rep.token, origin: GH, body: { content: b64(JSON.stringify(invalidStatusDb)), message: 'اختبار حالة' } });
+ok('رفض حالة خبر غير معروفة', r.status === 403, 'status=' + r.status);
+
+// 10 audit read by reporter
 r = await call('/audit', { token: rep.token, origin: GH });
 ok('المراسل ما يقرأش سجل التدقيق 403', r.status === 403, 'status=' + r.status);
 
