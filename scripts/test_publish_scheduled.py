@@ -67,6 +67,21 @@ class PublishScheduledTests(unittest.TestCase):
         self.assertEqual(sched_item['status'], 'published')
         self.assertEqual(sched_item['id'], stable_id)
 
+    def test_existing_id_for_different_story_is_blocked_not_duplicated(self):
+        item = dict(self.item, id='occupied-id')
+        self.write_json(self.sched_path, {'items': [item]})
+        self.write_json(self.news_path, {'version': 4, 'news': [{
+            'id': 'occupied-id', 't': 'عنوان مختلف', 'srcUrl': 'https://example.test/other',
+            'st': 'published', 'at': self.now
+        }]})
+        proc = self.run_script()
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        news = self.read_json(self.news_path)
+        scheduled = self.read_json(self.sched_path)['items'][0]
+        self.assertEqual(len(news['news']), 1)
+        self.assertEqual(scheduled['status'], 'blocked')
+        self.assertIn('معرّف الخبر مستخدم', scheduled['reason'])
+
     def test_future_item_stays_queued_and_missing_fields_are_blocked(self):
         future = dict(self.item, at=self.now + 86_400_000, t='خبر لاحق')
         missing = {'at': self.now, 't': 'خبر ناقص'}
