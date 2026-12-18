@@ -1,0 +1,37 @@
+name: Tests
+on:
+  push:
+    branches: [main, 'fix/**']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  python-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Test editorial review and RSS publish gate
+        run: |
+          python3 scripts/test_import_rss_gate.py
+          python3 scripts/test_review_gate.py
+      - name: Test scheduled publishing recovery and idempotency
+        run: python3 scripts/test_publish_scheduled.py
+      - name: Test YouTube feed synchronization
+        run: python3 scripts/test_sync_youtube.py
+  worker-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Test Cloudflare Worker authorization and data operations
+        run: node scripts/worker-tests.mjs
