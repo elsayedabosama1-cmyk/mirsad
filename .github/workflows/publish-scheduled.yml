@@ -16,15 +16,20 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - name: Move due items into news.json
-        run: python3 scripts/publish_scheduled.py
-      - name: Generate article pages
-        run: python3 scripts/gen_pages.py
-      - name: Commit and push
+      - name: Publish due items with conflict-safe retries
         run: |
           git config user.name "mirsad-scheduler"
           git config user.email "mirsad-scheduler@users.noreply.github.com"
-          if [ -z "$(git status --porcelain)" ]; then echo "لا شيء مستحق"; exit 0; fi
-          git add data/scheduled.json data/news.json n sitemap.xml robots.txt
-          git commit -m "نشر مجدول: $(date -u +%Y-%m-%dT%H:%MZ)"
-          git push
+          for i in 1 2 3 4; do
+            git fetch -q origin main && git reset -q --hard origin/main
+            python3 scripts/publish_scheduled.py
+            python3 scripts/gen_pages.py
+            git add data/scheduled.json data/news.json n sitemap.xml robots.txt
+            if git diff --cached --quiet; then echo "لا شيء مستحق"; exit 0; fi
+            git commit -q -m "نشر مجدول: $(date -u +%Y-%m-%dT%H:%MZ)"
+            if git push -q origin HEAD:main; then exit 0; fi
+            echo "push attempt $i failed; refreshing main and retrying"
+            sleep 5
+          done
+          echo "::error::تعذّر حفظ النشر المجدول بعد أربع محاولات."
+          exit 1
