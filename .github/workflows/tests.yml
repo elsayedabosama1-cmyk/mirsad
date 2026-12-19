@@ -22,6 +22,8 @@ jobs:
         run: |
           python3 scripts/test_import_rss_gate.py
           python3 scripts/test_review_gate.py
+      - name: Test draft separation (public file stays published-only)
+        run: python3 scripts/test_split_drafts.py
       - name: Test scheduled publishing recovery and idempotency
         run: python3 scripts/test_publish_scheduled.py
       - name: Test YouTube feed synchronization
