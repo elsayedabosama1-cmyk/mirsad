@@ -67,6 +67,14 @@ jobs:
         # الشفافية: كام عنصر مستني اعتماد بعد التشغيل ده (من الطابور الخاص مش الملف العام)
         if: always()
         run: python3 -c "import json,os;q=json.load(open('data/review.json',encoding='utf-8'))['items'] if os.path.exists('data/review.json') else [];d=json.load(open('data/news.json',encoding='utf-8'))['news'];print('قيد المراجعة:',len(q),'| منشور:',len([n for n in d if n.get('st')=='published']),'| مسودات في الملف العام:',len([n for n in d if n.get('st')!='published']))"
+      - name: 'Push review queue to D1 (optional)'
+        # لو السيكريت MIRSAD_QUEUE_TOKEN موجود، الطابور بيتحفظ في D1 (مخزن دائم).
+        # لو مش موجود، السكربت بيخرج بنجاح والطابور بيفضل في الكاش والأرتيفاكت.
+        if: always()
+        env:
+          MIRSAD_QUEUE_URL: https://media-command-center.elsayedabosama1.workers.dev
+          MIRSAD_QUEUE_TOKEN: ${{ secrets.MIRSAD_QUEUE_TOKEN }}
+        run: python3 scripts/push_review_queue.py
       - name: 'Review queue artifact'
         # نسخة قابلة للتنزيل للمالك (بتحتاج تسجيل دخول)، من غير ما تتحفظ في مستودع عام
         if: always()

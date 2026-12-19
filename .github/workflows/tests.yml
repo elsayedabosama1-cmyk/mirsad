@@ -24,6 +24,8 @@ jobs:
           python3 scripts/test_review_gate.py
       - name: Test draft separation (public file stays published-only)
         run: python3 scripts/test_split_drafts.py
+      - name: Test review queue push to D1
+        run: python3 scripts/test_push_review_queue.py
       - name: Test scheduled publishing recovery and idempotency
         run: python3 scripts/test_publish_scheduled.py
       - name: Test YouTube feed synchronization
