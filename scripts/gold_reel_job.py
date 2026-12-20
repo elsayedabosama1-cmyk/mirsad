@@ -38,6 +38,10 @@ TEMPLATES_PATH = os.path.join('data', 'caption_templates.json')
 # gold.json مفيهوش سطر الوقت، فمصدره الأمر المعتمد نفسه.
 TIME_LINE = 'وقت الرصد 9:10 ص'
 
+# وضع الاختبار: يرندر ويتحقق، وميكتبش data/gold-reel.json ولا يعلن حالة ok،
+# فمفيش release asset ومفيش كوميت. عشان تجربة الوركفلو من غير ما تلمس حالة اليوم.
+DRY_RUN = False
+
 # نفس صيغة --deltas في gold_reel.py
 DELTA_KEYS = ('24', '21', '18', '14', 'pound')
 DELTA_ORDER = ('24', '21', '18', '14', 'pound')
@@ -179,6 +183,12 @@ def set_output(name, value):
 
 
 def fallback(now, today, reason, baseline=None, **extra):
+    if DRY_RUN:
+        # اختبار: بنقول السبب في اللوج بس، من غير ما نلمس data/gold-reel.json
+        set_output('status', 'dry_run')
+        set_output('date', today)
+        print('dry-run fallback: %s' % reason)
+        return 0
     state = {'date': today, 'status': 'fallback', 'publishable': False,
              'reason': reason, 'at': now.isoformat()}
     if baseline is not None:
@@ -200,7 +210,12 @@ def main():
     ap.add_argument('--time', dest='time_line', default=TIME_LINE)
     ap.add_argument('--deltas', default=None,
                     help='override, e.g. "24:6,21:5": للتشغيل اليدوي بس')
+    ap.add_argument('--dry-run', action='store_true',
+                    help='رندر وتحقق من غير كتابة الحالة أو إنشاء أصل (اختبار)')
     args = ap.parse_args()
+
+    global DRY_RUN
+    DRY_RUN = bool(args.dry_run)
 
     now = dt.datetime.now(CAIRO)
     today = now.date().isoformat()
@@ -279,6 +294,14 @@ def main():
         return fallback(now, today, 'caption_missing', baseline=baseline, numbers=numbers)
     with open(caption_path, 'w', encoding='utf-8') as fh:
         fh.write(cap_text + '\n')
+
+    if DRY_RUN:
+        set_output('status', 'dry_run')
+        set_output('date', today)
+        set_output('video', video)
+        set_output('caption', caption_path)
+        print('dry-run ok: %s (الحالة مااتكتبتش)' % video)
+        return 0
 
     state = {'date': today, 'status': 'ok', 'publishable': True, 'page': args.page,
              'numbers': numbers,

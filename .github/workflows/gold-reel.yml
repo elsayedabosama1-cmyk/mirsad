@@ -12,6 +12,11 @@ on:
   schedule:
     - cron: '30 7 * * *'
   workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'رندر وتحقق من غير كتابة الحالة ولا release (اختبار)'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -72,7 +77,11 @@ jobs:
           # gold.yml ممكن يكون كوميت data/gold.json بعد الـcheckout؛ بنسحب الأول
           # عشان الريل يقرا أحدث checkedAt مش نسخة قديمة.
           git pull -q --ff-only origin main || true
-          python3 scripts/gold_reel_job.py
+          if [ "${{ inputs.dry_run }}" = "true" ]; then
+            python3 scripts/gold_reel_job.py --dry-run
+          else
+            python3 scripts/gold_reel_job.py
+          fi
 
       - name: Publish the reel as a release asset
         if: steps.render.outputs.status == 'ok'
