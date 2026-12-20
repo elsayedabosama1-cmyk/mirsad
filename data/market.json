@@ -1,98 +1,115 @@
 {
-  "updated": 1797690840000,
-  "updatedAt": "2026-12-19T16:34:00+02:00",
+  "updated": 1797752160000,
+  "updatedAt": "2026-12-20T09:36:00+02:00",
   "currency": "EGP",
-  "gold21": 5785,
-  "gold24": 6611,
+  "gold21": 5790,
+  "gold24": 6617,
   "usd": 54.2,
   "egx30": 50029.36,
   "egx70": 15981.17,
   "egx100": 21518.39,
-  "gold18": 4959,
-  "goldPound": 46280,
-  "gold22": 6060,
-  "gold14": 3857,
+  "gold18": 4963,
+  "goldPound": 46320,
+  "gold22": 6066,
+  "gold14": 3860,
   "details": {
     "gold": {
       "karat24": {
-        "value": 6611,
-        "buy": 6588,
-        "readAt": "2026-12-19T16:34:00+02:00",
-        "source": "https://goldbullioneg.com/",
+        "value": 6617,
+        "buy": 6594,
+        "readAt": "2026-12-20T09:35:55+02:00",
+        "source": "data/gold.json (جولد بيليون + الذهب اليوم، متفقين)",
         "note": "سعر البيع للعميل، جنيه للجرام، بدون مصنعية"
       },
       "karat22": {
-        "value": 6060,
-        "buy": 6039,
-        "readAt": "2026-12-19T16:34:00+02:00",
-        "source": "https://goldbullioneg.com/",
+        "value": 6066,
+        "buy": 6045,
+        "readAt": "2026-12-20T09:35:55+02:00",
+        "source": "data/gold.json (جولد بيليون + الذهب اليوم، متفقين)",
         "note": "سعر البيع للعميل، جنيه للجرام، بدون مصنعية"
       },
       "karat21": {
-        "value": 5785,
-        "buy": 5765,
-        "readAt": "2026-12-19T16:34:00+02:00",
-        "source": "https://goldbullioneg.com/",
+        "value": 5790,
+        "buy": 5770,
+        "readAt": "2026-12-20T09:35:55+02:00",
+        "source": "data/gold.json (جولد بيليون + الذهب اليوم، متفقين)",
         "note": "سعر البيع للعميل، جنيه للجرام، بدون مصنعية"
       },
       "karat18": {
-        "value": 4959,
-        "buy": 4942,
-        "readAt": "2026-12-19T16:34:00+02:00",
-        "source": "https://goldbullioneg.com/",
+        "value": 4963,
+        "buy": 4946,
+        "readAt": "2026-12-20T09:35:55+02:00",
+        "source": "data/gold.json (جولد بيليون + الذهب اليوم، متفقين)",
         "note": "سعر البيع للعميل، جنيه للجرام، بدون مصنعية"
       },
       "karat14": {
-        "value": 3857,
-        "buy": 3843,
-        "readAt": "2026-12-19T16:34:00+02:00",
-        "source": "https://goldbullioneg.com/",
+        "value": 3860,
+        "buy": 3846,
+        "readAt": "2026-12-20T09:35:55+02:00",
+        "source": "data/gold.json (جولد بيليون + الذهب اليوم، متفقين)",
         "note": "سعر البيع للعميل، جنيه للجرام، بدون مصنعية"
       },
       "pound": {
-        "value": 46280,
-        "buy": 46120,
-        "readAt": "2026-12-19T16:34:00+02:00",
-        "source": "https://goldbullioneg.com/",
+        "value": 46320,
+        "buy": 46160,
+        "readAt": "2026-12-20T09:35:55+02:00",
+        "source": "data/gold.json (جولد بيليون + الذهب اليوم، متفقين)",
         "note": "الجنيه الذهب، جنيه مصري"
       }
     },
-    "goldComparison": {
-      "source": "https://www.egy.gold/",
-      "readAt": "2026-12-19T16:34:00+02:00",
-      "karat21": {
-        "sell": 5785,
-        "buy": 5765
+    "goldPipeline": {
+      "source": "data/gold.json",
+      "readAt": "2026-12-20T09:35:55+02:00",
+      "confirmed": true,
+      "sources": {
+        "bullion": {
+          "url": "https://goldbullioneg.com/wp-json/gbs/prices",
+          "readAt": "2026-12-20T09:35:55+02:00",
+          "ok": true
+        },
+        "dahabalyoum": {
+          "url": "https://dahabalyoum.com/prices/gold/eg/",
+          "updated": "2026-12-20T05:47:17",
+          "ok": true
+        }
       },
-      "karat24": {
-        "sell": 6611,
-        "buy": 6588
-      },
-      "pound": {
-        "sell": 46280,
-        "buy": 46120
-      },
-      "note": "مطابق لجولد بيليون بالجنيه. مصراوي واقفة على Cloudflare فاستخدمت ايجي جولد كتحقق."
+      "singleSource": [
+        {
+          "field": "karat 22",
+          "source": "bullion",
+          "value": {
+            "sell": 6066,
+            "buy": 6045
+          }
+        },
+        {
+          "field": "karat 14",
+          "source": "bullion",
+          "value": {
+            "sell": 3860,
+            "buy": 3846
+          }
+        }
+      ],
+      "note": "الرقم مؤكد لما جولد بيليون والذهب اليوم يتفقوا بعد التقريب لأقرب جنيه. عيار 22 و14 الذهب اليوم مش بينشرهم، فمصدرهم جولد بيليون لوحده."
     },
     "ounce": {
       "usd": 3658.1,
-      "sell": 3657.6,
-      "readAt": "2026-12-19T16:34:00+02:00",
-      "source": "https://goldbullioneg.com/",
-      "note": "زي رصد الصبح بالظبط؛ الأونصة ماحركتش خلال النهار"
+      "readAt": "2026-12-20T09:35:55+02:00",
+      "source": "جولد بيليون (JSON الصفحة)"
     },
     "usd": {
       "value": 54.2,
       "buy": 54.1,
-      "readAt": "2026-12-19T08:13:00+02:00",
-      "source": "https://www.banker.news/169219",
-      "note": "السبت إجازة بنوك، فالأسعار مستويات ختام الأسبوع: أقل بيع 54.20 عند الأهلي، وأعلى شراء 54.33 عند أبوظبي الإسلامي",
+      "readAt": "2026-12-20T08:25:00+02:00",
+      "source": "https://www.mubasher.info/news/21593760/",
+      "note": "بداية تعاملات الأحد: الأهلي ومصر وCIB والبركة وقناة السويس 54.10/54.20، والقاهرة 54.14/54.24، وكريدي أجريكول 54.06/54.16",
       "cbe": {
         "buy": 54.0831,
         "sell": 54.223,
         "asOf": "2026-12-17",
         "source": "https://www.cbe.org.eg/ar/economic-research/statistics/cbe-exchange-rates",
-        "note": "صفحة المركزي لسه بتاريخ 17/12/2026 (الجمعة والسبت إجازة)"
+        "note": "صفحة المركزي لسه بتاريخ 17/12/2026 وقت الرصد 09:36 ص"
       }
     },
     "egx30": {
@@ -104,7 +121,7 @@
       "live": false,
       "readAt": "2026-12-17T15:07:29+02:00",
       "source": "https://www.egx.com.eg/WebService.asmx/getIndexChartData?index=EGX30&period=0&gtk=0",
-      "note": "من data/egx.json. إقفال جلسة 2026-12-17، آخر جلسة مكتملة؛ السبت إجازة بورصة والجلسة الجاية الأحد 20 ديسمبر."
+      "note": "من data/egx.json. إقفال جلسة 2026-12-17، آخر جلسة مكتملة (الجمعة والسبت إجازة)؛ جلسة الأحد 20 ديسمبر بتفتح 10:00 ص."
     },
     "egx70": {
       "value": 15981.17,
@@ -115,7 +132,7 @@
       "live": false,
       "readAt": "2026-12-17T15:07:36+02:00",
       "source": "https://www.egx.com.eg/WebService.asmx/getIndexChartData?index=EGX70_EWI&period=0&gtk=0",
-      "note": "من data/egx.json. إقفال جلسة 2026-12-17، آخر جلسة مكتملة؛ السبت إجازة بورصة والجلسة الجاية الأحد 20 ديسمبر."
+      "note": "من data/egx.json. إقفال جلسة 2026-12-17، آخر جلسة مكتملة (الجمعة والسبت إجازة)؛ جلسة الأحد 20 ديسمبر بتفتح 10:00 ص."
     },
     "egx100": {
       "value": 21518.39,
@@ -126,7 +143,7 @@
       "live": false,
       "readAt": "2026-12-17T15:07:43+02:00",
       "source": "https://www.egx.com.eg/WebService.asmx/getIndexChartData?index=EGX100_EWI&period=0&gtk=0",
-      "note": "من data/egx.json. إقفال جلسة 2026-12-17، آخر جلسة مكتملة؛ السبت إجازة بورصة والجلسة الجاية الأحد 20 ديسمبر."
+      "note": "من data/egx.json. إقفال جلسة 2026-12-17، آخر جلسة مكتملة (الجمعة والسبت إجازة)؛ جلسة الأحد 20 ديسمبر بتفتح 10:00 ص."
     },
     "egxExtra": {
       "marketCapTrillion": 3.963,
@@ -145,20 +162,10 @@
   },
   "egxSource": "https://raw.githubusercontent.com/elsayedabosama1-cmyk/mirsad/main/data/egx.json",
   "egxNote": "مفاتيح egx* بتتكتب من data/egx.json بس، من غير حساب. الأرقام الحالية إقفال جلسة الخميس 17 ديسمبر 2026 (آخر جلسة مكتملة)، مش قراءة حية.",
-  "session": {
-    "gold21Open": 5800,
-    "gold21High": 5800,
-    "gold21Low": 5785,
-    "gold21Last": 5785,
-    "readAt": "2026-12-19T16:34:00+02:00",
-    "source": "https://goldbullioneg.com/",
-    "note": "عيار 21 نزل من 5,800 الصبح لـ5,785 آخر النهار"
-  },
   "notes": [
     "كل الأرقام بالجنيه المصري.",
-    "أرقام الذهب من جولد بيليون وقت الرصد أعلاه، وايجي جولد للمقارنة (مطابقة).",
+    "الذهب من data/gold.json بعد اتفاق مصدرين مستقلين.",
     "أرقام البورصة من data/egx.json، إقفال الخميس 17 ديسمبر (الجمعة والسبت إجازة).",
-    "البنك المركزي ثبّت أسعار الفائدة في 17 ديسمبر: إيداع 20%، إقراض 21%، العملية الرئيسية 20.5%.",
     "مفيش أرقام مخترعة أو محسوبة: أي رقم مش متاح بيتكتب null."
   ]
 }
