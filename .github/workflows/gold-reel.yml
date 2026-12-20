@@ -1,0 +1,64 @@
+name: gold-reel
+
+# ريل الذهب اليومي: بيتعمل من نفس الأرقام المؤكدة اللي على الموقع (data/gold.json)،
+# وبينزل كـrelease asset عشان صفحات فيسبوك تسحبه من رابط ثابت من غير تدخل.
+# لو المصدرين مختلفين أو الأرقام مش بتاعة النهارده: مفيش ريل خالص، وبنكتب حالة
+# fallback في data/gold-reel.json عشان الصفحة تاخد الكارت الثابت بدل ما تاخد ولا حاجة.
+#
+# الجدولة هنا ٧:٣٠ UTC = ٩:٣٠ القاهرة. جدولة GitHub في المستودع ده بتتأخر، فالمشغّل
+# الفعلي هو mirsad-cron اللي بيبعت workflow_dispatch مرة واحدة في اليوم.
+
+on:
+  schedule:
+    - cron: '30 7 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: gold-reel
+  cancel-in-progress: false
+
+jobs:
+  reel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: ffmpeg and Arabic fonts
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-noto-core
+          python3 -m pip install --quiet pillow
+
+      - name: Render from today's confirmed numbers, or fall back
+        id: render
+        run: python3 scripts/gold_reel_job.py
+
+      - name: Publish the reel as a release asset
+        if: steps.render.outputs.status == 'ok'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="gold-reel-${{ steps.render.outputs.date }}"
+          gh release delete "$TAG" --yes --cleanup-tag || true
+          gh release create "$TAG" "${{ steps.render.outputs.video }}" "${{ steps.render.outputs.caption }}" \
+            --target "$GITHUB_SHA" \
+            --title "ريل الذهب — ${{ steps.render.outputs.date }}" \
+            --notes "ريل أسعار الذهب المحلي من الأرقام المؤكدة من مصدرين. للصفحات: نزّلوا الملف من هنا."
+
+      - name: Record the state for the pages
+        run: |
+          git config user.name "gold-reel-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/gold-reel.json
+          if git diff --cached --quiet; then echo "مفيش تغيير — مفيش كوميت"; exit 0; fi
+          git commit -q -m "حالة ريل الذهب ${{ steps.render.outputs.date }}: ${{ steps.render.outputs.status }}"
+          git push -q origin HEAD:main
