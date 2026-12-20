@@ -3,6 +3,10 @@ name: gold-prices
 # أسعار الذهب المحلي: بيشغّل scripts/gold.py ويكتب data/gold.json في الريبو.
 # الرقم بيتكتب مؤكد لما جولد بيليون والذهب اليوم يتفقوا؛ لو اختلفوا بيتكتب رقم
 # جولد بيليون مع confirmed=false وفرق في mismatches، والوركفلو بيطلع تحذير.
+#
+# الكوميت يا إما يكتمل يا إما مايحصلش: السكربت بيكتب الملف كتابة ذرية، والوركفلو
+# بيتحقق من الملف قبل أي git add، وأي فشل في القراءة أو في التحقق بيوقف الجلسة
+# من غير ما يلمس main.
 
 on:
   schedule:
@@ -33,10 +37,11 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           for i in 1 2 3 4; do
             git fetch -q origin main && git reset -q --hard origin/main
-            python3 scripts/gold.py --out data/gold.json --only-if-changed || true
-            if [ -f data/gold.json ]; then
-              python3 -c 'import json; d=json.load(open("data/gold.json", encoding="utf-8")); bad=d.get("mismatches") or d.get("errors"); print("::warning::الأسعار مش مؤكدة — راجع mismatches/errors في data/gold.json: "+json.dumps(bad, ensure_ascii=False)) if bad else print("مؤكد من المصدرين: عيار 21 = "+str(d.get("gold21")))'
-            fi
+            rm -f data/gold.json.tmp
+            # من غير || true: فشل القراءة بيوقف الجلسة قبل أي كوميت
+            python3 scripts/gold.py --out data/gold.json --only-if-changed
+            python3 -c "import json,sys;d=json.load(open('data/gold.json',encoding='utf-8'));kar=d.get('details') or {};good=[k for k,v in kar.items() if isinstance(v,dict) and isinstance(v.get('sell'),int) and v.get('sell')>0];sys.exit('::error::data/gold.json مش سليم أو ناقص — مفيش كوميت') if (not good or not isinstance(d.get('updated'),int)) else print('صالح: '+', '.join(sorted(good)))"
+            python3 -c 'import json; d=json.load(open("data/gold.json", encoding="utf-8")); bad=d.get("mismatches") or d.get("errors"); print("::warning::الأسعار مش مؤكدة — راجع mismatches/errors في data/gold.json: "+json.dumps(bad, ensure_ascii=False)) if bad else print("مؤكد من المصدرين: عيار 21 = "+str(d.get("gold21")))'
             git add data/gold.json
             if git diff --cached --quiet; then echo "مفيش تغيير — مفيش كوميت"; exit 0; fi
             git commit -q -m "تحديث أسعار الذهب المحلي"

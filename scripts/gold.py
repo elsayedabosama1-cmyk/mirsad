@@ -229,8 +229,13 @@ def main():
             if same:
                 print('مفيش تغيير في الأرقام — مفيش كتابة')
                 return 0
-        with open(args.out, 'w', encoding='utf-8') as fh:
+        # كتابة ذرية: الملف القديم مايتلمسش لو حصل عطل في نص الكتابة
+        tmp = args.out + '.tmp'
+        with open(tmp, 'w', encoding='utf-8') as fh:
             fh.write(payload)
+            fh.flush()
+            os.fsync(fh.fileno())
+        os.replace(tmp, args.out)
         print('اتكتب: ' + args.out)
     if doc['mismatches'] or doc['errors']:
         print('تحذير: الأسعار مش مؤكدة من المصدرين', file=sys.stderr)
