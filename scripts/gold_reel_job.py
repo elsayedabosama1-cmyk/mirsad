@@ -188,7 +188,8 @@ def fallback(now, today, reason, baseline=None, **extra):
         set_output('status', 'dry_run')
         set_output('date', today)
         print('dry-run fallback: %s' % reason)
-        return 0
+        # اختبار بيفشل بفشل: تشغيل تجريبي أخضر ورندر فاشل أسوأ من مفيش اختبار
+        return 1
     state = {'date': today, 'status': 'fallback', 'publishable': False,
              'reason': reason, 'at': now.isoformat()}
     if baseline is not None:
