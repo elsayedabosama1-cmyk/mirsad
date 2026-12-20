@@ -39,6 +39,8 @@ jobs:
           node-version: '20'
       - name: Test Cloudflare Worker authorization and data operations
         run: node scripts/worker-tests.mjs
+      - name: Test admin save path (drafts go to the queue, not the public file)
+        run: node scripts/test_save_news_queue.mjs
 
   android-debug-build:
     runs-on: ubuntu-latest

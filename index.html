@@ -391,7 +391,7 @@ function imgDel(k){S.imgs.splice(k,1);S.img=S.imgs[0]||'';pvDraw()}
 function imgMv(k,d){const a=S.imgs,t=a[k];a[k]=a[k+d];a[k+d]=t;S.img=a[0]||'';pvDraw()}
 function restore(){const n=gn(S.edit),h=n.h[$('#f_h').value];$('#f_t').value=h.t;$('#f_b').value=h.b;toast('تم استرجاع النص. اضغط حفظ')}
 function dup(t){const w=new Set(t.split(/\s+/));return NEWS.some(n=>{const v=new Set(n.t.split(/\s+/)),i=[...w].filter(x=>v.has(x)).length;return i/(w.size+v.size-i)>.6})}
-async function saveNews(){const f=collect();if(!f.t||!f.b)return toast('اكتب العنوان ونص الخبر');
+async function saveNews(){const f=collect();if(!f.t||!f.b)return toast('اكتب العنوان ونص الخبر');let queued=false;
  const old=S.edit?gn(S.edit):null,later=f.mode==='later';let at=now();
  if(later){at=new Date(f.when).getTime();if(!at||at<now())return toast('اختر موعدًا صحيحًا في المستقبل')}
  if(!old&&f.mode!=='draft'&&dup(f.t)&&!confirm('يوجد خبر شبيه بهذا العنوان. تكمل النشر؟'))return;
@@ -400,14 +400,22 @@ async function saveNews(){const f=collect();if(!f.t||!f.b)return toast('اكتب
   if(f.mode==='draft'){D.drafts=D.drafts.filter(x=>x.id!==id);D.drafts.unshift({id,t:f.t,b:f.b,cat:f.cat,src:f.src,au:f.au,gov:f.gov,kw:f.kw,vid:f.vid,srcUrl:f.srcUrl,note:f.note,brand:f.brand,an:f.an,img:f.img,imgs:f.imgs,st:'draft',at:now(),later:0,fb:f.fb,h:[]});save()}
   else{
    const imgs=[];for(const x of f.imgs){imgs.push(x.startsWith('data:')?await upImg(x,id+'-'+now().toString(36)+'-'+imgs.length+'.jpg'):x)}const img=imgs[0]||'';let vid=f.vid;if(S.vfile){bt.textContent='جاري رفع الفيديو...';vid=await upVid(S.vfile,id)}else if(!vid&&old&&old.vid&&!/^https?:/.test(old.vid))vid=old.vid;
+   const target=later?'scheduled':(f.mode==='review'?'review':'published');
+   if(target!=='published'&&!old){
+    // أي حالة غير منشورة بتتكتب في طابور المراجعة (D1) مش في الملف العام.
+    const item={id,t:f.t,b:f.b,cat:f.cat,src:f.src,au:f.au,gov:f.gov,kw:f.kw,vid,srcUrl:f.srcUrl,note:f.note,brand:f.brand,an:f.an,img,imgs,st:target,by:D.me||'admin',byE:(USR&&USR.email)||'',at:later?at:now(),later:later?1:0,fb:f.fb,origin:S.fromInbox?'rss':undefined,inboxId:S.fromInbox||undefined,rn:''};
+    if(!await pushQueue(item))throw new Error('تعذّر الحفظ في طابور المراجعة');
+    queued=true;
+    if(S.fromInbox){const fi=S.fromInbox;await mutF('review.json',{decisions:{}},x=>{x.decisions[fi]={status:'approved',newsId:id,at:now(),by:(USR&&USR.email)||'admin',byName:(USR&&USR.name)||''}},'Review: approved');if(AD.review)AD.review[fi]={status:'approved',newsId:id,at:now()}}
+   }else{
    await mutate(db=>{const ex=db.news.find(x=>x.id===id),data={t:f.t,b:f.b,cat:f.cat,src:f.src,au:f.au,gov:f.gov,kw:f.kw,vid,srcUrl:f.srcUrl,note:f.note,brand:f.brand,an:f.an,img,imgs,st:later?'scheduled':f.mode==='review'?'review':'published',by:(ex&&ex.by)||D.me||'admin',byE:(ex&&ex.byE)||(USR&&USR.email)||'',rn:f.mode==='review'?'':(ex&&ex.rn)||'',at:later?at:(ex&&ex.st==='published'?ex.at:now()),later:later?1:0,fb:f.fb,origin:(ex&&ex.origin)||(S.fromInbox?'rss':undefined),inboxId:(ex&&ex.inboxId)||S.fromInbox||undefined};
     if(ex){ex.h=(ex.h||[]).concat([{t:ex.t,b:ex.b,w:now()}]).slice(-10);Object.assign(ex,data)}else db.news.unshift(Object.assign({id,h:[]},data));db.news.sort((a,b)=>b.at-a.at)},(later?'Schedule: ':f.mode==='review'?'Submit for review: ':'Publish: ')+f.t.slice(0,60));
    if(D.drafts.some(x=>x.id===id)){D.drafts=D.drafts.filter(x=>x.id!==id);save()}
-   if(S.fromInbox){const fi=S.fromInbox;await mutF('review.json',{decisions:{}},x=>{x.decisions[fi]={status:'approved',newsId:id,at:now(),by:(USR&&USR.email)||'admin',byName:(USR&&USR.name)||''}},'Review: approved');if(AD.review)AD.review[fi]={status:'approved',newsId:id,at:now()}}}
+   if(S.fromInbox){const fi=S.fromInbox;await mutF('review.json',{decisions:{}},x=>{x.decisions[fi]={status:'approved',newsId:id,at:now(),by:(USR&&USR.email)||'admin',byName:(USR&&USR.name)||''}},'Review: approved');if(AD.review)AD.review[fi]={status:'approved',newsId:id,at:now()}}}}
  }catch(e){if(!navigator.onLine||/Failed to fetch|NetworkError|Load failed/i.test(e.message||'')){D.drafts=D.drafts.filter(x=>x.id!==id);D.drafts.unshift({id,t:f.t,b:f.b,cat:f.cat,src:f.src,au:f.au,gov:f.gov,kw:f.kw,vid:f.vid,srcUrl:f.srcUrl,note:f.note,brand:f.brand,an:f.an,img:f.img,imgs:f.imgs,st:'draft',at:now(),later:0,fb:f.fb,h:[]});save();S.edit=null;S.vfile=null;S.img='';S.imgs=[];S.pre=null;S.tab='list';toast('مفيش نت: اتحفظ مسودة على جهازك، افتحها وانشرها لما النت يرجع');render();return}toast(e.message||'فشل الحفظ');bt.disabled=false;bt.textContent='حفظ';return}
  try{localStorage.removeItem('rm_d')}catch(e){}
  S.edit=null;S.vfile=null;S.img='';S.imgs=[];S.pre=null;S.fromInbox=null;S.tab='list';
- toast(({draft:'تم حفظ المسودة على جهازك',scheduled:'تمت الجدولة'})[f.mode]||'تم النشر للجميع');render()}
+ toast(queued?'اتحفظ في طابور المراجعة':({draft:'تم حفظ المسودة على جهازك',scheduled:'تمت الجدولة'})[f.mode]||'تم النشر للجميع');render()}
 function shrink(f,m){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,(m||1400)/im.width),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.78))};im.onerror=rej;im.src=r.result};r.onerror=rej;r.readAsDataURL(f)})}
 function loc(db,path){let c=db;for(const id of path){c=(c.folders||[]).find(x=>x.id===id);if(!c)throw new Error('المجلد مش موجود')}return c}
 async function fmut(fn,msg){try{await mutate(db=>{if(!db.folders)db.folders=[];fn(loc(db,S.afp))},msg);toast('تم');render()}catch(e){toast(e.message)}}
@@ -459,6 +467,7 @@ async function mutF(f,d,fn,msg){for(let i=0;i<3;i++){const r=await rdF(f,JSON.pa
 async function loadAD(){try{const [a,b,c]=await Promise.all([rdF('inbox.json',{items:[]}),rdF('review.json',{decisions:{}}),rdF('sources.json',{sources:[]})]);AD={inbox:a.data.items||[],review:b.data.decisions||{},sources:c.data.sources||[]}}catch(e){toast(e.message)}}
 // طابور المراجعة بقى في D1 مش في الملف العام: بيتقرأ ويُعتمد من العامل بجلسة المالك.
 async function loadQueue(){if(!JWT){QUEUE=[];return}try{const r=await fetch(QURL+'/api/review-queue',{headers:{Authorization:'Bearer '+JWT}});if(!r.ok){QUEUE=[];return}const j=await r.json();QUEUE=(j.items||[]).map(x=>Object.assign({},x,{__q:1}))}catch(e){QUEUE=[]}}
+async function pushQueue(item){try{const r=await fetch(QURL+'/api/review-queue',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+JWT},body:JSON.stringify({items:[item]})});if(!r.ok)throw new Error('('+r.status+')');return true}catch(e){toast('الطابور: '+e.message,1);return false}}
 async function resolveQueue(id,state){try{const r=await fetch(QURL+'/api/review-queue/resolve',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+JWT},body:JSON.stringify({id,state})});if(!r.ok)throw new Error('('+r.status+')');QUEUE=QUEUE.filter(x=>x.id!==id);return true}catch(e){toast('الطابور: '+e.message,1);return false}}
 const pendQ=()=>AD.inbox.filter(i=>{const d=AD.review[i.id];return !d||d.status==='returned'}).sort((a,b)=>b.at-a.at);
 const LOADING='<p class="empty">جاري التحميل...</p>';
