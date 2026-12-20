@@ -104,7 +104,9 @@ def previous_numbers(old, today):
         return {}
     if old.get('date') == today:
         nums = old.get('prev') or {}
-    elif old.get('status') == 'ok':
+    elif old.get('status') in ('ok', 'proof_only'):
+        # proof_only = تشغيل إثبات، أرقامه مؤكدة واتنشرت كارت في يومها، فبتتحسب
+        # كأساس للحركة برضه.
         nums = old.get('numbers') or {}
     else:
         nums = old.get('prev') or {}
@@ -177,7 +179,8 @@ def set_output(name, value):
 
 
 def fallback(now, today, reason, baseline=None, **extra):
-    state = {'date': today, 'status': 'fallback', 'reason': reason, 'at': now.isoformat()}
+    state = {'date': today, 'status': 'fallback', 'publishable': False,
+             'reason': reason, 'at': now.isoformat()}
     if baseline is not None:
         state['prev'] = baseline
     state.update(extra)
@@ -277,7 +280,8 @@ def main():
     with open(caption_path, 'w', encoding='utf-8') as fh:
         fh.write(cap_text + '\n')
 
-    state = {'date': today, 'status': 'ok', 'page': args.page, 'numbers': numbers,
+    state = {'date': today, 'status': 'ok', 'publishable': True, 'page': args.page,
+             'numbers': numbers,
              'deltas': deltas, 'updatedAt': doc.get('updatedAt'),
              'checkedAt': checked_at, 'prev': baseline,
              'video': os.path.basename(video),
