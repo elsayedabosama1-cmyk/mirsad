@@ -4,17 +4,23 @@
 gold_reel_job.py — يشغّل ريل الذهب اليومي من نفس الأرقام المؤكدة اللي الموقع بيعرضها.
 
 القاعدة: الأرقام بتيجي من data/gold.json (اللي gold.py بيكتبه بعد ما المصدرين يتفقوا)،
-مش من قراءة تانية مستقلة ممكن تختلف عن اللي على الصفحة. لو الملف مش مؤكد
-(confirmed=false) أو مش بتاع النهارده، الريل مايتعملش خالص، وبنكتب حالة fallback
-عشان الصفحات تاخد الكارت الثابت القديم بدل ما تاخد ولا حاجة.
+عن طريق gold_reel.py --gold-json، مش من قراءة تانية مستقلة ممكن تختلف عن اللي على
+الصفحة. لو الملف مش مؤكد (confirmed=false) أو مش بتاع النهارده، الريل مايتعملش خالص،
+وبنكتب حالة fallback عشان الصفحات تاخد الكارت الثابت القديم بدل ما تاخد ولا حاجة.
+
+خطوات التشغيل:
+  1. gold_reel.py --gold-json data/gold.json --check-only   (فحص الأول، نتيجته في اللوج)
+  2. gold_reel.py --gold-json data/gold.json --deltas ... --time ... --out out/...
+  3. كتابة data/gold-reel.json (حالة اليوم + الكابشن + اسم الفيديو)
 
 المخرجات:
-  data/gold-reel.json     حالة اليوم: ok أو fallback + الأرقام + مسار الفيديو والكابشن
+  data/gold-reel.json       حالة اليوم: ok أو fallback + السبب + الأرقام + الفيديو والكابشن
   out/gold_reel_<date>.mp4  الفيديو (لو الحالة ok)
+  out/gold_reel_<date>.txt  الكابشن (لو الحالة ok)
 
 الاستخدام:
   python3 scripts/gold_reel_job.py                 # يستخدم data/gold.json
-  python3 scripts/gold_reel_job.py --force-page btw
+  python3 scripts/gold_reel_job.py --page btw
 """
 import argparse
 import datetime as dt
@@ -26,9 +32,18 @@ import sys
 CAIRO = dt.timezone(dt.timedelta(hours=2))
 STATE_PATH = os.path.join('data', 'gold-reel.json')
 GOLD_PATH = os.path.join('data', 'gold.json')
+TEMPLATES_PATH = os.path.join('data', 'caption_templates.json')
+
+# نفس سطر الوقت اللي على الكارت، ثابت زي ما هو في أمر التشغيل اليومي.
+# gold.json مفيهوش سطر الوقت، فمصدره الأمر المعتمد نفسه.
+TIME_LINE = 'وقت الرصد 9:10 ص'
+
+# نفس صيغة --deltas في gold_reel.py
+DELTA_KEYS = ('24', '21', '18', '14', 'pound')
+DELTA_ORDER = ('24', '21', '18', '14', 'pound')
 
 
-def load_gold(path):
+def load_json(path):
     with open(path, encoding='utf-8') as fh:
         return json.load(fh)
 
@@ -49,13 +64,91 @@ def numbers_from(doc):
 
 def same_day_cairo(iso, today):
     try:
-        raw = str(iso or '')
-        stamp = dt.datetime.fromisoformat(raw)
+        stamp = dt.datetime.fromisoformat(str(iso or ''))
     except ValueError:
         return False
     if stamp.tzinfo is None:
         stamp = stamp.replace(tzinfo=CAIRO)
     return stamp.astimezone(CAIRO).date() == today
+
+
+def time_line_from(iso):
+    """وقت الرصد زي ما هو على الكارت، من updatedAt في gold.json."""
+    try:
+        stamp = dt.datetime.fromisoformat(str(iso or ''))
+    except ValueError:
+        return None
+    if stamp.tzinfo is None:
+        stamp = stamp.replace(tzinfo=CAIRO)
+    stamp = stamp.astimezone(CAIRO)
+    return 'وقت الرصد %d:%02d %s' % ((stamp.hour % 12) or 12, stamp.minute,
+                                     'ص' if stamp.hour < 12 else 'م')
+
+
+def previous_numbers():
+    """أرقام آخر تشغيل ناجح، عشان نحسب الحركة من غير قراءة تانية.
+
+    بناخدها من data/gold-reel.json اللي بيتكوميت كل يوم. لو آخر تشغيل كان
+    fallback أو مفيش ملف، مفيش حركة — والريل بيتعمل من غير شرائح الحركة
+    (gold_reel.py بيسيبها فاضية لو --deltas فاضي، ومش بيخترع أرقام).
+    """
+    try:
+        state = load_json(STATE_PATH)
+    except (OSError, ValueError):
+        return {}
+    if state.get('status') != 'ok':
+        return {}
+    nums = state.get('numbers') or {}
+    return {k: v for k, v in nums.items() if isinstance(v, int)}
+
+
+def deltas_vs(prev, today_numbers):
+    parts = []
+    for k in DELTA_ORDER:
+        if k in prev and k in today_numbers:
+            d = today_numbers[k] - prev[k]
+            if d:
+                parts.append('%s:%d' % (k, d))
+    return ','.join(parts), {p.split(':')[0]: int(p.split(':')[1]) for p in parts}
+
+
+def delta_sentence(deltas):
+    """جملة الحركة بكلمات الكابشن المعتمد، من غير أي وصف مش محسوب."""
+    if not deltas:
+        return ''
+    names = {'24': 'عيار 24', '21': 'عيار 21', '18': 'عيار 18', '14': 'عيار 14'}
+    chunks = []
+    for k in DELTA_ORDER:
+        if k not in deltas:
+            continue
+        v = deltas[k]
+        sign = '+' if v > 0 else '−'
+        if k == 'pound':
+            chunks.append('والجنيه الذهب %s%d' % (sign, abs(v)))
+        else:
+            chunks.append('%s%s في %s' % (sign, abs(v), names[k]))
+    return 'الحركة عن آخر رصد: %s.' % '، '.join(chunks)
+
+
+def build_caption(page, numbers, deltas):
+    """الكابشن من القالب المعتمد للصفحة (data/caption_templates.json)."""
+    try:
+        templates = load_json(TEMPLATES_PATH)
+    except (OSError, ValueError):
+        return ''
+    tpl = (templates.get('pages') or {}).get(page)
+    if not tpl:
+        return ''
+    body = tpl['body']
+    body = body.replace('{24}', str(numbers.get('24', '')))
+    body = body.replace('{21}', str(numbers.get('21', '')))
+    body = body.replace('{18}', str(numbers.get('18', '')))
+    body = body.replace('{14}', str(numbers.get('14', '')))
+    body = body.replace('{pound}', str(numbers.get('pound', '')))
+    move = delta_sentence(deltas)
+    # السطر بيتشال خالص لو مفيش حركة محسوبة — مفيش جملة فاضية ولا رقم مخترع
+    body = body.replace('{delta_block}', (move + '\n\n') if move else '')
+    return body.strip()
 
 
 def write_state(state):
@@ -74,97 +167,110 @@ def set_output(name, value):
             fh.write('%s=%s\n' % (name, value))
 
 
+def fallback(now, today, reason, **extra):
+    state = {'date': today, 'status': 'fallback', 'reason': reason, 'at': now.isoformat()}
+    state.update(extra)
+    write_state(state)
+    set_output('status', 'fallback')
+    set_output('date', today)
+    print('fallback: %s' % reason)
+    return 0
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--gold', default=GOLD_PATH)
     ap.add_argument('--page', default='mahalla')
     ap.add_argument('--out-dir', default='out')
     ap.add_argument('--renderer', default=os.path.join('scripts', 'gold_reel.py'))
+    ap.add_argument('--time', dest='time_line', default=TIME_LINE)
+    ap.add_argument('--deltas', default=None,
+                    help='override, e.g. "24:6,21:5": للتشغيل اليدوي بس')
     args = ap.parse_args()
 
     now = dt.datetime.now(CAIRO)
     today = now.date().isoformat()
 
     try:
-        doc = load_gold(args.gold)
+        doc = load_json(args.gold)
     except (OSError, ValueError) as exc:
-        # مفيش ملف أو تالف: fallback صريح، مفيش ريل
-        state = {'date': today, 'status': 'fallback', 'reason': 'gold_json_unreadable: %s' % exc,
-                 'at': now.isoformat()}
-        write_state(state)
-        set_output('status', 'fallback')
-        set_output('date', today)
-        print('fallback: %s' % state['reason'])
-        return 0
+        return fallback(now, today, 'gold_json_unreadable: %s' % exc)
 
     numbers = numbers_from(doc)
+
     if doc.get('confirmed') is not True:
-        state = {'date': today, 'status': 'fallback',
-                 'reason': 'sources_disagree_or_partial',
-                 'mismatches': doc.get('mismatches') or [],
-                 'errors': doc.get('errors') or [],
-                 'numbers': numbers, 'at': now.isoformat()}
-        write_state(state)
-        set_output('status', 'fallback')
-        set_output('date', today)
-        print('fallback: المصدرين مش متفقين — مفيش ريل، الصفحة تاخد الكارت الثابت')
-        return 0
+        return fallback(now, today, 'sources_disagree_or_partial', numbers=numbers,
+                        mismatches=doc.get('mismatches') or [],
+                        errors=doc.get('errors') or [])
 
     if not same_day_cairo(doc.get('updatedAt'), now.date()):
-        state = {'date': today, 'status': 'fallback', 'reason': 'stale_numbers',
-                 'updatedAt': doc.get('updatedAt'), 'numbers': numbers, 'at': now.isoformat()}
-        write_state(state)
-        set_output('status', 'fallback')
-        set_output('date', today)
-        print('fallback: الأرقام مش بتاعة النهارده (%s)' % doc.get('updatedAt'))
-        return 0
+        return fallback(now, today, 'stale_numbers', updatedAt=doc.get('updatedAt'),
+                        numbers=numbers)
 
     if not numbers.get('21'):
-        state = {'date': today, 'status': 'fallback', 'reason': 'no_usable_numbers',
-                 'numbers': numbers, 'at': now.isoformat()}
-        write_state(state)
-        set_output('status', 'fallback')
-        set_output('date', today)
-        print('fallback: مفيش أرقام صالحة في الملف')
-        return 0
+        return fallback(now, today, 'no_usable_numbers', numbers=numbers)
 
     if not os.path.exists(args.renderer):
-        state = {'date': today, 'status': 'fallback', 'reason': 'renderer_missing',
-                 'renderer': args.renderer, 'numbers': numbers, 'at': now.isoformat()}
-        write_state(state)
-        set_output('status', 'fallback')
-        set_output('date', today)
-        print('fallback: ملف الرندر مش موجود (%s) — الصفحة تاخد الكارت الثابت' % args.renderer)
-        return 0
+        return fallback(now, today, 'renderer_missing', renderer=args.renderer,
+                        numbers=numbers)
 
     os.makedirs(args.out_dir, exist_ok=True)
     video = os.path.join(args.out_dir, 'gold_reel_%s.mp4' % today)
-    caption = os.path.join(args.out_dir, 'gold_reel_%s.txt' % today)
-    cmd = [sys.executable, args.renderer, '--page', args.page, '--numbers', args.gold,
-           '--out', video, '--caption-out', caption]
-    print('rendering: ' + ' '.join(cmd))
-    res = subprocess.run(cmd)
-    if res.returncode != 0 or not os.path.exists(video):
-        state = {'date': today, 'status': 'fallback', 'reason': 'render_failed',
-                 'renderer_exit': res.returncode, 'numbers': numbers, 'at': now.isoformat()}
-        write_state(state)
-        set_output('status', 'fallback')
-        set_output('date', today)
-        print('fallback: الرندر فشل (exit %s) — الصفحة تاخد الكارت الثابت' % res.returncode)
-        return 0
+    caption_path = os.path.join(args.out_dir, 'gold_reel_%s.txt' % today)
 
-    cap_text = ''
-    if os.path.exists(caption):
-        with open(caption, encoding='utf-8') as fh:
-            cap_text = fh.read().strip()
+    if args.deltas is not None:
+        deltas_arg = args.deltas
+        deltas = {}
+        for part in args.deltas.split(','):
+            if ':' in part:
+                k, v = part.split(':', 1)
+                try:
+                    deltas[k.strip()] = int(v)
+                except ValueError:
+                    pass
+    else:
+        deltas_arg, deltas = deltas_vs(previous_numbers(), numbers)
+    time_line = args.time_line
+
+    base = [sys.executable, args.renderer, '--page', args.page, '--gold-json', args.gold]
+
+    # 1) الفحص الأول: نتيجته في اللوج قبل أي رندر، عشان الرفض يبان لوحده
+    check_cmd = base + ['--check-only']
+    print('check: ' + ' '.join(check_cmd), flush=True)
+    chk = subprocess.run(check_cmd)
+    if chk.returncode != 0:
+        return fallback(now, today, 'check_refused', renderer_exit=chk.returncode,
+                        numbers=numbers)
+
+    # 2) الرندر من نفس الملف
+    render_cmd = base + ['--out', video]
+    if deltas_arg:
+        render_cmd += ['--deltas', deltas_arg]
+    if time_line:
+        render_cmd += ['--time', time_line]
+    print('render: ' + ' '.join(render_cmd), flush=True)
+    res = subprocess.run(render_cmd)
+    if res.returncode != 0 or not os.path.exists(video):
+        return fallback(now, today, 'render_failed', renderer_exit=res.returncode,
+                        numbers=numbers)
+
+    # 3) الكابشن من القالب المعتمد للصفحة
+    cap_text = build_caption(args.page, numbers, deltas)
+    if not cap_text:
+        return fallback(now, today, 'caption_missing', numbers=numbers)
+    with open(caption_path, 'w', encoding='utf-8') as fh:
+        fh.write(cap_text + '\n')
+
     state = {'date': today, 'status': 'ok', 'page': args.page, 'numbers': numbers,
-             'updatedAt': doc.get('updatedAt'), 'video': os.path.basename(video),
+             'deltas': deltas, 'updatedAt': doc.get('updatedAt'),
+             'video': os.path.basename(video),
+             'caption_file': os.path.basename(caption_path),
              'caption': cap_text, 'at': now.isoformat()}
     write_state(state)
     set_output('status', 'ok')
     set_output('date', today)
     set_output('video', video)
-    set_output('caption', caption)
+    set_output('caption', caption_path)
     print('ok: %s' % video)
     return 0
 
