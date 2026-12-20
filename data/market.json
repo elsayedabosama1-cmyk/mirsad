@@ -1,13 +1,13 @@
 {
-  "updated": 1797752160000,
-  "updatedAt": "2026-12-20T09:36:00+02:00",
+  "updated": 1797778740000,
+  "updatedAt": "2026-12-20T16:59:00+02:00",
   "currency": "EGP",
   "gold21": 5790,
   "gold24": 6617,
-  "usd": 54.2,
-  "egx30": 50029.36,
-  "egx70": 15981.17,
-  "egx100": 21518.39,
+  "usd": 54.13,
+  "egx30": 50302.88,
+  "egx70": 16342.79,
+  "egx100": 21924.38,
   "gold18": 4963,
   "goldPound": 46320,
   "gold22": 6066,
@@ -17,62 +17,51 @@
       "karat24": {
         "value": 6617,
         "buy": 6594,
-        "readAt": "2026-12-20T09:35:55+02:00",
+        "readAt": "2026-12-20T10:43:03+02:00",
         "source": "data/gold.json (جولد بيليون + الذهب اليوم، متفقين)",
         "note": "سعر البيع للعميل، جنيه للجرام، بدون مصنعية"
       },
       "karat22": {
         "value": 6066,
         "buy": 6045,
-        "readAt": "2026-12-20T09:35:55+02:00",
+        "readAt": "2026-12-20T10:43:03+02:00",
         "source": "data/gold.json (جولد بيليون + الذهب اليوم، متفقين)",
         "note": "سعر البيع للعميل، جنيه للجرام، بدون مصنعية"
       },
       "karat21": {
         "value": 5790,
         "buy": 5770,
-        "readAt": "2026-12-20T09:35:55+02:00",
+        "readAt": "2026-12-20T10:43:03+02:00",
         "source": "data/gold.json (جولد بيليون + الذهب اليوم، متفقين)",
         "note": "سعر البيع للعميل، جنيه للجرام، بدون مصنعية"
       },
       "karat18": {
         "value": 4963,
         "buy": 4946,
-        "readAt": "2026-12-20T09:35:55+02:00",
+        "readAt": "2026-12-20T10:43:03+02:00",
         "source": "data/gold.json (جولد بيليون + الذهب اليوم، متفقين)",
         "note": "سعر البيع للعميل، جنيه للجرام، بدون مصنعية"
       },
       "karat14": {
         "value": 3860,
         "buy": 3846,
-        "readAt": "2026-12-20T09:35:55+02:00",
+        "readAt": "2026-12-20T10:43:03+02:00",
         "source": "data/gold.json (جولد بيليون + الذهب اليوم، متفقين)",
         "note": "سعر البيع للعميل، جنيه للجرام، بدون مصنعية"
       },
       "pound": {
         "value": 46320,
         "buy": 46160,
-        "readAt": "2026-12-20T09:35:55+02:00",
+        "readAt": "2026-12-20T10:43:03+02:00",
         "source": "data/gold.json (جولد بيليون + الذهب اليوم، متفقين)",
         "note": "الجنيه الذهب، جنيه مصري"
       }
     },
     "goldPipeline": {
-      "source": "data/gold.json",
-      "readAt": "2026-12-20T09:35:55+02:00",
+      "source": "https://elsayedabosama1-cmyk.github.io/mirsad/data/gold.json",
+      "readAt": "2026-12-20T10:43:03+02:00",
+      "checkedAt": "2026-12-20T11:30:44+02:00",
       "confirmed": true,
-      "sources": {
-        "bullion": {
-          "url": "https://goldbullioneg.com/wp-json/gbs/prices",
-          "readAt": "2026-12-20T09:35:55+02:00",
-          "ok": true
-        },
-        "dahabalyoum": {
-          "url": "https://dahabalyoum.com/prices/gold/eg/",
-          "updated": "2026-12-20T05:47:17",
-          "ok": true
-        }
-      },
       "singleSource": [
         {
           "field": "karat 22",
@@ -91,81 +80,82 @@
           }
         }
       ],
-      "note": "الرقم مؤكد لما جولد بيليون والذهب اليوم يتفقوا بعد التقريب لأقرب جنيه. عيار 22 و14 الذهب اليوم مش بينشرهم، فمصدرهم جولد بيليون لوحده."
+      "note": "الرقم مؤكد لما جولد بيليون والذهب اليوم يتفقوا. عيار 22 و14 الذهب اليوم مش بينشرهم."
     },
     "ounce": {
       "usd": 3658.1,
-      "readAt": "2026-12-20T09:35:55+02:00",
+      "readAt": "2026-12-20T10:43:03+02:00",
       "source": "جولد بيليون (JSON الصفحة)"
     },
     "usd": {
-      "value": 54.2,
-      "buy": 54.1,
-      "readAt": "2026-12-20T08:25:00+02:00",
-      "source": "https://www.mubasher.info/news/21593760/",
-      "note": "بداية تعاملات الأحد: الأهلي ومصر وCIB والبركة وقناة السويس 54.10/54.20، والقاهرة 54.14/54.24، وكريدي أجريكول 54.06/54.16",
+      "value": 54.13,
+      "buy": 54.03,
+      "readAt": "2026-12-20T15:23:00+02:00",
+      "source": "https://hapijournal.com/2026/12/20/",
+      "note": "بختام تعاملات الأحد: متوسط 54.03 شراء و54.13 بيع، نزول 7 قروش عن إقفال الخميس",
       "cbe": {
-        "buy": 54.0831,
-        "sell": 54.223,
-        "asOf": "2026-12-17",
+        "buy": 54.0214,
+        "sell": 54.1609,
+        "asOf": "2026-12-20",
         "source": "https://www.cbe.org.eg/ar/economic-research/statistics/cbe-exchange-rates",
-        "note": "صفحة المركزي لسه بتاريخ 17/12/2026 وقت الرصد 09:36 ص"
+        "note": "صفحة المركزي محدثة بتاريخ 20/12/2026"
       }
     },
     "egx30": {
-      "value": 50029.36,
-      "changePct": 2.09,
-      "prevClose": 49005.85,
-      "asOf": "2026-12-17",
-      "session": "جلسة الخميس 17 ديسمبر 2026",
+      "value": 50302.88,
+      "changePct": 0.55,
+      "prevClose": 50029.36,
+      "asOf": "2026-12-20",
+      "session": "جلسة الأحد 20 ديسمبر 2026",
       "live": false,
-      "readAt": "2026-12-17T15:07:29+02:00",
+      "readAt": "2026-12-20T15:07:51+02:00",
       "source": "https://www.egx.com.eg/WebService.asmx/getIndexChartData?index=EGX30&period=0&gtk=0",
-      "note": "من data/egx.json. إقفال جلسة 2026-12-17، آخر جلسة مكتملة (الجمعة والسبت إجازة)؛ جلسة الأحد 20 ديسمبر بتفتح 10:00 ص."
+      "note": "من data/egx.json. إقفال جلسة الأحد 20 ديسمبر 2026."
     },
     "egx70": {
-      "value": 15981.17,
-      "changePct": -0.82,
-      "prevClose": 16113.53,
-      "asOf": "2026-12-17",
-      "session": "جلسة الخميس 17 ديسمبر 2026",
+      "value": 16342.79,
+      "changePct": 2.26,
+      "prevClose": 15981.17,
+      "asOf": "2026-12-20",
+      "session": "جلسة الأحد 20 ديسمبر 2026",
       "live": false,
-      "readAt": "2026-12-17T15:07:36+02:00",
+      "readAt": "2026-12-20T15:08:25+02:00",
       "source": "https://www.egx.com.eg/WebService.asmx/getIndexChartData?index=EGX70_EWI&period=0&gtk=0",
-      "note": "من data/egx.json. إقفال جلسة 2026-12-17، آخر جلسة مكتملة (الجمعة والسبت إجازة)؛ جلسة الأحد 20 ديسمبر بتفتح 10:00 ص."
+      "note": "من data/egx.json. إقفال جلسة الأحد 20 ديسمبر 2026."
     },
     "egx100": {
-      "value": 21518.39,
-      "changePct": -0.29,
-      "prevClose": 21580.37,
-      "asOf": "2026-12-17",
-      "session": "جلسة الخميس 17 ديسمبر 2026",
+      "value": 21924.38,
+      "changePct": 1.89,
+      "prevClose": 21518.39,
+      "asOf": "2026-12-20",
+      "session": "جلسة الأحد 20 ديسمبر 2026",
       "live": false,
-      "readAt": "2026-12-17T15:07:43+02:00",
+      "readAt": "2026-12-20T15:08:58+02:00",
       "source": "https://www.egx.com.eg/WebService.asmx/getIndexChartData?index=EGX100_EWI&period=0&gtk=0",
-      "note": "من data/egx.json. إقفال جلسة 2026-12-17، آخر جلسة مكتملة (الجمعة والسبت إجازة)؛ جلسة الأحد 20 ديسمبر بتفتح 10:00 ص."
+      "note": "من data/egx.json. إقفال جلسة الأحد 20 ديسمبر 2026."
     },
     "egxExtra": {
-      "marketCapTrillion": 3.963,
-      "marketCapChangeBn": 36.69,
-      "turnoverBn": 5.05,
+      "marketCapTrillion": 3.999,
+      "marketCapChangeBn": 35.9,
+      "turnoverBn": 4.19,
+      "turnoverBnAlt": 4.1,
       "breadth": {
-        "up": 72,
-        "down": 128,
-        "flat": 29,
+        "up": 182,
+        "down": 21,
+        "flat": 26,
         "traded": 229
       },
-      "session": "جلسة الخميس 17 ديسمبر 2026",
-      "source": "https://www.mubasher.info/news/21593574/",
-      "note": "أرقام جلسة الخميس 17 ديسمبر، آخر جلسة مكتملة"
+      "session": "جلسة الأحد 20 ديسمبر 2026",
+      "source": "https://www.mubasher.info/news/21593885/",
+      "note": "صافي شراء مصريين 98.76 مليون وعرب 1.96 مليون، وبيع أجانب 100 مليون"
     }
   },
   "egxSource": "https://raw.githubusercontent.com/elsayedabosama1-cmyk/mirsad/main/data/egx.json",
-  "egxNote": "مفاتيح egx* بتتكتب من data/egx.json بس، من غير حساب. الأرقام الحالية إقفال جلسة الخميس 17 ديسمبر 2026 (آخر جلسة مكتملة)، مش قراءة حية.",
+  "egxNote": "مفاتيح egx* بتتكتب من data/egx.json بس، من غير حساب. الأرقام الحالية إقفال جلسة الأحد 20 ديسمبر 2026.",
   "notes": [
     "كل الأرقام بالجنيه المصري.",
     "الذهب من data/gold.json بعد اتفاق مصدرين مستقلين.",
-    "أرقام البورصة من data/egx.json، إقفال الخميس 17 ديسمبر (الجمعة والسبت إجازة).",
+    "أرقام البورصة من data/egx.json، إقفال الأحد 20 ديسمبر.",
     "مفيش أرقام مخترعة أو محسوبة: أي رقم مش متاح بيتكتب null."
   ]
 }
