@@ -1,0 +1,83 @@
+{
+  "updated": 1797756183024,
+  "updatedAt": "2026-12-20T10:43:03+02:00",
+  "currency": "EGP",
+  "gold24": 6617,
+  "gold22": 6066,
+  "gold21": 5790,
+  "gold18": 4963,
+  "gold14": 3860,
+  "goldPound": 46320,
+  "ounceUsd": 3658.1,
+  "usdGoldDollar": 54.2,
+  "confirmed": true,
+  "single_source": [
+    {
+      "field": "karat 22",
+      "source": "bullion",
+      "value": {
+        "sell": 6066,
+        "buy": 6045
+      }
+    },
+    {
+      "field": "karat 14",
+      "source": "bullion",
+      "value": {
+        "sell": 3860,
+        "buy": 3846
+      }
+    }
+  ],
+  "sources": {
+    "bullion": {
+      "url": "https://goldbullioneg.com/wp-json/gbs/prices",
+      "readAt": "2026-12-20T10:43:03+02:00",
+      "ok": true
+    },
+    "dahabalyoum": {
+      "url": "https://dahabalyoum.com/prices/gold/eg/",
+      "updated": "2026-12-20T07:47:22",
+      "ok": true
+    }
+  },
+  "details": {
+    "24": {
+      "sell": 6617,
+      "buy": 6594,
+      "confirmed": true
+    },
+    "22": {
+      "sell": 6066,
+      "buy": 6045,
+      "confirmed": false
+    },
+    "21": {
+      "sell": 5790,
+      "buy": 5770,
+      "confirmed": true
+    },
+    "18": {
+      "sell": 4963,
+      "buy": 4946,
+      "confirmed": true
+    },
+    "14": {
+      "sell": 3860,
+      "buy": 3846,
+      "confirmed": false
+    }
+  },
+  "pound": {
+    "sell": 46320,
+    "buy": 46160,
+    "confirmed": false
+  },
+  "mismatches": [],
+  "notes": [
+    "عيار 22: الذهب اليوم مش بينشره، فالرقم من جولد بيليون لوحده",
+    "عيار 14: الذهب اليوم مش بينشره، فالرقم من جولد بيليون لوحده"
+  ],
+  "errors": [],
+  "rule": "الرقم مؤكد لما المصدرين يتفقوا بعد التقريب لأقرب جنيه. لو اختلفوا، المكتوب رقم جولد بيليون ومعه confirmed=false والفرق في mismatches."
+}
