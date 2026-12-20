@@ -210,9 +210,18 @@ def main():
     ap.add_argument('--print', action='store_true')
     ap.add_argument('--out')
     ap.add_argument('--only-if-changed', action='store_true')
+    ap.add_argument('--require-confirmed', action='store_true',
+                    help='مايكتبش الملف خالص لو المصدرين اختلفوا أو واحد منهم فشل')
     args = ap.parse_args()
 
     doc = build()
+    # قاعدة صارمة: الملف مايتكتبش من قراءة ناقصة أو مصدر واحد. لو المصدرين
+    # اختلفوا أو واحد منهم فشل، بنفشل بصوت عالي ونسيب آخر ملف سليم زي ما هو.
+    if args.require_confirmed and not doc['confirmed']:
+        print('مرفوض: الأسعار مش مؤكدة من المصدرين — الملف القديم اتساب زي ما هو', file=sys.stderr)
+        print(json.dumps({'mismatches': doc['mismatches'], 'errors': doc['errors'],
+                          'single_source': doc['single_source']}, ensure_ascii=False, indent=2), file=sys.stderr)
+        return 2
     if args.print or not args.out:
         print(json.dumps(doc, ensure_ascii=False, indent=2))
     if args.out:

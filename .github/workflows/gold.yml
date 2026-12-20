@@ -39,7 +39,12 @@ jobs:
             git fetch -q origin main && git reset -q --hard origin/main
             rm -f data/gold.json.tmp
             # من غير || true: فشل القراءة بيوقف الجلسة قبل أي كوميت
-            python3 scripts/gold.py --out data/gold.json --only-if-changed
+            # --require-confirmed: لو المصدرين اختلفوا أو واحد منهم فشل، السكربت
+            # بيفشل ومابيكتبش، فآخر ملف سليم بيفضل زي ما هو — مفيش كتابة من قراءة ناقصة
+            if ! python3 scripts/gold.py --out data/gold.json --only-if-changed --require-confirmed; then
+              echo "::error::الأسعار مش مؤكدة من المصدرين أو القراءة فشلت — مفيش كتابة ومفيش كوميت، وآخر ملف سليم زي ما هو"
+              exit 1
+            fi
             python3 -c "import json,sys;d=json.load(open('data/gold.json',encoding='utf-8'));kar=d.get('details') or {};good=[k for k,v in kar.items() if isinstance(v,dict) and isinstance(v.get('sell'),int) and v.get('sell')>0];sys.exit('::error::data/gold.json مش سليم أو ناقص — مفيش كوميت') if (not good or not isinstance(d.get('updated'),int)) else print('صالح: '+', '.join(sorted(good)))"
             python3 -c 'import json; d=json.load(open("data/gold.json", encoding="utf-8")); bad=d.get("mismatches") or d.get("errors"); print("::warning::الأسعار مش مؤكدة — راجع mismatches/errors في data/gold.json: "+json.dumps(bad, ensure_ascii=False)) if bad else print("مؤكد من المصدرين: عيار 21 = "+str(d.get("gold21")))'
             git add data/gold.json
