@@ -1,0 +1,243 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+gold.py — مصدر أسعار الذهب المحلي لمنصة مِرصد.
+
+بيسحب نفس الأرقام من مصدرين مستقلين:
+  1) جولد بيليون: https://goldbullioneg.com/wp-json/gbs/prices  (JSON رسمي للصفحة)
+  2) الذهب اليوم: https://dahabalyoum.com/prices/gold/eg/  (صفحة مصر، تحديث كل ساعة)
+
+القاعدة: الرقم بيتكتب في data/gold.json بس لما المصدرين يتفقوا بعد التقريب لأقرب
+جنيه. لو اختلفوا: بنكتب رقم جولد بيليون مع confirmed=false وبنكتب الفرق والرقم
+التاني في mismatches — ممنوع متوسط صامت، وممنوع رقم من مصدر واحد يتقدم على إنه
+مؤكد من اتنين.
+
+الاستخدام:
+  python3 scripts/gold.py --print
+  python3 scripts/gold.py --out data/gold.json
+  python3 scripts/gold.py --out data/gold.json --only-if-changed
+"""
+
+import argparse
+import datetime as dt
+import html
+import json
+import os
+import re
+import sys
+import urllib.request
+
+TZ = dt.timezone(dt.timedelta(hours=2))
+BULLION_URL = 'https://goldbullioneg.com/wp-json/gbs/prices'
+DAHAB_URL = 'https://dahabalyoum.com/prices/gold/eg/'
+UA = 'Mozilla/5.0 (compatible; MirsadBot/1.0; +https://elsayedabosama1-cmyk.github.io/mirsad/)'
+
+# مفاتيح العيارات في المخرجات، ووصف المصدر لكل واحد
+KARATS = ['24', '22', '21', '18', '14']
+
+
+def fetch(url, timeout=25):
+    req = urllib.request.Request(url, headers={
+        'User-Agent': UA,
+        'Accept': 'application/json, text/html;q=0.9, */*;q=0.8',
+        'Accept-Language': 'ar,en;q=0.8',
+    })
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        raw = r.read()
+    return raw.decode('utf-8', 'replace')
+
+
+def to_int(v):
+    if v is None:
+        return None
+    if isinstance(v, str):
+        v = v.translate(str.maketrans('٠١٢٣٤٥٦٧٨٩٫٬', '0123456789..'))
+        v = re.sub(r'[^0-9.\-]', '', v)
+        if not v or v in ('.', '-'):
+            return None
+    try:
+        return int(round(float(v)))
+    except (TypeError, ValueError):
+        return None
+
+
+def bullion():
+    """أسعار جولد بيليون من الـJSON بتاع الصفحة نفسها."""
+    data = json.loads(fetch(BULLION_URL))
+    out = {'karats': {}, 'pound': None, 'usd': None, 'ounce': None}
+    for row in data:
+        if not isinstance(row, dict):
+            continue
+        desc = (row.get('description') or '').strip()
+        ask, bid = to_int(row.get('askValue')), to_int(row.get('bidValue'))
+        if not desc or ask is None:
+            continue
+        m = re.search(r'(\d{2})', desc)
+        if 'جنيه' in desc and m and m.group(1) in KARATS:
+            out['pound'] = {'sell': ask, 'buy': bid}
+        elif m and m.group(1) in KARATS:
+            out['karats'][m.group(1)] = {'sell': ask, 'buy': bid}
+        elif 'دولار' in desc:
+            out['usd'] = {'sell': row.get('askValue'), 'buy': row.get('bidValue')}
+        elif 'أونصة' in desc or 'اونصة' in desc:
+            out['ounce'] = {'sell': row.get('askValue'), 'buy': row.get('bidValue')}
+    return out
+
+
+def _flat(page):
+    t = re.sub(r'<script.*?</script>', ' ', page, flags=re.S)
+    t = re.sub(r'<style.*?</style>', ' ', t, flags=re.S)
+    t = re.sub(r'<[^>]+>', '|', t)
+    t = html.unescape(t)
+    t = re.sub(r'[ \t\r\n]+', ' ', t)
+    t = re.sub(r'\s*\|\s*', '|', t)
+    return re.sub(r'\|+', '|', t)
+
+
+def dahabalyoum():
+    """أسعار الذهب اليوم من جدول صفحة مصر: العمود الأول شراء والتاني بيع."""
+    page = fetch(DAHAB_URL)
+    flat = _flat(page)
+    # جدول الأعيرة بس: بنقطع عند قسم السبائك عشان ما نقراش صفوف تانية بنفس الاسم
+    cut = flat.find('سبائك الذهب')
+    table = flat[:cut] if cut > 0 else flat
+    out = {'karats': {}, 'pound': None, 'updated': None}
+    m = re.search(r'آخر تحديث:?\s*\|?\s*(20\d\d-\d\d-\d\d[ T]\d\d:\d\d(:\d\d)?)', flat)
+    if m:
+        out['updated'] = m.group(1).replace(' ', 'T')
+    for k in KARATS:
+        mm = re.search(r'سعر الذهب عيار\s*' + k + r'\s*اليوم[^|]*\|([^|]*)\|([^|]*)', table)
+        if not mm:
+            continue
+        nums = [to_int(x) for x in re.findall(r'[\d,\.]+', mm.group(1) + ' ' + mm.group(2))]
+        nums = [n for n in nums if n]
+        if len(nums) >= 2:
+            out['karats'][k] = {'buy': nums[0], 'sell': nums[1]}
+    mp = re.search(r'سعر الجنيه الذهب اليوم في مصر\|([^|]*)\|([^|]*)', table)
+    if mp:
+        nums = [to_int(x) for x in re.findall(r'[\d,\.]+', mp.group(1) + ' ' + mp.group(2))]
+        nums = [n for n in nums if n]
+        if len(nums) >= 2:
+            out['pound'] = {'buy': nums[0], 'sell': nums[1]}
+    return out
+
+
+def build():
+    now = dt.datetime.now(TZ)
+    read_at = now.replace(microsecond=0).isoformat()
+    errors, gb, dh = [], None, None
+    try:
+        gb = bullion()
+    except Exception as e:  # noqa: BLE001
+        errors.append('bullion: %s: %s' % (type(e).__name__, e))
+    try:
+        dh = dahabalyoum()
+    except Exception as e:  # noqa: BLE001
+        errors.append('dahabalyoum: %s: %s' % (type(e).__name__, e))
+
+    karats, mismatches, notes, single_source = {}, [], [], []
+    for k in KARATS:
+        a = (gb or {}).get('karats', {}).get(k)
+        b = (dh or {}).get('karats', {}).get(k)
+        # حرس على القراءة: فرق أكبر من ١٥٪ معناه خطأ في التحليل مش خلاف سوقي
+        if a and b and b.get('sell') and abs(a['sell'] - b['sell']) / a['sell'] > 0.15:
+            notes.append('dahabalyoum: قراءة عيار %s مش منطقية (%s) — اتجاهلت' % (k, b['sell']))
+            b = None
+        if a is None and b is None:
+            karats[k] = None
+            continue
+        if a is not None and b is not None:
+            if a['sell'] == b['sell'] and a.get('buy') == b.get('buy'):
+                karats[k] = {'sell': a['sell'], 'buy': a['buy'], 'confirmed': True}
+            else:
+                karats[k] = {'sell': a['sell'], 'buy': a['buy'], 'confirmed': False}
+                mismatches.append({
+                    'field': 'karat ' + k,
+                    'bullion': a,
+                    'dahabalyoum': b,
+                    'gap_pct': round((a['sell'] - b['sell']) / b['sell'] * 100, 3) if b.get('sell') else None,
+                })
+        else:
+            only = a or b
+            karats[k] = {'sell': only.get('sell'), 'buy': only.get('buy'), 'confirmed': False}
+            who = 'bullion' if a else 'dahabalyoum'
+            if who == 'bullion':
+                notes.append('عيار %s: الذهب اليوم مش بينشره، فالرقم من جولد بيليون لوحده' % k)
+            single_source.append({'field': 'karat ' + k, 'source': who, 'value': only})
+
+    pa, pb = (gb or {}).get('pound'), (dh or {}).get('pound')
+    if pa and pb and pa['sell'] == pb['sell']:
+        pound = {'sell': pa['sell'], 'buy': pa.get('buy'), 'confirmed': True}
+    elif pa:
+        pound = {'sell': pa['sell'], 'buy': pa.get('buy'), 'confirmed': False}
+        if pb and pb['sell'] != pa['sell']:
+            mismatches.append({'field': 'pound', 'bullion': pa, 'dahabalyoum': pb})
+    elif pb:
+        pound = {'sell': pb['sell'], 'buy': pb.get('buy'), 'confirmed': False}
+    else:
+        pound = None
+
+    doc = {
+        'updated': int(now.timestamp() * 1000),
+        'updatedAt': read_at,
+        'currency': 'EGP',
+        'gold24': (karats.get('24') or {}).get('sell'),
+        'gold22': (karats.get('22') or {}).get('sell'),
+        'gold21': (karats.get('21') or {}).get('sell'),
+        'gold18': (karats.get('18') or {}).get('sell'),
+        'gold14': (karats.get('14') or {}).get('sell'),
+        'goldPound': (pound or {}).get('sell'),
+        'ounceUsd': (gb or {}).get('ounce', {}).get('sell') if gb else None,
+        'usdGoldDollar': (gb or {}).get('usd', {}).get('sell') if gb else None,
+        'confirmed': not mismatches and not errors and bool(gb) and bool(dh),
+        'single_source': single_source,
+        'sources': {
+            'bullion': {'url': BULLION_URL, 'readAt': read_at, 'ok': bool(gb)},
+            'dahabalyoum': {'url': DAHAB_URL, 'updated': (dh or {}).get('updated'), 'ok': bool(dh)},
+        },
+        'details': {k: karats.get(k) for k in KARATS},
+        'pound': pound,
+        'mismatches': mismatches,
+        'notes': notes,
+        'errors': errors,
+        'rule': 'الرقم مؤكد لما المصدرين يتفقوا بعد التقريب لأقرب جنيه. لو اختلفوا، المكتوب رقم جولد بيليون ومعه confirmed=false والفرق في mismatches.',
+    }
+    return doc
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--print', action='store_true')
+    ap.add_argument('--out')
+    ap.add_argument('--only-if-changed', action='store_true')
+    args = ap.parse_args()
+
+    doc = build()
+    if args.print or not args.out:
+        print(json.dumps(doc, ensure_ascii=False, indent=2))
+    if args.out:
+        payload = json.dumps(doc, ensure_ascii=False, indent=2) + '\n'
+        if args.only_if_changed and os.path.exists(args.out):
+            with open(args.out, encoding='utf-8') as fh:
+                old = fh.read()
+            try:
+                old_doc = json.loads(old)
+            except ValueError:
+                old_doc = {}
+            same = all(old_doc.get(k) == doc.get(k) for k in
+                       ('gold24', 'gold22', 'gold21', 'gold18', 'gold14', 'goldPound', 'confirmed'))
+            if same:
+                print('مفيش تغيير في الأرقام — مفيش كتابة')
+                return 0
+        with open(args.out, 'w', encoding='utf-8') as fh:
+            fh.write(payload)
+        print('اتكتب: ' + args.out)
+    if doc['mismatches'] or doc['errors']:
+        print('تحذير: الأسعار مش مؤكدة من المصدرين', file=sys.stderr)
+        print(json.dumps({'mismatches': doc['mismatches'], 'errors': doc['errors']},
+                         ensure_ascii=False, indent=2), file=sys.stderr)
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

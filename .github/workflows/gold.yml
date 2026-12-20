@@ -1,0 +1,48 @@
+name: gold-prices
+
+# أسعار الذهب المحلي: بيشغّل scripts/gold.py ويكتب data/gold.json في الريبو.
+# الرقم بيتكتب مؤكد لما جولد بيليون والذهب اليوم يتفقوا؛ لو اختلفوا بيتكتب رقم
+# جولد بيليون مع confirmed=false وفرق في mismatches، والوركفلو بيطلع تحذير.
+
+on:
+  schedule:
+    # كل ٣٠ دقيقة من ٩:٠٠ ص لـ٩:٣٠ م بتوقيت القاهرة (UTC+2) = ٧:٠٠–١٩:٣٠ UTC
+    - cron: '*/30 7-19 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: gold-prices
+  cancel-in-progress: false
+
+jobs:
+  gold:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Fetch gold prices and commit
+        run: |
+          git config user.name "gold-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for i in 1 2 3 4; do
+            git fetch -q origin main && git reset -q --hard origin/main
+            python3 scripts/gold.py --out data/gold.json --only-if-changed || true
+            if [ -f data/gold.json ]; then
+              python3 -c 'import json; d=json.load(open("data/gold.json", encoding="utf-8")); bad=d.get("mismatches") or d.get("errors"); print("::warning::الأسعار مش مؤكدة — راجع mismatches/errors في data/gold.json: "+json.dumps(bad, ensure_ascii=False)) if bad else print("مؤكد من المصدرين: عيار 21 = "+str(d.get("gold21")))'
+            fi
+            git add data/gold.json
+            if git diff --cached --quiet; then echo "مفيش تغيير — مفيش كوميت"; exit 0; fi
+            git commit -q -m "تحديث أسعار الذهب المحلي"
+            if git push -q origin HEAD:main; then exit 0; fi
+            echo "push attempt $i failed; refreshing main and retrying"
+            sleep 5
+          done
+          echo "::error::تعذّر حفظ data/gold.json بعد أربع محاولات."
+          exit 1
