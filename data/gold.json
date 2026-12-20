@@ -1,6 +1,7 @@
 {
   "updated": 1797756183024,
   "updatedAt": "2026-12-20T10:43:03+02:00",
+  "checkedAt": "2026-12-20T11:30:44+02:00",
   "currency": "EGP",
   "gold24": 6617,
   "gold22": 6066,
@@ -32,12 +33,12 @@
   "sources": {
     "bullion": {
       "url": "https://goldbullioneg.com/wp-json/gbs/prices",
-      "readAt": "2026-12-20T10:43:03+02:00",
+      "readAt": "2026-12-20T11:30:44+02:00",
       "ok": true
     },
     "dahabalyoum": {
       "url": "https://dahabalyoum.com/prices/gold/eg/",
-      "updated": "2026-12-20T07:47:22",
+      "updated": "2026-12-20T08:48:03",
       "ok": true
     }
   },
