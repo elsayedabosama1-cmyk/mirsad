@@ -141,9 +141,12 @@ def check_from_file(path):
     if not isinstance(doc, dict):
         raise SystemExit("REFUSING: %s is not a gold.json object" % path)
 
-    res = {"checked_at": doc.get("updatedAt") or "?",
+    # قاعدة الطازة بتقرا checkedAt: آخر مرة المصدرين اتقروا بنجاح، مش آخر مرة
+    # الأرقام اتغيرت. updatedAt بتفضل معناها الأصلي (آخر تغيير) ومابتتلمسش.
+    fresh = doc.get("checkedAt") or doc.get("updatedAt")
+    res = {"checked_at": fresh or "?",
            "source_file": path,
-           "updated_at": doc.get("updatedAt"),
+           "updated_at": fresh,
            "doc_confirmed": bool(doc.get("confirmed")),
            "sources": {"gold.json": doc.get("sources") or {}},
            "items": {}, "mismatches": [], "errors": list(doc.get("errors") or [])}
@@ -174,7 +177,7 @@ def check_from_file(path):
 
 
 def is_from_today(stamp, now=None):
-    """True when an ISO timestamp such as gold.json's updatedAt is today's date."""
+    """True when an ISO timestamp such as gold.json's checkedAt is today's date."""
     if not stamp:
         return False
     try:

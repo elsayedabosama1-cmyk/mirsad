@@ -85,20 +85,29 @@ def time_line_from(iso):
                                      'ص' if stamp.hour < 12 else 'م')
 
 
-def previous_numbers():
-    """أرقام آخر تشغيل ناجح، عشان نحسب الحركة من غير قراءة تانية.
-
-    بناخدها من data/gold-reel.json اللي بيتكوميت كل يوم. لو آخر تشغيل كان
-    fallback أو مفيش ملف، مفيش حركة — والريل بيتعمل من غير شرائح الحركة
-    (gold_reel.py بيسيبها فاضية لو --deltas فاضي، ومش بيخترع أرقام).
-    """
+def load_state():
     try:
-        state = load_json(STATE_PATH)
+        return load_json(STATE_PATH)
     except (OSError, ValueError):
         return {}
-    if state.get('status') != 'ok':
+
+
+def previous_numbers(old, today):
+    """أرقام آخر يوم ناجح، عشان نحسب الحركة من غير قراءة تانية.
+
+    الحركة دايمًا مقابل يوم تاني، مش مقابل تشغيل تاني في نفس اليوم: لو
+    الحالة بتاعة النهارده، بناخد الأساس المحفوظ فيها (prev)، فإعادة التشغيل
+    في نفس اليوم بتطلع نفس الفيديو بالظبط. ولو آخر يوم كان fallback، الأساس
+    بيفضل آخر أرقام مؤكدة، فالحركة بتتحسب عليها مش على يوم ناقص.
+    """
+    if not old:
         return {}
-    nums = state.get('numbers') or {}
+    if old.get('date') == today:
+        nums = old.get('prev') or {}
+    elif old.get('status') == 'ok':
+        nums = old.get('numbers') or {}
+    else:
+        nums = old.get('prev') or {}
     return {k: v for k, v in nums.items() if isinstance(v, int)}
 
 
@@ -167,8 +176,10 @@ def set_output(name, value):
             fh.write('%s=%s\n' % (name, value))
 
 
-def fallback(now, today, reason, **extra):
+def fallback(now, today, reason, baseline=None, **extra):
     state = {'date': today, 'status': 'fallback', 'reason': reason, 'at': now.isoformat()}
+    if baseline is not None:
+        state['prev'] = baseline
     state.update(extra)
     write_state(state)
     set_output('status', 'fallback')
@@ -190,29 +201,34 @@ def main():
 
     now = dt.datetime.now(CAIRO)
     today = now.date().isoformat()
+    old = load_state()
+    baseline = previous_numbers(old, today)
 
     try:
         doc = load_json(args.gold)
     except (OSError, ValueError) as exc:
-        return fallback(now, today, 'gold_json_unreadable: %s' % exc)
+        return fallback(now, today, 'gold_json_unreadable: %s' % exc, baseline=baseline)
 
     numbers = numbers_from(doc)
 
     if doc.get('confirmed') is not True:
-        return fallback(now, today, 'sources_disagree_or_partial', numbers=numbers,
+        return fallback(now, today, 'sources_disagree_or_partial', baseline=baseline,
+                        numbers=numbers,
                         mismatches=doc.get('mismatches') or [],
                         errors=doc.get('errors') or [])
 
-    if not same_day_cairo(doc.get('updatedAt'), now.date()):
-        return fallback(now, today, 'stale_numbers', updatedAt=doc.get('updatedAt'),
-                        numbers=numbers)
+    # الطازة على checkedAt (آخر فحص ناجح)، مش على updatedAt (آخر تغيير في الأرقام).
+    checked_at = doc.get('checkedAt') or doc.get('updatedAt')
+    if not same_day_cairo(checked_at, now.date()):
+        return fallback(now, today, 'stale_numbers', baseline=baseline,
+                        checkedAt=checked_at, updatedAt=doc.get('updatedAt'), numbers=numbers)
 
     if not numbers.get('21'):
-        return fallback(now, today, 'no_usable_numbers', numbers=numbers)
+        return fallback(now, today, 'no_usable_numbers', baseline=baseline, numbers=numbers)
 
     if not os.path.exists(args.renderer):
-        return fallback(now, today, 'renderer_missing', renderer=args.renderer,
-                        numbers=numbers)
+        return fallback(now, today, 'renderer_missing', baseline=baseline,
+                        renderer=args.renderer, numbers=numbers)
 
     os.makedirs(args.out_dir, exist_ok=True)
     video = os.path.join(args.out_dir, 'gold_reel_%s.mp4' % today)
@@ -229,7 +245,7 @@ def main():
                 except ValueError:
                     pass
     else:
-        deltas_arg, deltas = deltas_vs(previous_numbers(), numbers)
+        deltas_arg, deltas = deltas_vs(baseline, numbers)
     time_line = args.time_line
 
     base = [sys.executable, args.renderer, '--page', args.page, '--gold-json', args.gold]
@@ -239,8 +255,8 @@ def main():
     print('check: ' + ' '.join(check_cmd), flush=True)
     chk = subprocess.run(check_cmd)
     if chk.returncode != 0:
-        return fallback(now, today, 'check_refused', renderer_exit=chk.returncode,
-                        numbers=numbers)
+        return fallback(now, today, 'check_refused', baseline=baseline,
+                        renderer_exit=chk.returncode, numbers=numbers)
 
     # 2) الرندر من نفس الملف
     render_cmd = base + ['--out', video]
@@ -251,18 +267,19 @@ def main():
     print('render: ' + ' '.join(render_cmd), flush=True)
     res = subprocess.run(render_cmd)
     if res.returncode != 0 or not os.path.exists(video):
-        return fallback(now, today, 'render_failed', renderer_exit=res.returncode,
-                        numbers=numbers)
+        return fallback(now, today, 'render_failed', baseline=baseline,
+                        renderer_exit=res.returncode, numbers=numbers)
 
     # 3) الكابشن من القالب المعتمد للصفحة
     cap_text = build_caption(args.page, numbers, deltas)
     if not cap_text:
-        return fallback(now, today, 'caption_missing', numbers=numbers)
+        return fallback(now, today, 'caption_missing', baseline=baseline, numbers=numbers)
     with open(caption_path, 'w', encoding='utf-8') as fh:
         fh.write(cap_text + '\n')
 
     state = {'date': today, 'status': 'ok', 'page': args.page, 'numbers': numbers,
              'deltas': deltas, 'updatedAt': doc.get('updatedAt'),
+             'checkedAt': checked_at, 'prev': baseline,
              'video': os.path.basename(video),
              'caption_file': os.path.basename(caption_path),
              'caption': cap_text, 'at': now.isoformat()}

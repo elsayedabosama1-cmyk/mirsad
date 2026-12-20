@@ -179,7 +179,11 @@ def build():
 
     doc = {
         'updated': int(now.timestamp() * 1000),
+        # updatedAt = آخر مرة الأرقام نفسها اتغيرت. checkedAt = آخر مرة المصدرين
+        # اتقروا بنجاح، حتى لو الأرقام زي ما هي. الريل بيقرا checkedAt عشان يعرف
+        # إن فيه فحص حصل النهارده، والموقع بيفضل يقرا updatedAt زي ما هي.
         'updatedAt': read_at,
+        'checkedAt': read_at,
         'currency': 'EGP',
         'gold24': (karats.get('24') or {}).get('sell'),
         'gold22': (karats.get('22') or {}).get('sell'),
@@ -203,6 +207,17 @@ def build():
         'rule': 'الرقم مؤكد لما المصدرين يتفقوا بعد التقريب لأقرب جنيه. لو اختلفوا، المكتوب رقم جولد بيليون ومعه confirmed=false والفرق في mismatches.',
     }
     return doc
+
+
+def is_new_day(stamp):
+    """True لو الختم مش من النهارده (القاهرة)، أو مش موجود/مش مفهوم."""
+    try:
+        t = dt.datetime.fromisoformat(str(stamp or '').replace('Z', '+00:00'))
+    except ValueError:
+        return True
+    if t.tzinfo is None:
+        t = t.replace(tzinfo=TZ)
+    return t.astimezone(TZ).date() != dt.datetime.now(TZ).date()
 
 
 def main():
@@ -236,8 +251,18 @@ def main():
             same = all(old_doc.get(k) == doc.get(k) for k in
                        ('gold24', 'gold22', 'gold21', 'gold18', 'gold14', 'goldPound', 'confirmed'))
             if same:
-                print('مفيش تغيير في الأرقام — مفيش كتابة')
-                return 0
+                # الأرقام زي ما هي. updatedAt بتفضل على آخر مرة الأرقام اتغيرت،
+                # وبنكتب الملف مرة واحدة بس في اليوم عشان checkedAt يبقى من
+                # النهارده — مش كوميت كل نص ساعة.
+                if not is_new_day(old_doc.get('checkedAt')):
+                    print('مفيش تغيير في الأرقام — مفيش كتابة')
+                    return 0
+                if isinstance(old_doc.get('updated'), int):
+                    doc['updated'] = old_doc['updated']
+                if old_doc.get('updatedAt'):
+                    doc['updatedAt'] = old_doc['updatedAt']
+                payload = json.dumps(doc, ensure_ascii=False, indent=2) + '\n'
+                print('نفس الأرقام، فحص جديد النهارده: بيتكتب checkedAt بس (updatedAt زي ما هي)')
         # كتابة ذرية: الملف القديم مايتلمسش لو حصل عطل في نص الكتابة
         tmp = args.out + '.tmp'
         with open(tmp, 'w', encoding='utf-8') as fh:

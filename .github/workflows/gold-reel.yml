@@ -68,7 +68,11 @@ jobs:
 
       - name: Render from today's confirmed numbers, or fall back
         id: render
-        run: python3 scripts/gold_reel_job.py
+        run: |
+          # gold.yml ممكن يكون كوميت data/gold.json بعد الـcheckout؛ بنسحب الأول
+          # عشان الريل يقرا أحدث checkedAt مش نسخة قديمة.
+          git pull -q --ff-only origin main || true
+          python3 scripts/gold_reel_job.py
 
       - name: Publish the reel as a release asset
         if: steps.render.outputs.status == 'ok'

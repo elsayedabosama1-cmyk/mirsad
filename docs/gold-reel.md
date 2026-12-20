@@ -64,7 +64,7 @@ It refuses to render, with the reason on stderr and exit code 1, when any of
 these is true:
 
 - the file is missing or is not valid JSON
-- `updatedAt` is not today's date (Cairo)
+- `checkedAt` is not today's date (Cairo) — see the two timestamps below
 - `mismatches` or `errors` is non-empty
 - top-level `confirmed` is not `true`
 - 24, 21 or 18 is missing, or its own `details.<karat>.confirmed` is false
@@ -101,3 +101,29 @@ the next test is the hook and the audio, not more design.
 
 Caveat that travels with the number: the API does not return unique reach per
 post, so this is views, not people.
+
+## The two timestamps
+
+`data/gold.json` carries two different times, and they are not the same thing:
+
+- `updatedAt` — the last time the **numbers actually changed**. `gold.py
+  --only-if-changed` leaves it alone when a run finds the same numbers, so it
+  does not move on a quiet day.
+- `checkedAt` — the last time **both sources were read successfully**, whether
+  or not the numbers moved. Written on every run; committed once a day (the
+  first run of the day writes the file even when the numbers are identical, and
+  every run after that is a no-op, so it stays one commit a day).
+
+The reel's freshness rule reads `checkedAt`. Reading `updatedAt` there would
+refuse to render on any morning when the price had not moved since yesterday,
+which is a normal morning, not a failure. The site keeps reading `updatedAt`,
+so nothing it shows changes meaning.
+
+## A note on the file hash
+
+The approved reel is 853,501 bytes with md5 `901f7e7fcce40e36d4950e212d23affc`,
+rendered from the real `data/gold.json` through `--gold-json`. Rendering the
+same frames in GitHub Actions will usually produce a **different** hash: the
+runner's ffmpeg and libx264 builds are not the ones used here. Same frames,
+same design, same numbers — a different encode. A hash mismatch against that
+number is not a defect; a frame-level difference would be.
