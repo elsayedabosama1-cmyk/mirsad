@@ -1,0 +1,27 @@
+name: Unpack app source
+on:
+  push:
+    branches-ignore: [main]
+    paths: ['app-src.zip']
+permissions:
+  contents: write
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack over the working tree
+        run: |
+          rm -rf /tmp/unpack && mkdir -p /tmp/unpack
+          unzip -o app-src.zip -d /tmp/unpack
+          rm -f app-src.zip
+          cd /tmp/unpack && tar cf - . | (cd "$GITHUB_WORKSPACE" && tar xf -)
+          rm -f android/app/src/main/java/org/mirsad/app/MainActivity.java
+          rm -f android/app/src/main/res/raw/mirsad_extras.js
+      - name: Commit
+        run: |
+          git config user.name "mirsad-ci"
+          git config user.email "ci@mirsad.local"
+          git add -A
+          git commit -m "app: native android sources" || true
+          git push
