@@ -55,11 +55,24 @@ jobs:
         run: |
           set -o pipefail
           gradle assembleDebug assembleRelease --no-daemon --stacktrace 2>&1 | tee build.log
-      - name: Unit tests on the real data files
+      - name: Unit tests + screenshots on the real data files
         working-directory: android
+        env:
+          MIRSAD_DATA_DIR: ${{ github.workspace }}/data
         run: |
           set -o pipefail
-          gradle testDebugUnitTest --no-daemon -Dmirsad.data.dir="$GITHUB_WORKSPACE/data" --stacktrace 2>&1 | tee test.log
+          gradle testDebugUnitTest --no-daemon --stacktrace 2>&1 | tee test.log
+      - name: Commit screenshots to the branch
+        if: always()
+        run: |
+          mkdir -p .ci/shots
+          find android/app/build/roborazzi -name '*.png' -exec cp {} .ci/shots/ \; 2>/dev/null || true
+          ls -la .ci/shots || true
+          git config user.name mirsad-ci
+          git config user.email ci@mirsad.local
+          git add -f .ci/shots
+          git commit -m "ci: screenshots [skip ci]" || true
+          git push origin HEAD:${{ github.ref_name }} || true
       - name: Verify the APK is signed with the release key
         run: |
           SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
