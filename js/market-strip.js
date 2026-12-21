@@ -25,6 +25,11 @@
     if (isNaN(d)) return '';
     try { return d.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; }
   }
+  function ageH(r) {
+    var t = Date.parse(String((r && r.observed_at) || '').replace(' ', 'T'));
+    return isNaN(t) ? null : (Date.now() - t) / 3600000;
+  }
+  function stale(r) { var h = ageH(r); return h === null || h > 2; }
   function draw() {
     var v = document.getElementById('v');
     if (!v || !D || !D.latest) return;
@@ -33,6 +38,20 @@
     var by = {};
     D.latest.forEach(function (r) { by[r.instrument_id] = r; });
     var k24 = by['GOLD24K-EGP'], k21 = by['GOLD21K-EGP'], usd = by['USD-EGP'], lb = by['GOLDPOUND-EGP'];
+    // حارس الطزاجة: قراءة أقدم من ساعتين مبتتعرضش في الشريط كأنها سعر لحظي
+    var staleGold = !k24 || stale(k24);
+    if (staleGold) {
+      var st = k24 ? when(k24.observed_at) : '';
+      var sn = '<small class="mkn" style="color:#b3261e">قديم — آخر قراءة ' + (st || '—') +
+        ' · الأرقام مش لحظية · <a href="' + PAGE + '" style="color:inherit;text-decoration:underline">السوق والعملات</a></small>';
+      var sold = document.getElementById('mxStrip');
+      if (sold) { if (sold.getAttribute('data-sig') !== sn) { sold.innerHTML = sn; sold.setAttribute('data-sig', sn); } return; }
+      var sw = document.createElement('div');
+      sw.id = 'mxStrip'; sw.className = 'mkt'; sw.style.margin = '0 0 10px';
+      sw.innerHTML = sn; sw.setAttribute('data-sig', sn);
+      pg.parentNode.insertBefore(sw, pg);
+      return;
+    }
     var html = card('الدهب عيار ٢٤', k24 && k24.value, 'جنيه/جرام', 0, '') +
                card('الدهب عيار ٢١', k21 && k21.value, 'جنيه/جرام', 0, (k21 && k21.reliability === 'quoted') ? '' : 'محسوبة من ٢٤') +
                card('الدولار', usd && usd.value, 'جنيه', 2, '') +
