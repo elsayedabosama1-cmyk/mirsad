@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مِرصد — السوق والعملات</title>
+<link rel="icon" href="logo.png">
+<style>
+:root{--blue:#123a6b;--blue2:#1b5aa8;--ink:#0f1b2d;--mut:#6b7a90;--bg:#f2f5f9;--card:#fff;--line:#e2e8f0;--up:#0a7f4f;--down:#b42318;--warn:#8a5a00}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Kufi Arabic","Noto Sans Arabic",system-ui,"Segoe UI",Tahoma,sans-serif;font-size:15px;line-height:1.5}
+header{background:linear-gradient(180deg,var(--blue),var(--blue2));color:#fff;padding:14px 16px 18px}
+header h1{margin:0;font-size:19px;font-weight:800}
+header .sub{opacity:.85;font-size:12px;margin-top:2px}
+.stamp{margin-top:12px;display:inline-block;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:4px 10px;font-size:11.5px}
+main{padding:14px 12px 28px;max-width:560px;margin:0 auto}
+.sec{margin-bottom:16px}
+.sec h2{font-size:14px;margin:0 0 8px;display:flex;align-items:center;gap:6px;color:var(--blue)}
+.badge{background:var(--blue);color:#fff;border-radius:6px;padding:1px 7px;font-size:10.5px;font-weight:700}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 13px}
+.card.wide{grid-column:1 / -1}
+.card .k{font-size:12px;color:var(--mut);font-weight:700;display:flex;justify-content:space-between;align-items:center;gap:6px}
+.card .v{font-size:22px;font-weight:800;letter-spacing:-.3px;margin-top:2px;direction:ltr;text-align:right}
+.card .v small{font-size:12px;font-weight:700;color:var(--mut);margin-inline-start:4px}
+.card .m{font-size:11.5px;color:var(--mut);margin-top:6px}
+.card .m b{color:var(--ink)}
+.tag{font-size:9.5px;font-weight:700;border-radius:5px;padding:1px 5px;white-space:nowrap}
+.tag.derived{background:#eef1f5;color:#5a677a}
+.tag.quoted{background:#e7f6ee;color:var(--up)}
+.tag.official{background:#e8eefb;color:#24418a}
+.chg{font-size:12px;font-weight:800;padding:1px 7px;border-radius:999px;display:inline-block;margin-top:6px}
+.chg.up{background:#e7f6ee;color:var(--up)}.chg.down{background:#fdecea;color:var(--down)}.chg.flat{background:#eef1f5;color:var(--mut)}
+.src{font-size:10.5px;color:#8a97a8;margin-top:6px;word-break:break-word;direction:ltr;text-align:right}
+.note{background:#fff8e6;border:1px solid #f3dfa6;border-radius:12px;padding:10px 12px;font-size:12px;color:var(--warn)}
+.ok{background:#eefaf3;border:1px solid #bfe6d2;border-radius:12px;padding:10px 12px;font-size:12px;color:#0a6b43}
+.foot{font-size:11px;color:var(--mut);text-align:center;margin-top:14px}
+.skel{color:#b6c0cd;font-size:13px}
+</style>
+</head>
+<body>
+<header>
+  <a href="index.html" style="color:#fff;text-decoration:none;font-size:12.5px;opacity:.9">← رجوع لمِرصد</a>
+  <h1>السوق والعملات</h1>
+  <div class="sub">مِرصد · كل رقم جاي من قراءة محفوظة بوقتها ومصدرها</div>
+  <div class="stamp" id="stamp">جارٍ التحميل…</div>
+</header>
+<main>
+  <div class="sec"><h2>الذهب المحلي <span class="badge" id="goldBadge">—</span></h2>
+    <div class="cards" id="goldCards"><div class="card wide skel">جارٍ التحميل…</div></div></div>
+  <div class="sec"><h2>العملات مقابل الجنيه <span class="badge" id="fxBadge">—</span></h2>
+    <div class="cards" id="fxCards"><div class="card wide skel">جارٍ التحميل…</div></div></div>
+  <div class="sec"><h2>الأونصة عالميًا</h2>
+    <div class="cards" id="ozCards"><div class="card wide skel">جارٍ التحميل…</div></div></div>
+  <div class="sec"><h2>مؤشرات البورصة المصرية <span class="badge" id="egxBadge">—</span></h2>
+    <div class="cards" id="egxCards"><div class="card wide skel">جارٍ التحميل…</div></div></div>
+  <div id="checkBox"></div>
+  <div class="foot">مفيش رقم محسوب معروض على إنه سعر سوق: العيارات غير ٢٤ مكتوب عليها «محسوبة من عيار ٢٤».</div>
+</main>
+<script>
+const API = 'https://mersad-api.elsayedabosama4.workers.dev/v1/prices/latest';
+const BASE = new URL('.', location.href);
+const EGX = new URL('data/egx.json', BASE).href;
+const LOCAL = new URL('data/gold-readings.json', BASE).href;
+const N = new Intl.NumberFormat('en-US', {maximumFractionDigits: 2});
+const $ = s => document.querySelector(s);
+const num = v => (v === undefined || v === null) ? '—' : N.format(v);
+function when(iso){
+  if(!iso) return '—';
+  const d = new Date(String(iso).replace(' ', 'T'));
+  if(isNaN(d)) return String(iso);
+  return d.toLocaleString('en-GB',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit',hour12:false});
+}
+function card(k, v, unit, meta, tag){
+  return `<div class="card"><div class="k"><span>${k}</span>${tag||''}</div>
+    <div class="v">${v}${unit?`<small>${unit}</small>`:''}</div>
+    ${meta?`<div class="m">${meta}</div>`:''}</div>`;
+}
+async function j(u){ const r = await fetch(u + (u.includes('?')?'&':'?') + 't=' + Date.now(), {cache:'no-store'}); if(!r.ok) throw new Error(u+' '+r.status); return r.json(); }
+(async () => {
+  const errs = [];
+  let loc=null, api=null, egx=null;
+  try{ loc = await j(LOCAL); }catch(e){ errs.push('القراءات المحلية: '+e.message); }
+  try{ egx = await j(EGX); }catch(e){ errs.push('egx: '+e.message); }
+
+  // الذهب المحلي من القراءات المحفوظة
+  if(loc && loc.latest){
+    const by = {}; loc.latest.forEach(r => by[r.instrument_id] = r);
+    const k24 = by['GOLD24K-EGP'];
+    const out = [];
+    if(k24){
+      out.push(card('عيار 24 — سعر السوق', num(k24.value), 'جنيه/جرام',
+        `قراءة المصدر <b>${when(k24.observed_at)}</b> · ${k24.source_id}`,
+        '<span class="tag quoted">مقروء</span>'));
+    }
+    [['GOLD22K-EGP','عيار 22'],['GOLD21K-EGP','عيار 21'],['GOLD18K-EGP','عيار 18'],['GOLD14K-EGP','عيار 14']].forEach(([id,label])=>{
+      const r = by[id]; if(!r) return;
+      out.push(card(label, num(r.value), 'جنيه/جرام', r.note || 'محسوبة من عيار ٢٤',
+        '<span class="tag derived">محسوبة من عيار ٢٤</span>'));
+    });
+    const p = by['GOLDPOUND-EGP'];
+    if(p) out.push(card('جنيه الذهب', num(p.value), 'جنيه', p.note || '٨ جرام × عيار ٢١',
+      '<span class="tag derived">محسوبة</span>'));
+    $('#goldCards').innerHTML = out.join('') || '<div class="card wide">مفيش قراءات محفوظة</div>';
+    $('#goldBadge').textContent = k24 ? when(k24.observed_at) : '—';
+    if(loc.check){
+      const c = loc.check;
+      const cls = c.over_limit ? 'note' : 'ok';
+      $('#checkBox').innerHTML = `<div class="${cls}">تحقق جولد بيليون: ${num(c.diff)} جنيه (${num(c.pct)}%) مقابل عيار ٢٤ — ${c.over_limit?'فوق حد التسامح (٢٥ جنيه / ١٪)':'داخل حد التسامح'} · إجمالي الصفوف المحفوظة ${num(loc.rows_total)}</div>`;
+    }
+  } else {
+    $('#goldCards').innerHTML = '<div class="card wide">تعذّر تحميل القراءات المحفوظة</div>';
+  }
+
+  // العملات والأونصة من نفس ملف القراءات (السيرفر بيجيبها، مفيش CORS)
+  if(loc && loc.latest){
+    const by = {}; loc.latest.forEach(r => by[r.instrument_id] = r);
+    const names = {'USD':'دولار','EUR':'يورو','GBP':'جنيه إسترليني','SAR':'ريال سعودي','AED':'درهم إماراتي','KWD':'دينار كويتي'};
+    const order = ['USD','EUR','GBP','SAR','AED','KWD'];
+    const fx = order.map(c => [c, by[c + '-EGP']]).filter(x => x[1]);
+    $('#fxCards').innerHTML = fx.map(([c,r]) => card(names[c], num(r.value), 'جنيه',
+      `رسمي بتاريخ <b>${when(r.observed_at)}</b> · ${r.source_id}`,
+      '<span class="tag official">رسمي</span>')).join('') || '<div class="card wide">مفيش عملات</div>';
+    const usd = by['USD-EGP'];
+    $('#fxBadge').textContent = usd ? when(usd.observed_at) : '—';
+    const oz = [];
+    if(by['XAU-USD-OZ']) oz.push(card('أونصة الذهب', num(by['XAU-USD-OZ'].value), 'دولار',
+      `قراءة <b>${when(by['XAU-USD-OZ'].observed_at)}</b> · ${by['XAU-USD-OZ'].source_id}`,
+      '<span class="tag quoted">مقروء</span>'));
+    if(by['XAU-EGP-OZ']) oz.push(card('أونصة الذهب', num(by['XAU-EGP-OZ'].value), 'جنيه',
+      `قراءة <b>${when(by['XAU-EGP-OZ'].observed_at)}</b> · ${by['XAU-EGP-OZ'].source_id}`,
+      '<span class="tag quoted">مقروء</span>'));
+    $('#ozCards').innerHTML = oz.join('') || '<div class="card wide">مفيش أونصة</div>';
+  } else {
+    $('#fxCards').innerHTML = '<div class="card wide">تعذّر تحميل العملات</div>';
+  }
+
+  // البورصة
+  if(egx && egx.indices){
+    const out = [];
+    ['egx30','egx70','egx100'].forEach(k=>{
+      const i = egx.indices[k]; if(!i) return;
+      const c = i.changePct>0?'up':(i.changePct<0?'down':'flat');
+      out.push(card(i.name||k.toUpperCase(), num(i.value), 'نقطة',
+        `إقفال سابق <b>${num(i.prevClose)}</b>${i.live?' · جلسة حية':''}`,
+        `<span class="chg ${c}" dir="ltr">${i.changePct>0?'+':''}${num(i.changePct)}%</span>`));
+    });
+    $('#egxCards').innerHTML = out.join('') || '<div class="card wide">مفيش مؤشرات</div>';
+    $('#egxBadge').textContent = when(egx.updatedAt);
+  } else {
+    $('#egxCards').innerHTML = '<div class="card wide">تعذّر تحميل egx.json</div>';
+  }
+
+  const stamp = [];
+  if(loc && loc.generated_at) stamp.push('القراءات: ' + when(loc.generated_at));
+  $('#stamp').textContent = stamp.join(' · ') || 'تعذّر التحميل';
+  if(errs.length) $('#checkBox').innerHTML += `<div class="note" style="margin-top:10px">${errs.join(' · ')}</div>`;
+})();
+</script>
+</body>
+</html>
