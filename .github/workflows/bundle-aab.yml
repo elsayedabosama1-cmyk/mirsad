@@ -1,0 +1,86 @@
+name: Build AAB
+
+# يبني ملف AAB لمتجر جوجل بلاي بعد ما بناء الـAPK ينجح، ويحطه كمرفق على نفس الإصدار.
+# مفيش نشر جديد، ومفيش مسح لأي ملف موجود، ومفيش رفع كـartifact.
+
+on:
+  workflow_run:
+    workflows: ["Build APK"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-aab
+  cancel-in-progress: false
+
+jobs:
+  bundle:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Copy web app into Android assets
+        run: |
+          mkdir -p android/app/src/main/assets
+          cp index.html logo.png icon-192.png icon-512.png manifest.json android/app/src/main/assets/
+
+      - name: Restore release signing keystore from secrets
+        env:
+          KEYSTORE_BASE64: ${{ secrets.MIRSAD_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::error::MIRSAD_KEYSTORE_BASE64 secret is not set - refusing to build an unsigned AAB."
+            exit 1
+          fi
+          umask 077
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/mirsad-release.jks"
+          echo "MIRSAD_KEYSTORE_FILE=$RUNNER_TEMP/mirsad-release.jks" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.7' }
+
+      - name: Build the bundle
+        working-directory: android
+        env:
+          MIRSAD_KEYSTORE_PASSWORD: ${{ secrets.MIRSAD_KEYSTORE_PASSWORD }}
+          MIRSAD_KEY_ALIAS: ${{ secrets.MIRSAD_KEY_ALIAS }}
+          MIRSAD_KEY_PASSWORD: ${{ secrets.MIRSAD_KEY_PASSWORD }}
+        run: gradle bundleRelease --no-daemon
+
+      - name: Name the bundle after the version it came from
+        id: name
+        run: |
+          VERSION=$(grep -oE "versionName '[^']+'" android/app/build.gradle | head -1 | cut -d"'" -f2)
+          CODE=$(grep -oE 'versionCode [0-9]+' android/app/build.gradle | head -1 | awk '{print $2}')
+          NAME="mirsad-${VERSION}-${CODE}.aab"
+          cp android/app/build/outputs/bundle/release/app-release.aab "$NAME"
+          echo "file=$NAME" >> "$GITHUB_OUTPUT"
+          echo "built $NAME"
+
+      - name: The bundle must be signed
+        run: |
+          if unzip -l "${{ steps.name.outputs.file }}" | grep -qE 'META-INF/[^ ]+\.(RSA|EC|DSA)'; then
+            echo "bundle is signed"
+          else
+            echo "::error::AAB has no signature block"
+            exit 1
+          fi
+
+      - name: Attach the AAB to the existing release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh release view mirsad-apk >/dev/null 2>&1; then
+            echo "::error::release mirsad-apk not found - the APK build creates it."
+            exit 1
+          fi
+          gh release upload mirsad-apk "${{ steps.name.outputs.file }}" --clobber
