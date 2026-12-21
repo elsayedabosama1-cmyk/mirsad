@@ -62,10 +62,13 @@ fun UrgentStrip(item: NewsItem?, onClick: (NewsItem) -> Unit) {
             .padding(horizontal = 14.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text("عاجل", color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 13.sp)
+        Text(
+            "عاجل", color = MaterialTheme.colorScheme.onSecondary,
+            fontWeight = FontWeight.ExtraBold, fontSize = 13.sp
+        )
         Spacer(Modifier.width(10.dp))
         Text(
-            item.title, color = Color.White, fontSize = 13.sp, maxLines = 1,
+            item.title, color = MaterialTheme.colorScheme.onSecondary, fontSize = 13.sp, maxLines = 1,
             overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f)
         )
     }
