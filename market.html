@@ -55,7 +55,7 @@ main{padding:14px 12px 28px;max-width:560px;margin:0 auto}
   <div class="sec"><h2>مؤشرات البورصة المصرية <span class="badge" id="egxBadge">—</span></h2>
     <div class="cards" id="egxCards"><div class="card wide skel">جارٍ التحميل…</div></div></div>
   <div id="checkBox"></div>
-  <div class="foot">مفيش رقم محسوب معروض على إنه سعر سوق: العيارات غير ٢٤ مكتوب عليها «محسوبة من عيار ٢٤».</div>
+  <div class="foot">كل رقم جنبه مصدره ووقت رصد القراءة؛ والأرقام المحسوبة مكتوب عليها «محسوبة» مش سعر سوق.</div>
 </main>
 <script>
 const API = 'https://mersad-api.elsayedabosama4.workers.dev/v1/prices/latest';
@@ -95,8 +95,10 @@ async function j(u){ const r = await fetch(u + (u.includes('?')?'&':'?') + 't=' 
     }
     [['GOLD22K-EGP','عيار 22'],['GOLD21K-EGP','عيار 21'],['GOLD18K-EGP','عيار 18'],['GOLD14K-EGP','عيار 14']].forEach(([id,label])=>{
       const r = by[id]; if(!r) return;
-      out.push(card(label, num(r.value), 'جنيه/جرام', r.note || 'محسوبة من عيار ٢٤',
-        '<span class="tag derived">محسوبة من عيار ٢٤</span>'));
+      const q = r.reliability === 'quoted';
+      out.push(card(label, num(r.value), 'جنيه/جرام',
+        r.note || (q ? `قراءة المصدر <b>${when(r.observed_at)}</b> · ${r.source_id}` : 'محسوبة من عيار ٢٤'),
+        q ? '<span class="tag quoted">مقروء</span>' : '<span class="tag derived">محسوبة من عيار ٢٤</span>'));
     });
     const p = by['GOLDPOUND-EGP'];
     if(p) out.push(card('جنيه الذهب', num(p.value), 'جنيه', p.note || '٨ جرام × عيار ٢١',
@@ -106,7 +108,7 @@ async function j(u){ const r = await fetch(u + (u.includes('?')?'&':'?') + 't=' 
     if(loc.check){
       const c = loc.check;
       const cls = c.over_limit ? 'note' : 'ok';
-      $('#checkBox').innerHTML = `<div class="${cls}">تحقق جولد بيليون: ${num(c.diff)} جنيه (${num(c.pct)}%) مقابل عيار ٢٤ — ${c.over_limit?'فوق حد التسامح (٢٥ جنيه / ١٪)':'داخل حد التسامح'} · إجمالي الصفوف المحفوظة ${num(loc.rows_total)}</div>`;
+      $('#checkBox').innerHTML = `<div class="${cls}">${c.label || 'تحقق المصدر الثاني'}: ${num(c.diff)} جنيه (${num(c.pct)}%) مقابل عيار ٢٤${c.check_at?' وقت '+when(c.check_at):''} — ${c.over_limit?'فوق حد التسامح (٢٥ جنيه / ١٪)':'داخل حد التسامح'} · إجمالي الصفوف المحفوظة ${num(loc.rows_total)}</div>`;
     }
   } else {
     $('#goldCards').innerHTML = '<div class="card wide">تعذّر تحميل القراءات المحفوظة</div>';
