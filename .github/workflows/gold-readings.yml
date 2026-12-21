@@ -30,18 +30,30 @@ jobs:
       - name: Collect readings
         run: python3 scripts/collect_readings.py /tmp/readings.db data/gold-readings.json
 
-      - name: Sanity check (عيار ٢٤ لازم يكون مقروء وموجود)
+      - name: Sanity check (العيارات الخمسة موجودة، والوسم مطابق للمصدر)
         run: |
           python3 - <<'PY'
           import json, sys
           d = json.load(open('data/gold-readings.json', encoding='utf-8'))
           rows = {r['instrument_id']: r for r in d['latest']}
+          ks = ['24', '22', '21', '18', '14']
           k24 = rows.get('GOLD24K-EGP')
-          if not k24 or k24.get('reliability') != 'quoted' or not k24.get('value'):
+          if not k24 or k24.get('reliability') != 'quoted' or not k24.get('value') or k24['value'] < 1000:
               sys.exit('::error::عيار ٢٤ مش مقروء أو مش موجود — مفيش كوميت')
-          if any(r['instrument_id'].startswith('GOLD') and r['reliability'] == 'quoted' and r['instrument_id'] != 'GOLD24K-EGP' for r in d['latest']):
-              sys.exit('::error::في عيار غير ٢٤ معلّم quoted — ممنوع')
-          print('عيار ٢٤ =', k24['value'], 'وقت', k24['observed_at'], '| صفوف:', d['rows_total'])
+          for k in ks:
+              r = rows.get('GOLD' + k + 'K-EGP')
+              if not r or not r.get('value'):
+                  sys.exit('::error::عيار ' + k + ' ناقص — مفيش كوميت')
+          if k24.get('source_id') == 'goldbullioneg':
+              bad = [k for k in ks if rows['GOLD' + k + 'K-EGP'].get('reliability') != 'quoted'
+                     or rows['GOLD' + k + 'K-EGP'].get('source_id') != 'goldbullioneg']
+              if bad:
+                  sys.exit('::error::عيارات مش موسومة مقروء من جولد بيليون: ' + ','.join(bad))
+          else:
+              bad = [k for k in ks if k != '24' and rows['GOLD' + k + 'K-EGP'].get('reliability') != 'derived']
+              if bad:
+                  sys.exit('::error::عيارات احتياطي لازم تكون محسوبة: ' + ','.join(bad))
+          print('عيار ٢٤ =', k24['value'], 'من', k24['source_id'], 'وقت', k24['observed_at'], '| صفوف:', d['rows_total'])
           PY
 
       - name: Commit readings
