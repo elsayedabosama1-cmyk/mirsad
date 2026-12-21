@@ -10,6 +10,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
       - name: Unpack over the working tree
         run: |
           rm -rf /tmp/unpack && mkdir -p /tmp/unpack
@@ -24,4 +26,4 @@ jobs:
           git config user.email "ci@mirsad.local"
           git add -A
           git commit -m "app: native android sources" || true
-          git push
+          git push origin HEAD:${{ github.ref_name }}
