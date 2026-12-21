@@ -30,6 +30,8 @@ import urllib.request
 TZ = dt.timezone(dt.timedelta(hours=2))
 BULLION_URL = 'https://goldbullioneg.com/wp-json/gbs/prices'
 DAHAB_URL = 'https://dahabalyoum.com/prices/gold/eg/'
+# الـAPI بيرجّع JSON نضيف بدل قراءة جدول الصفحة. بيفضل قراءة الصفحة كاحتياطي.
+DAHAB_API = 'https://dahabalyoum.com/wp-json/pm/v1/prices/current?country=EG'
 UA = 'Mozilla/5.0 (compatible; MirsadBot/1.0; +https://elsayedabosama1-cmyk.github.io/mirsad/)'
 
 # مفاتيح العيارات في المخرجات، ووصف المصدر لكل واحد
@@ -73,7 +75,9 @@ def bullion():
         if not desc or ask is None:
             continue
         m = re.search(r'(\d{2})', desc)
-        if 'جنيه' in desc and m and m.group(1) in KARATS:
+        # جولد بيليون بقى بيسمي الجنيه «جنيه ذهب» من غير رقم، فوصف من غير رقمين
+        # لازم يتعرف إنه الجنيه مش صف مجهول.
+        if 'جنيه' in desc and ('ذهب' in desc or (m and m.group(1) in KARATS)):
             out['pound'] = {'sell': ask, 'buy': bid}
         elif m and m.group(1) in KARATS:
             out['karats'][m.group(1)] = {'sell': ask, 'buy': bid}
@@ -122,6 +126,41 @@ def dahabalyoum():
     return out
 
 
+def dahabalyoum_api():
+    """أسعار الذهب اليوم من الـAPI: rows فيها 24 و21 و18 بـbuy/sell.
+
+    أي صف is_fallback=true بيتشال: الرقم مش متأكد، فما نبناش عليه تأكيد.
+    بيرجع None لو الشكل مش متوقع، عشان المسار الاحتياطي (الصفحة) يشتغل.
+    """
+    try:
+        data = json.loads(fetch(DAHAB_API))
+    except Exception:  # noqa: BLE001
+        return None
+    gold = ((data or {}).get('data') or {}).get('gold') or {}
+    rows = gold.get('rows')
+    if not isinstance(rows, list) or not rows:
+        return None
+    out = {'karats': {}, 'pound': None, 'updated': None, 'fallback_rows': [], 'source': 'api'}
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        key = str(row.get('key') or '').strip()
+        if key in KARATS:
+            if row.get('is_fallback'):
+                out['fallback_rows'].append(key)
+                continue
+            sell, buy = to_int(row.get('sell')), to_int(row.get('buy'))
+            if sell is None:
+                continue
+            out['karats'][key] = {'sell': sell, 'buy': buy}
+            upd = str(row.get('updated_at') or '').strip()
+            if upd and not out['updated']:
+                out['updated'] = upd.replace(' ', 'T')
+    if not out['karats']:
+        return None
+    return out
+
+
 def build():
     now = dt.datetime.now(TZ)
     read_at = now.replace(microsecond=0).isoformat()
@@ -130,10 +169,25 @@ def build():
         gb = bullion()
     except Exception as e:  # noqa: BLE001
         errors.append('bullion: %s: %s' % (type(e).__name__, e))
+    dh = None
+    dh_via = None
     try:
-        dh = dahabalyoum()
+        dh = dahabalyoum_api()
+        if dh is not None:
+            dh_via = 'api'
     except Exception as e:  # noqa: BLE001
-        errors.append('dahabalyoum: %s: %s' % (type(e).__name__, e))
+        errors.append('dahabalyoum api: %s: %s' % (type(e).__name__, e))
+    if dh is None:
+        # الـAPI وقع أو رجع شكل مختلف: بنرجع لقراءة الصفحة ونقول إننا رجعنا
+        try:
+            dh = dahabalyoum()
+            dh_via = 'page'
+            notes.append('الذهب اليوم: قراءة الصفحة (الـAPI مش متاح أو شكله اتغير)')
+        except Exception as e:  # noqa: BLE001
+            errors.append('dahabalyoum: %s: %s' % (type(e).__name__, e))
+    if dh and dh.get('fallback_rows'):
+        notes.append('الذهب اليوم: صفوف is_fallback اتشالت (%s) — الرقم مش متأكد'
+                     % ', '.join(dh['fallback_rows']))
 
     karats, mismatches, notes, single_source = {}, [], [], []
     for k in KARATS:
@@ -174,6 +228,9 @@ def build():
             mismatches.append({'field': 'pound', 'bullion': pa, 'dahabalyoum': pb})
     elif pb:
         pound = {'sell': pb['sell'], 'buy': pb.get('buy'), 'confirmed': False}
+    if pound and not (pa and pb):
+        single_source.append({'field': 'pound', 'source': 'bullion' if pa else 'dahabalyoum',
+                              'value': {'sell': pound.get('sell'), 'buy': pound.get('buy')}})
     else:
         pound = None
 
@@ -197,7 +254,8 @@ def build():
         'single_source': single_source,
         'sources': {
             'bullion': {'url': BULLION_URL, 'readAt': read_at, 'ok': bool(gb)},
-            'dahabalyoum': {'url': DAHAB_URL, 'updated': (dh or {}).get('updated'), 'ok': bool(dh)},
+            'dahabalyoum': {'url': DAHAB_API if dh_via == 'api' else DAHAB_URL, 'via': dh_via,
+                            'updated': (dh or {}).get('updated'), 'ok': bool(dh)},
         },
         'details': {k: karats.get(k) for k in KARATS},
         'pound': pound,
