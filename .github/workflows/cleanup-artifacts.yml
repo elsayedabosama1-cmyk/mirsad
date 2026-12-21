@@ -47,9 +47,11 @@ jobs:
               a["conclusion"] = (a.get("workflow_run") or {}).get("conclusion") or "unknown"
           arts.sort(key=lambda a: a["created"], reverse=True)
 
+          # Keep the newest non-expired artifact for each artifact name.
+          # (The API does not always report workflow_run.conclusion, so success is not required here.)
           keep = {}
           for a in arts:
-              if a.get("expired") or a["conclusion"] != "success":
+              if a.get("expired"):
                   continue
               keep.setdefault(a["name"], a["id"])
 
