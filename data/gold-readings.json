@@ -1,12 +1,12 @@
 {
- "generated_at": "2026-12-21T14:57:48Z",
+ "generated_at": "2026-12-21T22:11:16Z",
  "source_of_truth": "goldbullioneg (كل العيارات، وقت الرصد) — احتياطي: dahabalyoum عيار ٢٤ × النقاء",
  "rows_total": 16,
  "latest": [
   {
    "instrument_id": "AED-EGP",
-   "observed_at": "2026-12-20T00:00:00Z",
-   "value": 14.7264,
+   "observed_at": "2026-12-21T00:00:00Z",
+   "value": 14.6835,
    "unit": "EGP",
    "source_id": "frankfurter-cbe",
    "source_kind": "official",
@@ -15,8 +15,8 @@
   },
   {
    "instrument_id": "DAHAB24K-EGP",
-   "observed_at": "2026-12-21 13:47:47",
-   "value": 6560.0,
+   "observed_at": "2026-12-21 21:47:22",
+   "value": 6531.0,
    "unit": "EGP",
    "source_id": "dahabalyoum-api",
    "source_kind": "check",
@@ -25,8 +25,8 @@
   },
   {
    "instrument_id": "EUR-EGP",
-   "observed_at": "2026-12-20T00:00:00Z",
-   "value": 57.6937,
+   "observed_at": "2026-12-21T00:00:00Z",
+   "value": 57.7357,
    "unit": "EGP",
    "source_id": "frankfurter-cbe",
    "source_kind": "official",
@@ -35,8 +35,8 @@
   },
   {
    "instrument_id": "GBP-EGP",
-   "observed_at": "2026-12-20T00:00:00Z",
-   "value": 69.0826,
+   "observed_at": "2026-12-21T00:00:00Z",
+   "value": 68.9538,
    "unit": "EGP",
    "source_id": "frankfurter-cbe",
    "source_kind": "official",
@@ -45,8 +45,8 @@
   },
   {
    "instrument_id": "GOLD14K-EGP",
-   "observed_at": "2026-12-21T14:57:42Z",
-   "value": 3823.0,
+   "observed_at": "2026-12-21T22:11:10Z",
+   "value": 3810.0,
    "unit": "EGP",
    "source_id": "goldbullioneg",
    "source_kind": "market",
@@ -55,8 +55,8 @@
   },
   {
    "instrument_id": "GOLD18K-EGP",
-   "observed_at": "2026-12-21T14:57:42Z",
-   "value": 4916.0,
+   "observed_at": "2026-12-21T22:11:10Z",
+   "value": 4899.0,
    "unit": "EGP",
    "source_id": "goldbullioneg",
    "source_kind": "market",
@@ -65,8 +65,8 @@
   },
   {
    "instrument_id": "GOLD21K-EGP",
-   "observed_at": "2026-12-21T14:57:42Z",
-   "value": 5735.0,
+   "observed_at": "2026-12-21T22:11:10Z",
+   "value": 5715.0,
    "unit": "EGP",
    "source_id": "goldbullioneg",
    "source_kind": "market",
@@ -75,8 +75,8 @@
   },
   {
    "instrument_id": "GOLD22K-EGP",
-   "observed_at": "2026-12-21T14:57:42Z",
-   "value": 6008.0,
+   "observed_at": "2026-12-21T22:11:10Z",
+   "value": 5987.0,
    "unit": "EGP",
    "source_id": "goldbullioneg",
    "source_kind": "market",
@@ -85,8 +85,8 @@
   },
   {
    "instrument_id": "GOLD24K-EGP",
-   "observed_at": "2026-12-21T14:57:42Z",
-   "value": 6554.0,
+   "observed_at": "2026-12-21T22:11:10Z",
+   "value": 6531.0,
    "unit": "EGP",
    "source_id": "goldbullioneg",
    "source_kind": "market",
@@ -95,8 +95,8 @@
   },
   {
    "instrument_id": "GOLDPOUND-EGP",
-   "observed_at": "2026-12-21T14:57:42Z",
-   "value": 45880.0,
+   "observed_at": "2026-12-21T22:11:10Z",
+   "value": 45720.0,
    "unit": "EGP",
    "source_id": "goldbullioneg",
    "source_kind": "market",
@@ -105,8 +105,8 @@
   },
   {
    "instrument_id": "KWD-EGP",
-   "observed_at": "2026-12-20T00:00:00Z",
-   "value": 174.3748,
+   "observed_at": "2026-12-21T00:00:00Z",
+   "value": 173.8661,
    "unit": "EGP",
    "source_id": "frankfurter-cbe",
    "source_kind": "official",
@@ -115,8 +115,8 @@
   },
   {
    "instrument_id": "SAR-EGP",
-   "observed_at": "2026-12-20T00:00:00Z",
-   "value": 14.418,
+   "observed_at": "2026-12-21T00:00:00Z",
+   "value": 14.3771,
    "unit": "EGP",
    "source_id": "frankfurter-cbe",
    "source_kind": "official",
@@ -125,8 +125,8 @@
   },
   {
    "instrument_id": "USD-EGP",
-   "observed_at": "2026-12-20T00:00:00Z",
-   "value": 54.0912,
+   "observed_at": "2026-12-21T00:00:00Z",
+   "value": 53.9334,
    "unit": "EGP",
    "source_id": "frankfurter-cbe",
    "source_kind": "official",
@@ -135,8 +135,8 @@
   },
   {
    "instrument_id": "XAG-USD-OZ",
-   "observed_at": "2026-12-21T14:57:33Z",
-   "value": 42.167999,
+   "observed_at": "2026-12-21T22:11:04Z",
+   "value": 42.101002,
    "unit": "USD",
    "source_id": "gold-api",
    "source_kind": "spot",
@@ -145,8 +145,8 @@
   },
   {
    "instrument_id": "XAU-EGP-OZ",
-   "observed_at": "2026-12-21 13:47:47",
-   "value": 204038.81,
+   "observed_at": "2026-12-21 21:47:22",
+   "value": 203136.81,
    "unit": "EGP",
    "source_id": "dahabalyoum-api",
    "source_kind": "market",
@@ -155,8 +155,8 @@
   },
   {
    "instrument_id": "XAU-USD-OZ",
-   "observed_at": "2026-12-21T14:57:34Z",
-   "value": 3630.429932,
+   "observed_at": "2026-12-21T22:11:05Z",
+   "value": 3618.860107,
    "unit": "USD",
    "source_id": "gold-api",
    "source_kind": "spot",
@@ -165,10 +165,10 @@
   }
  ],
  "check": {
-  "diff": 6.0,
-  "pct": 0.09,
+  "diff": 0.0,
+  "pct": 0.0,
   "label": "تحقق دهب اليوم",
-  "check_at": "2026-12-21 13:47:47",
+  "check_at": "2026-12-21 21:47:22",
   "over_limit": false
  },
  "errors": []
