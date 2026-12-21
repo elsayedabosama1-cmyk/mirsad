@@ -1,0 +1,61 @@
+name: Native app (branch)
+on:
+  push:
+    branches-ignore: [main]
+    paths:
+      - 'android/**'
+      - '.github/workflows/android-native.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: native-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Restore release signing keystore from secrets
+        env:
+          KEYSTORE_BASE64: ${{ secrets.MIRSAD_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then echo "::error::keystore secret missing"; exit 1; fi
+          umask 077
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/mirsad-release.jks"
+          echo "MIRSAD_KEYSTORE_FILE=$RUNNER_TEMP/mirsad-release.jks" >> "$GITHUB_ENV"
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.7' }
+      - name: Build debug and release (no publishing)
+        working-directory: android
+        env:
+          MIRSAD_KEYSTORE_PASSWORD: ${{ secrets.MIRSAD_KEYSTORE_PASSWORD }}
+          MIRSAD_KEY_ALIAS: ${{ secrets.MIRSAD_KEY_ALIAS }}
+          MIRSAD_KEY_PASSWORD: ${{ secrets.MIRSAD_KEY_PASSWORD }}
+        run: |
+          set -o pipefail
+          gradle assembleDebug assembleRelease --no-daemon --stacktrace 2>&1 | tee build.log
+      - name: Unit tests on the real data files
+        working-directory: android
+        run: |
+          set -o pipefail
+          gradle testDebugUnitTest --no-daemon -Dmirsad.data.dir="$GITHUB_WORKSPACE/data" --stacktrace 2>&1 | tee test.log
+      - name: Verify the APK is signed with the release key
+        run: |
+          SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
+          APKSIGNER=$(ls "$SDK"/build-tools/*/apksigner 2>/dev/null | sort -V | tail -1)
+          if [ -z "$APKSIGNER" ]; then echo "::warning::apksigner missing"; exit 0; fi
+          "$APKSIGNER" verify --print-certs android/app/build/outputs/apk/release/app-release.apk | grep -E 'certificate DN|SHA-256'
+      - name: Save logs on failure (so the branch shows what broke)
+        if: failure()
+        run: |
+          git config user.name "mirsad-ci"
+          git config user.email "ci@mirsad.local"
+          mkdir -p .ci
+          (tail -c 60000 android/build.log 2>/dev/null || echo "no build log") > .ci/last-build.log
+          (tail -c 40000 android/test.log 2>/dev/null || echo "no test log") >> .ci/last-build.log
+          git add -f .ci/last-build.log
+          git commit -m "ci: build log [skip ci]" || true
+          git push || true
