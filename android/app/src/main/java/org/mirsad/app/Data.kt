@@ -1,0 +1,338 @@
+package org.mirsad.app
+
+import android.content.Context
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
+
+/** الموقع هو مصدر البيانات الوحيد: نفس الملفات اللي الموقع بيقرا منها. */
+const val SITE = "https://elsayedabosama1-cmyk.github.io/mirsad/"
+
+val Context.store by preferencesDataStore("mirsad")
+private val LAST_OK = longPreferencesKey("last_ok_ms")
+
+// ---------- النماذج ----------
+
+data class Reading(
+    val id: String,
+    val value: Double?,
+    val unit: String,
+    val observedAt: String,
+    val sourceId: String,
+    val reliability: String,
+    val note: String,
+)
+
+data class GoldData(
+    val generatedAt: String,
+    val rowsTotal: Int,
+    val rows: Map<String, Reading>,
+    val checkDiff: Double?,
+    val checkPct: Double?,
+    val overLimit: Boolean,
+    val errors: List<String>,
+)
+
+data class EgxIndex(
+    val key: String,
+    val name: String,
+    val value: Double?,
+    val changePct: Double?,
+    val prevClose: Double?,
+    val live: Boolean,
+    val asOf: String,
+)
+
+data class EgxData(
+    val updatedAt: String,
+    val sessionLabel: String,
+    val indices: List<EgxIndex>,
+)
+
+data class NewsItem(
+    val id: String,
+    val title: String,
+    val body: String,
+    val cat: String,
+    val src: String,
+    val srcUrl: String,
+    val img: String,
+    val at: Long,
+    val kw: List<String>,
+    val gov: String,
+    val brand: String,
+)
+
+data class NewsData(
+    val version: Int,
+    val items: List<NewsItem>,
+    val cats: List<String>,
+)
+
+data class Update(val name: String, val versionCode: Int, val url: String)
+
+// ---------- التحليل ----------
+
+object Parse {
+
+    fun gold(raw: String): GoldData {
+        val o = JSONObject(raw)
+        val rows = LinkedHashMap<String, Reading>()
+        val arr = o.optJSONArray("latest")
+        if (arr != null) {
+            for (i in 0 until arr.length()) {
+                val r = arr.optJSONObject(i) ?: continue
+                val id = r.optString("instrument_id")
+                if (id.isEmpty()) continue
+                rows[id] = Reading(
+                    id = id,
+                    value = if (r.isNull("value")) null else r.optDouble("value"),
+                    unit = r.optString("unit"),
+                    observedAt = r.optString("observed_at"),
+                    sourceId = r.optString("source_id"),
+                    reliability = r.optString("reliability"),
+                    note = r.optString("note"),
+                )
+            }
+        }
+        val check = o.optJSONObject("check")
+        val errs = ArrayList<String>()
+        val ea = o.optJSONArray("errors")
+        if (ea != null) for (i in 0 until ea.length()) errs.add(ea.optString(i))
+        return GoldData(
+            generatedAt = o.optString("generated_at"),
+            rowsTotal = o.optInt("rows_total", rows.size),
+            rows = rows,
+            checkDiff = if (check == null || check.isNull("diff")) null else check.optDouble("diff"),
+            checkPct = if (check == null || check.isNull("pct")) null else check.optDouble("pct"),
+            overLimit = check != null && check.optBoolean("over_limit", false),
+            errors = errs,
+        )
+    }
+
+    fun egx(raw: String): EgxData {
+        val o = JSONObject(raw)
+        val idx = o.optJSONObject("indices")
+        val out = ArrayList<EgxIndex>()
+        val order = listOf("egx30", "egx70", "egx100")
+        if (idx != null) {
+            for (k in order) {
+                val i = idx.optJSONObject(k) ?: continue
+                out.add(
+                    EgxIndex(
+                        key = k,
+                        name = i.optString("name", k.uppercase()),
+                        value = if (i.isNull("value")) null else i.optDouble("value"),
+                        changePct = if (i.isNull("changePct")) null else i.optDouble("changePct"),
+                        prevClose = if (i.isNull("prevClose")) null else i.optDouble("prevClose"),
+                        live = i.optBoolean("live", false),
+                        asOf = i.optString("asOf"),
+                    )
+                )
+            }
+        }
+        val session = o.optJSONObject("session")
+        return EgxData(
+            updatedAt = o.optString("updatedAt"),
+            sessionLabel = session?.optString("label").orEmpty(),
+            indices = out,
+        )
+    }
+
+    /** كلمات مفتاحية موسومة في البيانات: h (هاشتاجات) و kw (كلمات مفصولة بفاصلة). */
+    private fun tags(n: JSONObject): List<String> {
+        val out = ArrayList<String>()
+        val h = n.optJSONArray("h")
+        if (h != null) for (i in 0 until h.length()) {
+            val v = h.optString(i).trim()
+            if (v.isNotEmpty() && !out.contains(v)) out.add(v)
+        }
+        for (part in n.optString("kw").split(',', '،')) {
+            val v = part.trim()
+            if (v.isNotEmpty() && !out.contains(v)) out.add(v)
+        }
+        return out
+    }
+
+    fun news(raw: String, now: Long = System.currentTimeMillis()): NewsData {
+        val o = JSONObject(raw)
+        val arr = o.optJSONArray("news")
+        val items = ArrayList<NewsItem>()
+        if (arr != null) {
+            for (i in 0 until arr.length()) {
+                val n = arr.optJSONObject(i) ?: continue
+                val st = n.optString("st")
+                val at = n.optLong("at", 0L)
+                val live = st == "published" || (st == "scheduled" && at in 1..now)
+                if (!live) continue
+                val title = n.optString("t").trim()
+                if (title.isEmpty()) continue
+                items.add(
+                    NewsItem(
+                        id = n.optString("id"),
+                        title = title,
+                        body = n.optString("b").trim(),
+                        cat = n.optString("cat").trim(),
+                        src = n.optString("src").trim(),
+                        srcUrl = n.optString("srcUrl").trim(),
+                        img = n.optString("img").trim(),
+                        at = at,
+                        kw = tags(n),
+                        gov = n.optString("gov").trim(),
+                        brand = n.optString("brand").trim(),
+                    )
+                )
+            }
+        }
+        items.sortByDescending { it.at }
+        val cats = ArrayList<String>()
+        val home = o.optJSONObject("home")
+        val ord = home?.optJSONArray("order")
+        if (ord != null) {
+            for (i in 0 until ord.length()) {
+                val c = ord.optString(i).trim()
+                if (c.isNotEmpty()) cats.add(c)
+            }
+        }
+        if (cats.isEmpty()) {
+            for (it in items) if (it.cat.isNotEmpty() && !cats.contains(it.cat)) cats.add(it.cat)
+        }
+        return NewsData(version = o.optInt("version", 0), items = items, cats = cats)
+    }
+}
+
+// ---------- الشبكة والتخزين ----------
+
+object Api {
+    suspend fun text(url: String): String = withContext(Dispatchers.IO) {
+        val c = URL(url).openConnection() as HttpURLConnection
+        c.connectTimeout = 15000
+        c.readTimeout = 20000
+        c.setRequestProperty("Cache-Control", "no-store")
+        c.setRequestProperty("Accept", "application/json")
+        try {
+            val code = c.responseCode
+            if (code !in 200..299) throw RuntimeException("HTTP $code")
+            c.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+        } finally {
+            c.disconnect()
+        }
+    }
+}
+
+class Repo(private val ctx: Context) {
+
+    data class Snapshot(
+        val news: NewsData?,
+        val gold: GoldData?,
+        val egx: EgxData?,
+        val fetchedAt: Long,
+        val stale: Boolean,
+        val errors: List<String>,
+    )
+
+    private val dir = File(ctx.filesDir, "cache").apply { mkdirs() }
+
+    private suspend fun pull(name: String, url: String, errors: MutableList<String>): String? =
+        withContext(Dispatchers.IO) {
+            try {
+                val body = Api.text(url + (if (url.contains("?")) "&" else "?") + "t=" + System.currentTimeMillis())
+                File(dir, name).writeText(body)
+                body
+            } catch (e: Exception) {
+                errors.add(name)
+                val f = File(dir, name)
+                if (f.exists()) runCatching { f.readText() }.getOrNull() else null
+            }
+        }
+
+    suspend fun load(): Snapshot {
+        val errors = ArrayList<String>()
+        val newsRaw = pull("news.json", SITE + "data/news.json", errors)
+        val goldRaw = pull("gold-readings.json", SITE + "data/gold-readings.json", errors)
+        val egxRaw = pull("egx.json", SITE + "data/egx.json", errors)
+
+        val news = newsRaw?.let { runCatching { Parse.news(it) }.getOrNull() }
+        val gold = goldRaw?.let { runCatching { Parse.gold(it) }.getOrNull() }
+        val egx = egxRaw?.let { runCatching { Parse.egx(it) }.getOrNull() }
+
+        val now = System.currentTimeMillis()
+        if (errors.isEmpty()) {
+            runCatching { ctx.store.edit { it[LAST_OK] = now } }
+        }
+        val lastOk = runCatching { ctx.store.data.first()[LAST_OK] }.getOrNull() ?: 0L
+        val newest = listOf("news.json", "gold-readings.json", "egx.json")
+            .map { File(dir, it) }
+            .filter { it.exists() }
+            .maxOfOrNull { it.lastModified() } ?: 0L
+        val fetchedAt = maxOf(lastOk, newest)
+        return Snapshot(news, gold, egx, fetchedAt, errors.isNotEmpty(), errors)
+    }
+
+    suspend fun checkUpdate(): Update? {
+        val raw = Api.text("https://api.github.com/repos/elsayedabosama1-cmyk/mirsad/releases/tags/mirsad-apk")
+        val o = JSONObject(raw)
+        val assets = o.optJSONArray("assets") ?: return null
+        for (i in 0 until assets.length()) {
+            val a = assets.optJSONObject(i) ?: continue
+            val name = a.optString("name")
+            val m = Regex("""-(\d+)\.apk$""").find(name) ?: continue
+            val code = m.groupValues[1].toIntOrNull() ?: continue
+            val url = a.optString("browser_download_url")
+            if (url.isNotEmpty()) return Update(name, code, url)
+        }
+        return null
+    }
+}
+
+// ---------- تنسيق ----------
+
+object Fmt {
+    private const val TZ = "Africa/Cairo"
+
+    fun parseWhen(s: String?): Long? {
+        if (s.isNullOrBlank()) return null
+        val t = s.trim().replace(' ', 'T')
+        return try {
+            when {
+                t.endsWith("Z") -> {
+                    val f = java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", java.util.Locale.US)
+                    f.timeZone = java.util.TimeZone.getTimeZone("UTC")
+                    f.parse(t.dropLast(1))?.time
+                }
+                t.length >= 19 -> java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", java.util.Locale.US)
+                    .parse(t.substring(0, 19))?.time
+                else -> java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).parse(t)?.time
+            }
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    private fun fmt(t: Long, pattern: String): String {
+        val f = java.text.SimpleDateFormat(pattern, java.util.Locale.US)
+        f.timeZone = java.util.TimeZone.getTimeZone(TZ)
+        return f.format(java.util.Date(t))
+    }
+
+    fun clock(t: Long?): String = if (t == null || t <= 0) "—" else fmt(t, "HH:mm")
+    fun stamp(t: Long?): String = if (t == null || t <= 0) "—" else fmt(t, "HH:mm dd/MM")
+    fun dayTime(t: Long?): String = if (t == null || t <= 0) "—" else fmt(t, "dd/MM HH:mm")
+    fun whenIso(s: String?): String = stamp(parseWhen(s))
+    fun clockIso(s: String?): String = clock(parseWhen(s))
+
+    fun num(v: Double?, maxFrac: Int = 2): String {
+        if (v == null) return "—"
+        val nf = java.text.NumberFormat.getNumberInstance(java.util.Locale.US)
+        nf.maximumFractionDigits = maxFrac
+        nf.minimumFractionDigits = 0
+        return nf.format(v)
+    }
+}
