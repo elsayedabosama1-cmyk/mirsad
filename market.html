@@ -82,6 +82,12 @@ async function j(u){ const r = await fetch(u + (u.includes('?')?'&':'?') + 't=' 
 (async () => {
   const errs = [];
   let loc=null, api=null, egx=null, locSrc='none';
+  // حارس الطزاجة: أي قراءة أقدم من ساعتين مبتتعرضش كأنها سعر لحظي
+  const ageH = r => { const t = Date.parse(String(r.observed_at||'').replace(' ','T')); return isNaN(t) ? null : (Date.now()-t)/3600000; };
+  const staleG = r => { if(locSrc === 'file') return true; const h = ageH(r); return h === null || h > 2; };
+  const staleCard = (label, r, unit) => card(label, '—', unit,
+    `<b style="color:#b3261e">قديم — آخر قراءة ${when(r.observed_at)}</b>`,
+    '<span class="tag stale">قديم</span>');
   try{ const a = await j(READINGS_API); if(a && a.latest && a.latest.length){ loc = a; locSrc='api'; } }catch(e){ errs.push('API القراءات: '+e.message); }
   if(!loc){ try{ loc = await j(LOCAL); locSrc='file'; }catch(e){ errs.push('القراءات المحلية: '+e.message); } }
   try{ egx = await j(EGX); }catch(e){ errs.push('egx: '+e.message); }
@@ -89,12 +95,6 @@ async function j(u){ const r = await fetch(u + (u.includes('?')?'&':'?') + 't=' 
   // الذهب المحلي من القراءات المحفوظة
   if(loc && loc.latest){
     const by = {}; loc.latest.forEach(r => by[r.instrument_id] = r);
-    // حارس الطزاجة: أي قراءة أقدم من ساعتين مبتتعرضش كأنها سعر لحظي
-    const ageH = r => { const t = Date.parse(String(r.observed_at||'').replace(' ','T')); return isNaN(t) ? null : (Date.now()-t)/3600000; };
-    const staleG = r => { if(locSrc === 'file') return true; const h = ageH(r); return h === null || h > 2; };
-    const staleCard = (label, r, unit) => card(label, '—', unit,
-      `<b style="color:#b3261e">قديم — آخر قراءة ${when(r.observed_at)}</b>`,
-      '<span class="tag stale">قديم</span>');
     const k24 = by['GOLD24K-EGP'];
     const out = [];
     if(k24){
