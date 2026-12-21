@@ -63,7 +63,7 @@ const API = 'https://mersad-api.elsayedabosama4.workers.dev/v1/prices/latest';
 const BASE = new URL('.', location.href);
 const EGX = new URL('data/egx.json', BASE).href;
 const LOCAL = new URL('data/gold-readings.json', BASE).href;
-const API = 'https://mirsad-readings.elsayedabosama1.workers.dev/v1/readings/latest';
+const READINGS_API = 'https://mirsad-readings.elsayedabosama1.workers.dev/v1/readings/latest';
 const N = new Intl.NumberFormat('en-US', {maximumFractionDigits: 2});
 const $ = s => document.querySelector(s);
 const num = v => (v === undefined || v === null) ? '—' : N.format(v);
@@ -82,7 +82,7 @@ async function j(u){ const r = await fetch(u + (u.includes('?')?'&':'?') + 't=' 
 (async () => {
   const errs = [];
   let loc=null, api=null, egx=null, locSrc='none';
-  try{ const a = await j(API); if(a && a.latest && a.latest.length){ loc = a; locSrc='api'; } }catch(e){ errs.push('API القراءات: '+e.message); }
+  try{ const a = await j(READINGS_API); if(a && a.latest && a.latest.length){ loc = a; locSrc='api'; } }catch(e){ errs.push('API القراءات: '+e.message); }
   if(!loc){ try{ loc = await j(LOCAL); locSrc='file'; }catch(e){ errs.push('القراءات المحلية: '+e.message); } }
   try{ egx = await j(EGX); }catch(e){ errs.push('egx: '+e.message); }
 
