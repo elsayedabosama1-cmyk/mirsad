@@ -159,6 +159,12 @@ def delta_sentence(deltas):
 
 SINGLE_SOURCE_NOTE_KEYS = ('14', 'pound')
 
+# المصادر اللي بتظهر على آخر كارت: الاسم زي ما المصدر نفسه بيسمي نفسه + اللوجو من الريبو
+SOURCE_LOGOS = (
+    ('جولد بيليون', os.path.join('brand', 'sources', 'goldbullioneg.png')),
+    ('الذهب اليوم', os.path.join('brand', 'sources', 'dahabalyoum.png')),
+)
+
 
 def single_source_keys(doc):
     """مفاتيح الأرقام اللي مصدرها واحد بس، من confirmed في gold.json.
@@ -351,6 +357,11 @@ def main():
     if ss_keys:
         render_cmd += ['--single-source', ','.join(ss_keys)]
         print('single_source: ' + ','.join(ss_keys), flush=True)
+    for nm, path in SOURCE_LOGOS:
+        if os.path.exists(path):
+            render_cmd += ['--source', '%s=%s' % (nm, path)]
+        else:
+            print('logo missing: ' + path, flush=True)
     print('render: ' + ' '.join(render_cmd), flush=True)
     res = subprocess.run(render_cmd)
     if res.returncode != 0 or not os.path.exists(video):
