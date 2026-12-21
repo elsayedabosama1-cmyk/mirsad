@@ -1,0 +1,13 @@
+name = "mirsad-readings"
+main = "readings-cron.js"
+compatibility_date = "2026-12-01"
+
+# الجدولة المضمونة: كل ١٥ دقيقة
+[triggers]
+crons = ["*/15 * * * *"]
+
+# نفس قاعدة D1 بتاعة القراءات (mirsad_db)
+[[d1_databases]]
+binding = "DB"
+database_name = "mirsad_db"
+database_id = "ffb2ca2a-a4cb-4de9-a9ef-2758fcfc34d7"
