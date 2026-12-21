@@ -23,7 +23,7 @@ jobs:
             python3 scripts/gen_pages.py
             git add n sitemap.xml robots.txt
             if git diff --cached --quiet; then echo "الصفحات محدثة بالفعل"; exit 0; fi
-            git commit -q -m "Generate article pages [skip ci]"
+            git commit -q -m "Generate article pages"
             if git push -q origin HEAD:main; then exit 0; fi
             echo "push attempt $i failed; refreshing main and retrying"
             sleep 5
