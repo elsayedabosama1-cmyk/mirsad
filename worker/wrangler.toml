@@ -2,12 +2,13 @@ name = "mirsad-readings"
 main = "readings-cron.js"
 compatibility_date = "2026-12-01"
 
-# الجدولة المضمونة: كل ١٥ دقيقة
-[triggers]
-crons = ["*/15 * * * *"]
-
-# نفس قاعدة D1 بتاعة القراءات (mirsad_db)
+# قاعدة القراءات الفعلية اللي الوركر المنشور بيكتب فيها.
+# (كان مكتوب هنا mirsad_db بالغلط — أي نشر من الملف ده كان هيحوّل الوركر لقاعدة تانية.)
 [[d1_databases]]
 binding = "DB"
-database_name = "mirsad_db"
-database_id = "ffb2ca2a-a4cb-4de9-a9ef-2758fcfc34d7"
+database_name = "mirsad_readings"
+database_id = "510fd986-8038-4aeb-b43c-c4fefbba7300"
+
+# مفيش [triggers] هنا بقصد: حساب elsayedabosama1 على خطة Workers Free وواصل حد
+# الـ5 cron triggers، فأي نشر بيحاول يضيف سادس بيفشل (خطأ 10072).
+# جمع القراءات بيتم من worker "mirsad-cron" كل 30 دقيقة عن طريق POST /v1/readings/collect.
