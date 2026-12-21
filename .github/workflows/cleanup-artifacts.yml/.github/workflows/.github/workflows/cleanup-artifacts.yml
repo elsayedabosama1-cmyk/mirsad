@@ -1,0 +1,103 @@
+name: Cleanup artifacts
+on:
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Inventory, delete old artifacts, and report
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          python3 - <<'PY'
+          import json, os, subprocess, datetime, sys
+
+          repo = os.environ["REPO"]
+
+          def gh(*args):
+              r = subprocess.run(["gh", *args], capture_output=True, text=True)
+              if r.returncode != 0:
+                  print("gh failed:", " ".join(args), r.stderr.strip()[:300], file=sys.stderr)
+              return r.returncode, r.stdout
+
+          def list_artifacts():
+              rc, raw = gh("api", "--paginate", "--slurp",
+                           "/repos/%s/actions/artifacts?per_page=100" % repo)
+              out = []
+              for page in json.loads(raw or "[]"):
+                  out.extend(page.get("artifacts", []))
+              return out
+
+          def dt(s):
+              return datetime.datetime.strptime(s, "%Y-%m-%dT%H:%M:%SZ").replace(
+                  tzinfo=datetime.timezone.utc)
+
+          arts = list_artifacts()
+          now = datetime.datetime.now(datetime.timezone.utc)
+          cutoff = now - datetime.timedelta(days=7)
+          for a in arts:
+              a["created"] = dt(a["created_at"])
+              a["conclusion"] = (a.get("workflow_run") or {}).get("conclusion") or "unknown"
+          arts.sort(key=lambda a: a["created"], reverse=True)
+
+          keep = {}
+          for a in arts:
+              if a.get("expired") or a["conclusion"] != "success":
+                  continue
+              keep.setdefault(a["name"], a["id"])
+
+          total_before = len(arts)
+          bytes_before = sum(a["size_in_bytes"] for a in arts)
+          rows, deleted, deleted_bytes, failed = [], 0, 0, 0
+
+          for a in arts:
+              name = a["name"]
+              size = a["size_in_bytes"]
+              concl = a["conclusion"]
+              if keep.get(name) == a["id"]:
+                  action = "keep (newest successful with this name)"
+              elif a.get("expired"):
+                  action = "delete (expired)"
+              elif a["created"] < cutoff:
+                  action = "delete (older than 7 days)"
+              elif concl == "failure":
+                  action = "delete (failed run)"
+              elif name in keep:
+                  action = "delete (superseded duplicate)"
+              else:
+                  action = "keep (recent, successful, unique)"
+
+              if action.startswith("delete"):
+                  rc, _ = gh("api", "-X", "DELETE",
+                             "/repos/%s/actions/artifacts/%s" % (repo, a["id"]))
+                  if rc == 0:
+                      deleted += 1
+                      deleted_bytes += size
+                      action += " [deleted]"
+                  else:
+                      failed += 1
+                      action += " [DELETE FAILED]"
+              rows.append((name, a["created_at"], size, concl, action))
+
+          after = list_artifacts()
+          remain = len(after)
+          remain_bytes = sum(a["size_in_bytes"] for a in after)
+
+          with open(os.environ.get("GITHUB_STEP_SUMMARY", "/dev/stdout"), "a") as f:
+              f.write("### Artifact cleanup - %s\n\n" % repo)
+              f.write("- Before: **%d** artifacts, %.2f MiB\n" % (total_before, bytes_before / 1048576))
+              f.write("- Deleted: **%d** artifacts, %.2f MiB (failures: %d)\n" % (deleted, deleted_bytes / 1048576, failed))
+              f.write("- After: **%d** artifacts, %.2f MiB\n\n" % (remain, remain_bytes / 1048576))
+              f.write("| artifact | created | size (bytes) | run | action |\n|---|---|---|---|---|\n")
+              for name, created, size, concl, action in rows:
+                  f.write("| %s | %s | %d | %s | %s |\n" % (name, created, size, concl, action))
+
+          print("%s: before=%d deleted=%d failed=%d after=%d" % (repo, total_before, deleted, failed, remain))
+          PY
