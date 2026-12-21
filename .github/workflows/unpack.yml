@@ -19,6 +19,7 @@ jobs:
           echo "unpacking $ZIP"
           unzip -o "$ZIP" -d /tmp/unpack
           rm -f app-src*.zip
+          rm -rf /tmp/unpack/.github
           cd /tmp/unpack && tar cf - . | (cd "$GITHUB_WORKSPACE" && tar xf -)
           rm -f android/app/src/main/java/org/mirsad/app/MainActivity.java
           rm -f android/app/src/main/res/raw/mirsad_extras.js
