@@ -63,6 +63,7 @@ const API = 'https://mersad-api.elsayedabosama4.workers.dev/v1/prices/latest';
 const BASE = new URL('.', location.href);
 const EGX = new URL('data/egx.json', BASE).href;
 const LOCAL = new URL('data/gold-readings.json', BASE).href;
+const API = 'https://mirsad-readings.elsayedabosama1.workers.dev/v1/readings/latest';
 const N = new Intl.NumberFormat('en-US', {maximumFractionDigits: 2});
 const $ = s => document.querySelector(s);
 const num = v => (v === undefined || v === null) ? '—' : N.format(v);
@@ -80,8 +81,9 @@ function card(k, v, unit, meta, tag){
 async function j(u){ const r = await fetch(u + (u.includes('?')?'&':'?') + 't=' + Date.now(), {cache:'no-store'}); if(!r.ok) throw new Error(u+' '+r.status); return r.json(); }
 (async () => {
   const errs = [];
-  let loc=null, api=null, egx=null;
-  try{ loc = await j(LOCAL); }catch(e){ errs.push('القراءات المحلية: '+e.message); }
+  let loc=null, api=null, egx=null, locSrc='none';
+  try{ const a = await j(API); if(a && a.latest && a.latest.length){ loc = a; locSrc='api'; } }catch(e){ errs.push('API القراءات: '+e.message); }
+  if(!loc){ try{ loc = await j(LOCAL); locSrc='file'; }catch(e){ errs.push('القراءات المحلية: '+e.message); } }
   try{ egx = await j(EGX); }catch(e){ errs.push('egx: '+e.message); }
 
   // الذهب المحلي من القراءات المحفوظة
@@ -89,7 +91,7 @@ async function j(u){ const r = await fetch(u + (u.includes('?')?'&':'?') + 't=' 
     const by = {}; loc.latest.forEach(r => by[r.instrument_id] = r);
     // حارس الطزاجة: أي قراءة أقدم من ساعتين مبتتعرضش كأنها سعر لحظي
     const ageH = r => { const t = Date.parse(String(r.observed_at||'').replace(' ','T')); return isNaN(t) ? null : (Date.now()-t)/3600000; };
-    const staleG = r => { const h = ageH(r); return h === null || h > 2; };
+    const staleG = r => { if(locSrc === 'file') return true; const h = ageH(r); return h === null || h > 2; };
     const staleCard = (label, r, unit) => card(label, '—', unit,
       `<b style="color:#b3261e">قديم — آخر قراءة ${when(r.observed_at)}</b>`,
       '<span class="tag stale">قديم</span>');
