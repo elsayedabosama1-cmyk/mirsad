@@ -1,5 +1,9 @@
 package org.mirsad.app
 
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.test.core.app.ApplicationProvider
@@ -46,7 +50,11 @@ class ScreenshotTest {
     private fun shot(name: String, mode: ThemeMode, block: @androidx.compose.runtime.Composable (AppVm) -> Unit) {
         val model = vm()
         compose.setContent {
-            MirsadTheme(mode, 1f) { block(model) }
+            MirsadTheme(mode, 1f) {
+                Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
+                    block(model)
+                }
+            }
         }
         compose.waitForIdle()
         compose.onRoot().captureRoboImage("build/roborazzi/$name.png")
