@@ -1,0 +1,47 @@
+name: publish-gold-note
+
+# ينشر تحديث أسعار الذهب كخبر على الموقع، بأرقام مقروءة من المصدر في لحظة النشر.
+# لو الرقم المتوقع (المدخل) اختلف عن المصدر بأكتر من 2 جنيه، الووركفلو يفشل من غير نشر.
+
+on:
+  workflow_dispatch:
+    inputs:
+      expected:
+        description: 'الأرقام المتوقعة بصيغة JSON: {"24":6554,"22":6008,"21":5735,"18":4916,"14":3823}'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish-gold-note
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Publish note
+        env:
+          EXPECTED_JSON: ${{ inputs.expected }}
+        run: python3 scripts/publish_gold_note.py
+      - name: Commit
+        run: |
+          git config user.name "mirsad-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/news.json
+          if git diff --cached --quiet; then echo "مفيش تغيير"; exit 0; fi
+          git commit -q -m "نشر تحديث أسعار الذهب $(date -u +%FT%TZ)"
+          for i in 1 2 3; do git push -q origin HEAD:main && exit 0; git fetch -q origin main && git reset -q --hard origin/main && python3 scripts/publish_gold_note.py && git add data/news.json && git commit -q -m "نشر تحديث أسعار الذهب" || true; sleep 5; done
+          exit 1
+      - name: Generate article pages
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh workflow run gen-pages.yml || true
