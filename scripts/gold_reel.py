@@ -592,7 +592,9 @@ def main():
             nm, path = item.split('=', 1)
             src.append((nm.strip(), path.strip()))
     reel = Reel(args.page, numbers, deltas, date_line, time_line, args.arabic_digits, ss, src)
-    out = args.out or "/downloads/gold_%s_%s.mp4" % (args.page, now.strftime("%Y-%m-%d"))
+    # تاريخ اسم الملف من طابع الرصد كمان، عشان ملفات الأيام ما تتلخبطش
+    name_date = str(chk.get("checked_at") or "")[:10] or now.strftime("%Y-%m-%d")
+    out = args.out or "/downloads/gold_%s_%s.mp4" % (args.page, name_date)
     if args.frames_dir:
         os.makedirs(args.frames_dir, exist_ok=True)
     render(reel, out, voice=args.voice, frames_dir=args.frames_dir)
