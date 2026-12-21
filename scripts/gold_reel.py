@@ -375,7 +375,7 @@ class Reel:
         tri(d, cx + wl / 2 + 21, 1306, 20, (110, 122, 140), up=True, alpha=210)
         key_here = ITEMS[i][0]
         if key_here in self.single_source:
-            ar(d, (W // 2, 1372), "مصدر واحد — جولد بيليون", font(S_REG, 26),
+            ar(d, (W // 2, 1372), "مصدر واحد: جولد بيليون", font(S_REG, 26),
                (104, 116, 134), alpha=int(alpha * 0.85))
 
     def single_source_note(self):
