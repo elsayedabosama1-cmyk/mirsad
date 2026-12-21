@@ -268,13 +268,16 @@ class Reel:
     END = S1 + 5 * STEP
     TOTAL = END + 3.20
 
-    def __init__(self, page, numbers, deltas, date_line, time_line, arabic_digits=False):
+    def __init__(self, page, numbers, deltas, date_line, time_line, arabic_digits=False,
+                 single_source=()):
         self.page = PAGES[page]
         self.numbers = numbers
         self.deltas = deltas
         self.date_line = date_line
         self.time_line = time_line
         self.ad = arabic_digits
+        # مفاتيح الأرقام اللي مصدرها واحد بس (من gold.json: single_source)
+        self.single_source = tuple(single_source or ())
         self.bg = base_bg()
 
     def frame(self, t):
@@ -370,6 +373,20 @@ class Reel:
         cx = W // 2 - 12
         ar(d, (cx, 1308), leg, fl, (110, 122, 140), alpha=210)
         tri(d, cx + wl / 2 + 21, 1306, 20, (110, 122, 140), up=True, alpha=210)
+        key_here = ITEMS[i][0]
+        if key_here in self.single_source:
+            ar(d, (W // 2, 1372), "مصدر واحد — جولد بيليون", font(S_REG, 26),
+               (104, 116, 134), alpha=int(alpha * 0.85))
+
+    def single_source_note(self):
+        names = {"24": "عيار 24", "21": "عيار 21", "18": "عيار 18", "14": "عيار 14",
+                 "pound": "الجنيه الذهب"}
+        picked = [names[k] for k in ("24", "21", "18", "14", "pound") if k in self.single_source]
+        if not picked:
+            return ""
+        if len(picked) == 1:
+            return "%s من مصدر واحد" % picked[0]
+        return "%s من مصدر واحد" % " و".join([", ".join(picked[:-1]), picked[-1]])
 
     # 7) full table
     def scene_table(self, d, t, local):
@@ -389,8 +406,12 @@ class Reel:
                anchor="lm", alpha=int(255 * a))
 
         a = ease_out(seg(local, 0.30, 0.28))
-        ar(d, (W // 2, 1322), "الأسعار دون مصنعية وقد تختلف من محل لآخر", font(S_REG, 34),
+        ar(d, (W // 2, 1296), "الأسعار دون مصنعية وقد تختلف من محل لآخر", font(S_REG, 34),
            (122, 134, 152), alpha=int(255 * a))
+        if self.single_source:
+            a1 = ease_out(seg(local, 0.38, 0.28))
+            ar(d, (W // 2, 1360), self.single_source_note(), font(S_REG, 28),
+               (104, 116, 134), alpha=int(230 * a1))
         a2 = ease_out(seg(local, 0.45, 0.28))
         ar(d, (W // 2, 1404), self.page, font(S_SEMI, 44), GOLD, alpha=int(255 * a2))
         a3 = ease_out(seg(local, 0.60, 0.28))
@@ -439,6 +460,8 @@ def main():
     ap.add_argument("--arabic-digits", action="store_true")
     ap.add_argument("--frames-dir", default=None)
     ap.add_argument("--allow-unconfirmed", action="store_true")
+    ap.add_argument("--single-source", default="",
+                    help="مفاتيح مصدرها واحد، مثال: 14,pound")
     args = ap.parse_args()
 
     file_mode = False
@@ -511,7 +534,8 @@ def main():
         time_line = "وقت الرصد %d:%02d %s" % ((now.hour % 12) or 12, now.minute,
                                              "ص" if now.hour < 12 else "م")
 
-    reel = Reel(args.page, numbers, deltas, date_line, time_line, args.arabic_digits)
+    ss = tuple(x.strip() for x in str(args.single_source or '').split(',') if x.strip())
+    reel = Reel(args.page, numbers, deltas, date_line, time_line, args.arabic_digits, ss)
     out = args.out or "/downloads/gold_%s_%s.mp4" % (args.page, now.strftime("%Y-%m-%d"))
     if args.frames_dir:
         os.makedirs(args.frames_dir, exist_ok=True)

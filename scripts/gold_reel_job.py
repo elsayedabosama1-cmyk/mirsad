@@ -157,7 +157,48 @@ def delta_sentence(deltas):
     return 'الحركة عن آخر رصد: %s.' % '، '.join(chunks)
 
 
-def build_caption(page, numbers, deltas):
+SINGLE_SOURCE_NOTE_KEYS = ('14', 'pound')
+
+
+def single_source_keys(doc):
+    """مفاتيح الأرقام اللي مصدرها واحد بس، من confirmed في gold.json.
+
+    الرقم بيبقى «مصدر واحد» لما تفاصيله confirmed=false ومش موجود في mismatches
+    (يعني المصدر التاني مش بينشره، مش إنهم اختلفوا). بناخد اللي على الكارت بس.
+    """
+    keys = set()
+    details = doc.get('details') or {}
+    for k in ('24', '21', '18', '14'):
+        if (details.get(k) or {}).get('confirmed') is False:
+            keys.add(k)
+    if (doc.get('pound') or {}).get('confirmed') is False:
+        keys.add('pound')
+    for row in (doc.get('single_source') or []):
+        field = str((row or {}).get('field') or '')
+        if field.startswith('karat '):
+            keys.add(field.split(' ', 1)[1].strip())
+        elif field == 'pound':
+            keys.add('pound')
+    # اللي المصدرين اختلفوا فيه مش «مصدر واحد»
+    mism = {str((m or {}).get('field') or '') for m in (doc.get('mismatches') or [])}
+    for k in list(keys):
+        if ('karat ' + k) in mism or (k == 'pound' and 'pound' in mism):
+            keys.discard(k)
+    return tuple(k for k in SINGLE_SOURCE_NOTE_KEYS if k in keys)
+
+
+def single_source_sentence(keys):
+    names = {'24': 'عيار 24', '21': 'عيار 21', '18': 'عيار 18', '14': 'عيار 14',
+             'pound': 'الجنيه الذهب'}
+    picked = [names[k] for k in SINGLE_SOURCE_NOTE_KEYS if k in keys]
+    if not picked:
+        return ''
+    if len(picked) == 1:
+        return '%s من مصدر واحد.' % picked[0]
+    return '%s من مصدر واحد.' % ' و'.join([', '.join(picked[:-1]), picked[-1]])
+
+
+def build_caption(page, numbers, deltas, ss_keys=()):
     """الكابشن من القالب المعتمد للصفحة (data/caption_templates.json)."""
     try:
         templates = load_json(TEMPLATES_PATH)
@@ -175,6 +216,10 @@ def build_caption(page, numbers, deltas):
     move = delta_sentence(deltas)
     # السطر بيتشال خالص لو مفيش حركة محسوبة — مفيش جملة فاضية ولا رقم مخترع
     body = body.replace('{delta_block}', (move + '\n\n') if move else '')
+    note = single_source_sentence(ss_keys)
+    if note:
+        # سطر واحد صغير بعد سطر الأسعار، قبل سؤال التعليقات
+        body = body.replace('\n\n', '\n' + note + '\n\n', 1)
     return body.strip()
 
 
@@ -278,6 +323,7 @@ def main():
                     pass
     else:
         deltas_arg, deltas = deltas_vs(baseline, numbers)
+    ss_keys = single_source_keys(doc)
     time_line = args.time_line
     if not time_line:
         time_line = (time_line_from(doc.get('checkedAt'), today)
@@ -302,6 +348,9 @@ def main():
         render_cmd += ['--deltas', deltas_arg]
     if time_line:
         render_cmd += ['--time', time_line]
+    if ss_keys:
+        render_cmd += ['--single-source', ','.join(ss_keys)]
+        print('single_source: ' + ','.join(ss_keys), flush=True)
     print('render: ' + ' '.join(render_cmd), flush=True)
     res = subprocess.run(render_cmd)
     if res.returncode != 0 or not os.path.exists(video):
@@ -309,7 +358,7 @@ def main():
                         renderer_exit=res.returncode, numbers=numbers)
 
     # 3) الكابشن من القالب المعتمد للصفحة
-    cap_text = build_caption(args.page, numbers, deltas)
+    cap_text = build_caption(args.page, numbers, deltas, ss_keys)
     if not cap_text:
         return fallback(now, today, 'caption_missing', baseline=baseline, numbers=numbers)
     with open(caption_path, 'w', encoding='utf-8') as fh:
