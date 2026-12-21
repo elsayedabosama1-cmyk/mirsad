@@ -1,42 +1,52 @@
-/* شريط الدهب والدولار: بيقرا data/market.json مباشرة — نفس مصدر التطبيق بالظبط */
+/* شريط السوق: بيقرا data/gold-readings.json — القراءات المحفوظة بوقتها ومصدرها.
+   عيار ٢٤ هو الرقم السوقي المقروء؛ باقي العيارات محسوبة من عيار ٢٤ ومكتوب عليها كده. */
 (function () {
   if (window.__mktStrip) return;
   window.__mktStrip = 1;
-  var DATA = 'https://elsayedabosama1-cmyk.github.io/mirsad/data/';
-  var M = null;
+  var DATA = 'data/gold-readings.json';
+  var PAGE = 'market.html';
+  var D = null;
   function num(v) { return (v === null || v === undefined || v === '' || isNaN(v)) ? null : Number(v); }
   function fmt(v, d) {
     var n = num(v);
     if (n === null) return null;
-    try { return n.toLocaleString('ar-EG', { minimumFractionDigits: 0, maximumFractionDigits: d }); }
+    try { return n.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: d }); }
     catch (e) { return String(n); }
   }
-  function card(lbl, v, unit, d) {
+  function card(lbl, v, unit, d, sub) {
     var f = fmt(v, d);
     if (f === null) return '';
-    return '<div class="mk"><small>' + lbl + '</small><b>' + f + ' <span>' + unit + '</span></b></div>';
+    return '<div class="mk"><small>' + lbl + '</small><b>' + f + ' <span>' + unit + '</span></b>' +
+      (sub ? '<i style="display:block;font-style:normal;font-size:9px;opacity:.7">' + sub + '</i>' : '') + '</div>';
   }
-  function stamp() {
-    var t = M && (M.updatedAt || M.updated);
-    if (!t) return '';
-    try {
-      var d = (typeof t === 'number') ? new Date(t) : new Date(String(t));
-      return ' · آخر تحديث ' + d.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
-    } catch (e) { return ''; }
+  function when(iso) {
+    if (!iso) return '';
+    var d = new Date(String(iso).replace(' ', 'T'));
+    if (isNaN(d)) return '';
+    try { return d.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; }
   }
   function draw() {
     var v = document.getElementById('v');
-    if (!v || !M) return;
+    if (!v || !D || !D.latest) return;
     var pg = v.querySelector('.pg');
     if (!pg) return;
-    var html = card('الدهب عيار ٢١', M.gold21, 'جنيه/جرام', 0) +
-               card('الدهب عيار ٢٤', M.gold24, 'جنيه/جرام', 0) +
-               card('الدولار', M.usd, 'جنيه', 2) +
-               card('الجنيه الذهب', M.goldPound, 'جنيه', 0);
+    var by = {};
+    D.latest.forEach(function (r) { by[r.instrument_id] = r; });
+    var k24 = by['GOLD24K-EGP'], k21 = by['GOLD21K-EGP'], usd = by['USD-EGP'], lb = by['GOLDPOUND-EGP'];
+    var html = card('الدهب عيار ٢٤', k24 && k24.value, 'جنيه/جرام', 0, '') +
+               card('الدهب عيار ٢١', k21 && k21.value, 'جنيه/جرام', 0, 'محسوبة من ٢٤') +
+               card('الدولار', usd && usd.value, 'جنيه', 2, '') +
+               card('الجنيه الذهب', lb && lb.value, 'جنيه', 0, '٨ جم × ٢١');
     if (!html) return;
-    var inner = html + '<small class="mkn">من منصة مِرصد' + stamp() + '</small>';
+    var t = k24 ? when(k24.observed_at) : '';
+    var inner = html +
+      '<small class="mkn">من منصة مِرصد' + (t ? ' · قراءة عيار ٢٤ ' + t : '') +
+      ' · <a href="' + PAGE + '" style="color:inherit;text-decoration:underline">السوق والعملات</a></small>';
     var old = document.getElementById('mxStrip');
-    if (old) { if (old.getAttribute('data-sig') !== inner) { old.innerHTML = inner; old.setAttribute('data-sig', inner); } return; }
+    if (old) {
+      if (old.getAttribute('data-sig') !== inner) { old.innerHTML = inner; old.setAttribute('data-sig', inner); }
+      return;
+    }
     var w = document.createElement('div');
     w.id = 'mxStrip';
     w.className = 'mkt';
@@ -46,20 +56,12 @@
     pg.parentNode.insertBefore(w, pg);
   }
   function load() {
-    try {
-      fetch(DATA + 'market.json?t=' + Date.now(), { cache: 'no-store' })
-        .then(function (r) { return r.ok ? r.json() : null; })
-        .then(function (j) {
-          if (!j) return;
-          M = j;
-          try { localStorage.setItem('rmMKT', JSON.stringify(j)); } catch (e) { }
-          draw();
-        }).catch(function () { });
-    } catch (e) { }
+    fetch(DATA + '?t=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function (d) { D = d; draw(); setTimeout(draw, 1200); })
+      .catch(function () { });
   }
-  try { M = JSON.parse(localStorage.getItem('rmMKT') || 'null'); } catch (e) { }
-  load();
-  setInterval(load, 180000);
-  setInterval(draw, 2500);
-  addEventListener('load', draw);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', load);
+  else load();
+  window.addEventListener('pageshow', function () { if (D) draw(); });
 })();
