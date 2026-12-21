@@ -226,6 +226,27 @@ async function proxy(env, user, req, sub, ip) {
   return ERR('غير مسموح', 405);
 }
 
+// ===== استيراد الأخبار من الكرون (كل ٣٠ دقيقة) =====
+// نفس الـdispatch اللي بيستخدمه /gh/actions/import، بس من غير مستخدم.
+// حماية: لو فيه تشغيلة شغالة أو مستنية في الطابور، النبضة دي بتتخطى — فمفيش
+// تشغيلتين متزامنتين. الوركفلو نفسه عنده concurrency group بيمنع التداخل كمان.
+const IMPORT_WF = 'import-news.yml';
+async function wfRuns(env, status) {
+  const r = await ghFetch(env, 'GET', '/actions/workflows/' + IMPORT_WF + '/runs?per_page=10&status=' + status);
+  if (r.status !== 200) return null;
+  try { const j = await r.json(); return Array.isArray(j.workflow_runs) ? j.workflow_runs : []; } catch (e) { return null; }
+}
+async function importTick(env) {
+  const BR = env.BRANCH || BR_DEFAULT;
+  for (const st of ['in_progress', 'queued', 'waiting']) {
+    const runs = await wfRuns(env, st);
+    if (runs === null) return { ok: false, why: 'runs-unreadable', status: st };
+    if (runs.length) return { ok: false, why: 'busy', run: runs[0].id, state: st };
+  }
+  const r = await ghFetch(env, 'POST', '/actions/workflows/' + IMPORT_WF + '/dispatches', { ref: BR });
+  return { ok: r.status === 204, status: r.status };
+}
+
 async function auth(req, env) {
   const h = req.headers.get('Authorization') || '', t = h.startsWith('Bearer ') ? h.slice(7) : '';
   const p = t && await verifyJWT(t, env.JWT_SECRET); if (!p) return null;
@@ -301,6 +322,10 @@ async function route(req, env) {
 }
 
 export default {
+  async scheduled(event, env, ctx) {
+    // كل نبضة كرون = dispatch واحد؛ ولو فيه تشغيلة شغالة بنتخطاها
+    ctx.waitUntil(importTick(env).catch(() => {}));
+  },
   async fetch(req, env) {
     const H = corsFor(req, env);
     if (H === null) return new Response(JSON.stringify({ message: 'الأصل غير مسموح' }), { status: 403, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
