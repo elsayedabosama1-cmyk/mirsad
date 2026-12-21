@@ -269,7 +269,7 @@ class Reel:
     TOTAL = END + 3.20
 
     def __init__(self, page, numbers, deltas, date_line, time_line, arabic_digits=False,
-                 single_source=()):
+                 single_source=(), sources=()):
         self.page = PAGES[page]
         self.numbers = numbers
         self.deltas = deltas
@@ -278,6 +278,8 @@ class Reel:
         self.ad = arabic_digits
         # مفاتيح الأرقام اللي مصدرها واحد بس (من gold.json: single_source)
         self.single_source = tuple(single_source or ())
+        # أزواج (اسم المصدر، مسار اللوجو) اللي بتتعرض على آخر كارت
+        self.sources = tuple(sources or ())
         self.bg = base_bg()
 
     def frame(self, t):
@@ -414,9 +416,35 @@ class Reel:
                (104, 116, 134), alpha=int(230 * a1))
         a2 = ease_out(seg(local, 0.45, 0.28))
         ar(d, (W // 2, 1404), self.page, font(S_SEMI, 44), GOLD, alpha=int(255 * a2))
-        a3 = ease_out(seg(local, 0.60, 0.28))
+
+        a3 = ease_out(seg(local, 0.55, 0.28))
         ar(d, (W // 2, 1470), "تابع الصفحة، الأرقام كل يوم الصبح", font(S_REG, 31), (110, 122, 140),
            alpha=int(255 * a3))
+
+        if self.sources:
+            a4 = ease_out(seg(local, 0.62, 0.30))
+            self.draw_sources(d, a4)
+
+    def draw_sources(self, d, alpha):
+        """سطر المصادر: لوجو + اسم لكل مصدر، من اليمين للشمال."""
+        n = len(self.sources)
+        size = 84
+        slot = 330
+        top = 1568
+        x = W // 2 + (n - 1) * slot // 2
+        for name, path in self.sources:
+            try:
+                logo = Image.open(path).convert("RGBA").resize((size, size), Image.LANCZOS)
+            except (OSError, ValueError):
+                logo = None
+            if logo is not None:
+                if alpha < 1:
+                    r, g, b, a = logo.split()
+                    a = a.point(lambda v: int(v * alpha))
+                    logo = Image.merge("RGBA", (r, g, b, a))
+                self._layer.alpha_composite(logo, (int(x - size / 2), int(top - size / 2)))
+            ar(d, (x, top + size // 2 + 40), name, font(S_MED, 34), MUTED, alpha=int(230 * alpha))
+            x -= slot
 
 
 def render(reel, out_path, voice=None, frames_dir=None):
@@ -460,6 +488,8 @@ def main():
     ap.add_argument("--arabic-digits", action="store_true")
     ap.add_argument("--frames-dir", default=None)
     ap.add_argument("--allow-unconfirmed", action="store_true")
+    ap.add_argument("--source", action="append", default=[],
+                    help="اسم=مسار لوجو، بيتكرر لكل مصدر")
     ap.add_argument("--single-source", default="",
                     help="مفاتيح مصدرها واحد، مثال: 14,pound")
     args = ap.parse_args()
@@ -535,7 +565,12 @@ def main():
                                              "ص" if now.hour < 12 else "م")
 
     ss = tuple(x.strip() for x in str(args.single_source or '').split(',') if x.strip())
-    reel = Reel(args.page, numbers, deltas, date_line, time_line, args.arabic_digits, ss)
+    src = []
+    for item in (args.source or []):
+        if '=' in item:
+            nm, path = item.split('=', 1)
+            src.append((nm.strip(), path.strip()))
+    reel = Reel(args.page, numbers, deltas, date_line, time_line, args.arabic_digits, ss, src)
     out = args.out or "/downloads/gold_%s_%s.mp4" % (args.page, now.strftime("%Y-%m-%d"))
     if args.frames_dir:
         os.makedirs(args.frames_dir, exist_ok=True)
