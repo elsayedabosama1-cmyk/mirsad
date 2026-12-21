@@ -87,25 +87,34 @@ async function j(u){ const r = await fetch(u + (u.includes('?')?'&':'?') + 't=' 
   // الذهب المحلي من القراءات المحفوظة
   if(loc && loc.latest){
     const by = {}; loc.latest.forEach(r => by[r.instrument_id] = r);
+    // حارس الطزاجة: أي قراءة أقدم من ساعتين مبتتعرضش كأنها سعر لحظي
+    const ageH = r => { const t = Date.parse(String(r.observed_at||'').replace(' ','T')); return isNaN(t) ? null : (Date.now()-t)/3600000; };
+    const staleG = r => { const h = ageH(r); return h === null || h > 2; };
+    const staleCard = (label, r, unit) => card(label, '—', unit,
+      `<b style="color:#b3261e">قديم — آخر قراءة ${when(r.observed_at)}</b>`,
+      '<span class="tag stale">قديم</span>');
     const k24 = by['GOLD24K-EGP'];
     const out = [];
     if(k24){
-      out.push(card('عيار 24 — سعر السوق', num(k24.value), 'جنيه/جرام',
-        `قراءة المصدر <b>${when(k24.observed_at)}</b> · ${k24.source_id}`,
-        '<span class="tag quoted">مقروء</span>'));
+      out.push(staleG(k24) ? staleCard('عيار 24 — سعر السوق', k24, 'جنيه/جرام')
+        : card('عيار 24 — سعر السوق', num(k24.value), 'جنيه/جرام',
+          `قراءة المصدر <b>${when(k24.observed_at)}</b> · ${k24.source_id}`,
+          '<span class="tag quoted">مقروء</span>'));
     }
     [['GOLD22K-EGP','عيار 22'],['GOLD21K-EGP','عيار 21'],['GOLD18K-EGP','عيار 18'],['GOLD14K-EGP','عيار 14']].forEach(([id,label])=>{
       const r = by[id]; if(!r) return;
       const q = r.reliability === 'quoted';
+      if(staleG(r)) { out.push(staleCard(label, r, 'جنيه/جرام')); return; }
       out.push(card(label, num(r.value), 'جنيه/جرام',
         r.note || (q ? `قراءة المصدر <b>${when(r.observed_at)}</b> · ${r.source_id}` : 'محسوبة من عيار ٢٤'),
         q ? '<span class="tag quoted">مقروء</span>' : '<span class="tag derived">محسوبة من عيار ٢٤</span>'));
     });
     const p = by['GOLDPOUND-EGP'];
-    if(p) out.push(card('جنيه الذهب', num(p.value), 'جنيه', p.note || '٨ جرام × عيار ٢١',
-      '<span class="tag derived">محسوبة</span>'));
+    if(p) out.push(staleG(p) ? staleCard('جنيه الذهب', p, 'جنيه')
+      : card('جنيه الذهب', num(p.value), 'جنيه', p.note || '٨ جرام × عيار ٢١',
+        '<span class="tag derived">محسوبة</span>'));
     $('#goldCards').innerHTML = out.join('') || '<div class="card wide">مفيش قراءات محفوظة</div>';
-    $('#goldBadge').textContent = k24 ? when(k24.observed_at) : '—';
+    $('#goldBadge').textContent = k24 ? (staleG(k24) ? 'قديم — آخر قراءة ' + when(k24.observed_at) : when(k24.observed_at)) : '—';
     if(loc.check){
       const c = loc.check;
       const cls = c.over_limit ? 'note' : 'ok';
@@ -121,7 +130,6 @@ async function j(u){ const r = await fetch(u + (u.includes('?')?'&':'?') + 't=' 
     const names = {'USD':'دولار','EUR':'يورو','GBP':'جنيه إسترليني','SAR':'ريال سعودي','AED':'درهم إماراتي','KWD':'دينار كويتي'};
     const order = ['USD','EUR','GBP','SAR','AED','KWD'];
     const fx = order.map(c => [c, by[c + '-EGP']]).filter(x => x[1]);
-    const ageH = r => { const t = Date.parse(String(r.observed_at||'').replace(' ','T')); return isNaN(t) ? null : (Date.now()-t)/3600000; };
     $('#fxCards').innerHTML = fx.map(([c,r]) => {
       const h = ageH(r), stale = h !== null && h > 24;
       return card(names[c], num(r.value), 'جنيه',
