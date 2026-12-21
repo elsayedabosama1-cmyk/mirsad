@@ -68,7 +68,7 @@ fun savedFromJson(raw: String?): List<NewsItem> {
     }
 }
 
-class AppVm(app: Application) : AndroidViewModel(app) {
+class AppVm @JvmOverloads constructor(app: Application, private val autoLoad: Boolean = true) : AndroidViewModel(app) {
     private val repo = Repo(app)
 
     var state by mutableStateOf(UiState())
@@ -81,8 +81,18 @@ class AppVm(app: Application) : AndroidViewModel(app) {
         private set
 
     init {
-        viewModelScope.launch { loadPrefs() }
-        load()
+        if (autoLoad) {
+            viewModelScope.launch { loadPrefs() }
+            load()
+        }
+    }
+
+    /** للاختبارات والصور فقط: تثبيت حالة معروفة بدون شبكة. */
+    fun setPreviewState(news: NewsData?, gold: GoldData?) {
+        state = state.copy(
+            loading = false, news = news, gold = gold,
+            fetchedAt = System.currentTimeMillis(), stale = false,
+        )
     }
 
     private suspend fun loadPrefs() {
