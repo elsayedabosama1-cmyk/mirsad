@@ -2,7 +2,7 @@ name: Unpack app source
 on:
   push:
     branches-ignore: [main]
-    paths: ['app-src.zip']
+    paths: ['app-src*.zip']
 permissions:
   contents: write
 jobs:
@@ -15,8 +15,10 @@ jobs:
       - name: Unpack over the working tree
         run: |
           rm -rf /tmp/unpack && mkdir -p /tmp/unpack
-          unzip -o app-src.zip -d /tmp/unpack
-          rm -f app-src.zip
+          ZIP=$(ls app-src*.zip | head -1)
+          echo "unpacking $ZIP"
+          unzip -o "$ZIP" -d /tmp/unpack
+          rm -f app-src*.zip
           cd /tmp/unpack && tar cf - . | (cd "$GITHUB_WORKSPACE" && tar xf -)
           rm -f android/app/src/main/java/org/mirsad/app/MainActivity.java
           rm -f android/app/src/main/res/raw/mirsad_extras.js
