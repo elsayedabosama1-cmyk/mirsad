@@ -1,6 +1,6 @@
 {
-  "updated": 1797778740000,
-  "updatedAt": "2026-12-20T16:59:00+02:00",
+  "updated": 1797839940000,
+  "updatedAt": "2026-12-21T09:59:00+02:00",
   "currency": "EGP",
   "gold21": 5790,
   "gold24": 6617,
@@ -17,50 +17,49 @@
       "karat24": {
         "value": 6617,
         "buy": 6594,
-        "readAt": "2026-12-20T10:43:03+02:00",
+        "readAt": "2026-12-21T09:59:58+02:00",
         "source": "data/gold.json (جولد بيليون + الذهب اليوم، متفقين)",
         "note": "سعر البيع للعميل، جنيه للجرام، بدون مصنعية"
       },
       "karat22": {
         "value": 6066,
         "buy": 6045,
-        "readAt": "2026-12-20T10:43:03+02:00",
+        "readAt": "2026-12-21T09:59:58+02:00",
         "source": "data/gold.json (جولد بيليون + الذهب اليوم، متفقين)",
         "note": "سعر البيع للعميل، جنيه للجرام، بدون مصنعية"
       },
       "karat21": {
         "value": 5790,
         "buy": 5770,
-        "readAt": "2026-12-20T10:43:03+02:00",
+        "readAt": "2026-12-21T09:59:58+02:00",
         "source": "data/gold.json (جولد بيليون + الذهب اليوم، متفقين)",
         "note": "سعر البيع للعميل، جنيه للجرام، بدون مصنعية"
       },
       "karat18": {
         "value": 4963,
         "buy": 4946,
-        "readAt": "2026-12-20T10:43:03+02:00",
+        "readAt": "2026-12-21T09:59:58+02:00",
         "source": "data/gold.json (جولد بيليون + الذهب اليوم، متفقين)",
         "note": "سعر البيع للعميل، جنيه للجرام، بدون مصنعية"
       },
       "karat14": {
         "value": 3860,
         "buy": 3846,
-        "readAt": "2026-12-20T10:43:03+02:00",
+        "readAt": "2026-12-21T09:59:58+02:00",
         "source": "data/gold.json (جولد بيليون + الذهب اليوم، متفقين)",
         "note": "سعر البيع للعميل، جنيه للجرام، بدون مصنعية"
       },
       "pound": {
         "value": 46320,
         "buy": 46160,
-        "readAt": "2026-12-20T10:43:03+02:00",
+        "readAt": "2026-12-21T09:59:58+02:00",
         "source": "data/gold.json (جولد بيليون + الذهب اليوم، متفقين)",
         "note": "الجنيه الذهب، جنيه مصري"
       }
     },
     "goldPipeline": {
       "source": "https://elsayedabosama1-cmyk.github.io/mirsad/data/gold.json",
-      "readAt": "2026-12-20T10:43:03+02:00",
-      "checkedAt": "2026-12-20T11:30:44+02:00",
+      "readAt": "2026-12-21T09:59:58+02:00",
       "confirmed": true,
       "singleSource": [
         {
@@ -83,22 +82,22 @@
       "note": "الرقم مؤكد لما جولد بيليون والذهب اليوم يتفقوا. عيار 22 و14 الذهب اليوم مش بينشرهم."
     },
     "ounce": {
-      "usd": 3658.1,
-      "readAt": "2026-12-20T10:43:03+02:00",
+      "usd": 3650.47,
+      "readAt": "2026-12-21T09:59:58+02:00",
       "source": "جولد بيليون (JSON الصفحة)"
     },
     "usd": {
       "value": 54.13,
       "buy": 54.03,
-      "readAt": "2026-12-20T15:23:00+02:00",
-      "source": "https://hapijournal.com/2026/12/20/",
-      "note": "بختام تعاملات الأحد: متوسط 54.03 شراء و54.13 بيع، نزول 7 قروش عن إقفال الخميس",
+      "readAt": "2026-12-21T07:42:00+02:00",
+      "source": "https://www.mubasher.info/news/21593972/",
+      "note": "بداية تعاملات الاثنين: الأهلي ومصر وCIB على 54.03/54.13، والكويت الوطني 53.98/54.08",
       "cbe": {
         "buy": 54.0214,
         "sell": 54.1609,
         "asOf": "2026-12-20",
         "source": "https://www.cbe.org.eg/ar/economic-research/statistics/cbe-exchange-rates",
-        "note": "صفحة المركزي محدثة بتاريخ 20/12/2026"
+        "note": "صفحة المركزي لسه بتاريخ 20/12/2026 وقت الرصد 09:59 ص"
       }
     },
     "egx30": {
@@ -110,7 +109,7 @@
       "live": false,
       "readAt": "2026-12-20T15:07:51+02:00",
       "source": "https://www.egx.com.eg/WebService.asmx/getIndexChartData?index=EGX30&period=0&gtk=0",
-      "note": "من data/egx.json. إقفال جلسة الأحد 20 ديسمبر 2026."
+      "note": "من data/egx.json. إقفال جلسة الأحد 20 ديسمبر (آخر جلسة مكتملة)؛ جلسة الاثنين 21 ديسمبر بتفتح 10:00 ص."
     },
     "egx70": {
       "value": 16342.79,
@@ -121,7 +120,7 @@
       "live": false,
       "readAt": "2026-12-20T15:08:25+02:00",
       "source": "https://www.egx.com.eg/WebService.asmx/getIndexChartData?index=EGX70_EWI&period=0&gtk=0",
-      "note": "من data/egx.json. إقفال جلسة الأحد 20 ديسمبر 2026."
+      "note": "من data/egx.json. إقفال جلسة الأحد 20 ديسمبر (آخر جلسة مكتملة)؛ جلسة الاثنين 21 ديسمبر بتفتح 10:00 ص."
     },
     "egx100": {
       "value": 21924.38,
@@ -132,13 +131,12 @@
       "live": false,
       "readAt": "2026-12-20T15:08:58+02:00",
       "source": "https://www.egx.com.eg/WebService.asmx/getIndexChartData?index=EGX100_EWI&period=0&gtk=0",
-      "note": "من data/egx.json. إقفال جلسة الأحد 20 ديسمبر 2026."
+      "note": "من data/egx.json. إقفال جلسة الأحد 20 ديسمبر (آخر جلسة مكتملة)؛ جلسة الاثنين 21 ديسمبر بتفتح 10:00 ص."
     },
     "egxExtra": {
       "marketCapTrillion": 3.999,
       "marketCapChangeBn": 35.9,
       "turnoverBn": 4.19,
-      "turnoverBnAlt": 4.1,
       "breadth": {
         "up": 182,
         "down": 21,
@@ -147,11 +145,11 @@
       },
       "session": "جلسة الأحد 20 ديسمبر 2026",
       "source": "https://www.mubasher.info/news/21593885/",
-      "note": "صافي شراء مصريين 98.76 مليون وعرب 1.96 مليون، وبيع أجانب 100 مليون"
+      "note": "أرقام جلسة الأحد 20 ديسمبر، آخر جلسة مكتملة"
     }
   },
   "egxSource": "https://raw.githubusercontent.com/elsayedabosama1-cmyk/mirsad/main/data/egx.json",
-  "egxNote": "مفاتيح egx* بتتكتب من data/egx.json بس، من غير حساب. الأرقام الحالية إقفال جلسة الأحد 20 ديسمبر 2026.",
+  "egxNote": "مفاتيح egx* بتتكتب من data/egx.json بس، من غير حساب. الأرقام الحالية إقفال جلسة الأحد 20 ديسمبر 2026 (آخر جلسة مكتملة)، مش قراءة حية.",
   "notes": [
     "كل الأرقام بالجنيه المصري.",
     "الذهب من data/gold.json بعد اتفاق مصدرين مستقلين.",
