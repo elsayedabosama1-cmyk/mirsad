@@ -1,0 +1,62 @@
+name: gold-readings
+
+# قراءات الأسعار كل ١٥ دقيقة: دهب اليوم (عيار ٢٤ سوقي)، العملات الرسمية، الأونصة،
+# وتحقق تحذيري من جولد بيليون. الموقع بيقرا من data/gold-readings.json اللي بيتولد هنا.
+# عيار ٢٤ هو الرقم السوقي الوحيد؛ باقي العيارات = ٢٤ × النقاء ومكتوب عليها كده.
+# التقدير المحوّل (spot × الدولار) مرفوض تمامًا ومش بيتكتب.
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: gold-readings
+  cancel-in-progress: false
+
+jobs:
+  readings:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Collect readings
+        run: python3 scripts/collect_readings.py /tmp/readings.db data/gold-readings.json
+
+      - name: Sanity check (عيار ٢٤ لازم يكون مقروء وموجود)
+        run: |
+          python3 - <<'PY'
+          import json, sys
+          d = json.load(open('data/gold-readings.json', encoding='utf-8'))
+          rows = {r['instrument_id']: r for r in d['latest']}
+          k24 = rows.get('GOLD24K-EGP')
+          if not k24 or k24.get('reliability') != 'quoted' or not k24.get('value'):
+              sys.exit('::error::عيار ٢٤ مش مقروء أو مش موجود — مفيش كوميت')
+          if any(r['instrument_id'].startswith('GOLD') and r['reliability'] == 'quoted' and r['instrument_id'] != 'GOLD24K-EGP' for r in d['latest']):
+              sys.exit('::error::في عيار غير ٢٤ معلّم quoted — ممنوع')
+          print('عيار ٢٤ =', k24['value'], 'وقت', k24['observed_at'], '| صفوف:', d['rows_total'])
+          PY
+
+      - name: Commit readings
+        run: |
+          git config user.name "gold-readings-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/gold-readings.json
+          if git diff --cached --quiet; then echo "مفيش تغيير"; exit 0; fi
+          git commit -q -m "قراءات الأسعار: تحديث data/gold-readings.json"
+          for i in 1 2 3; do git push -q origin HEAD:main && exit 0; git fetch -q origin main && git reset -q --hard origin/main && git add data/gold-readings.json && git commit -q -m "قراءات الأسعار: تحديث data/gold-readings.json" || true; sleep 5; done
+          exit 1
+
+      - name: Push readings to D1 (اختياري — لو السيكريت متظبط)
+        if: always()
+        env:
+          MIRSAD_READINGS_URL: ${{ secrets.MIRSAD_READINGS_URL }}
+          MIRSAD_READINGS_TOKEN: ${{ secrets.MIRSAD_READINGS_TOKEN }}
+        run: python3 scripts/push_readings.py
