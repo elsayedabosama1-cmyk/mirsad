@@ -16,6 +16,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
   group: patch-news-item
@@ -44,3 +45,9 @@ jobs:
           git commit -q -m "تعديل نص خبر ${{ inputs.note_id }}"
           for i in 1 2 3; do git push -q origin HEAD:main && exit 0; git fetch -q origin main && git reset -q --hard origin/main && python3 scripts/patch_news_item.py && git add data/news.json && git commit -q -m "تعديل نص خبر" || true; sleep 5; done
           exit 1
+      - name: Generate article pages
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: gh workflow run gen-pages.yml
