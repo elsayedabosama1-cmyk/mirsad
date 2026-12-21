@@ -41,6 +41,14 @@ jobs:
           MIRSAD_KEYSTORE_PASSWORD: ${{ secrets.MIRSAD_KEYSTORE_PASSWORD }}
           MIRSAD_KEY_ALIAS: ${{ secrets.MIRSAD_KEY_ALIAS }}
           MIRSAD_KEY_PASSWORD: ${{ secrets.MIRSAD_KEY_PASSWORD }}
+      - name: Read app version
+        id: version
+        run: |
+          VN=$(grep -oP "versionName\s+'?\K[^']+" android/app/build.gradle | head -1)
+          VC=$(grep -oP "versionCode\s+\K[0-9]+" android/app/build.gradle | head -1)
+          echo "name=$VN" >> "$GITHUB_OUTPUT"
+          echo "code=$VC" >> "$GITHUB_OUTPUT"
+          echo "APK version: $VN ($VC)"
       - name: Verify APK is signed with the release key
         run: |
           SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
@@ -50,12 +58,6 @@ jobs:
             exit 0
           fi
           "$APKSIGNER" verify --print-certs android/app/build/outputs/apk/release/app-release.apk | grep -E 'certificate DN|SHA-256'
-      - name: Upload APK for signature verification
-        uses: actions/upload-artifact@v4
-        with:
-          name: mirsad-apk-signature-check
-          path: android/app/build/outputs/apk/release/app-release.apk
-          retention-days: 3
       - name: The published APK must not be debuggable
         run: |
           SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
@@ -67,6 +69,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp android/app/build/outputs/apk/release/app-release.apk mirsad.apk
+          OUT="mirsad-${{ steps.version.outputs.name }}-${{ steps.version.outputs.code }}.apk"
+          cp android/app/build/outputs/apk/release/app-release.apk "$OUT"
           gh release delete mirsad-apk --yes --cleanup-tag || true
-          gh release create mirsad-apk mirsad.apk --target "$GITHUB_SHA" --title "مِرصد (APK)" --notes "نزّل mirsad.apk وثبّته على الموبايل."
+          gh release create mirsad-apk "$OUT" --target "$GITHUB_SHA" --title "مِرصد (APK)" --notes "نزّل $OUT وثبّته على الموبايل."
