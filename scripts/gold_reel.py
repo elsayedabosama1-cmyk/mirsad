@@ -176,6 +176,32 @@ def check_from_file(path):
     return res
 
 
+MONTHS_AR = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو",
+             "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"]
+DAYS_AR = ["الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت", "الأحد"]
+
+
+def card_stamps(stamp):
+    """تاريخ ووقت الكارت من طابع الرصد الحقيقي (checkedAt)، مش من ساعة الرندر.
+
+    لو مفيش طابع، بنقول «غير متاح» بدل ما نخترع وقت. الساعة الحالية بتتقرا هنا
+    بس للمقارنة: لو الرصد مش من النهاردة بنكتب التاريخ مع الوقت.
+    """
+    try:
+        t = datetime.datetime.fromisoformat(str(stamp).replace("Z", "+00:00"))
+    except (TypeError, ValueError):
+        return "التاريخ غير متاح", "وقت الرصد غير متاح"
+    if t.tzinfo is None:
+        t = t.replace(tzinfo=datetime.timezone(datetime.timedelta(hours=2)))
+    t = t.astimezone()
+    date_line = "%s %d %s %d" % (DAYS_AR[t.weekday()], t.day, MONTHS_AR[t.month - 1], t.year)
+    time_line = "وقت الرصد %d:%02d %s" % ((t.hour % 12) or 12, t.minute,
+                                         "ص" if t.hour < 12 else "م")
+    if t.date() != datetime.datetime.now().astimezone().date():
+        time_line += " %d %s" % (t.day, MONTHS_AR[t.month - 1])
+    return date_line, time_line
+
+
 def is_from_today(stamp, now=None):
     """True when an ISO timestamp such as gold.json's checkedAt is today's date."""
     if not stamp:
@@ -552,17 +578,12 @@ def main():
             except ValueError:
                 pass
 
-    now = datetime.datetime.now().astimezone()
-    months = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو",
-              "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"]
-    days = ["الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت", "الأحد"]
-    date_line = args.date_line or "%s %d %s %d" % (days[now.weekday()], now.day,
-                                                   months[now.month - 1], now.year)
-    if args.time_line:
-        time_line = args.time_line
-    else:
-        time_line = "وقت الرصد %d:%02d %s" % ((now.hour % 12) or 12, now.minute,
-                                             "ص" if now.hour < 12 else "م")
+    # تاريخ ووقت الكارت من طابع الرصد اللي في gold.json (checkedAt)، مش من ساعة
+    # الرندر: الفيديو مايقولش للمشاهد إن السعر أحدث مما هو.
+    stamp_date, stamp_time = card_stamps(chk.get("checked_at"))
+    date_line = args.date_line or stamp_date
+    time_line = args.time_line or stamp_time
+    now = datetime.datetime.now().astimezone()  # لاسم الملف بس، مش للكارت
 
     ss = tuple(x.strip() for x in str(args.single_source or '').split(',') if x.strip())
     src = []
