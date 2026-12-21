@@ -1,86 +1,86 @@
 {
-  "updated": 1797849045871,
-  "updatedAt": "2026-12-21T12:30:45+02:00",
-  "checkedAt": "2026-12-21T12:30:45+02:00",
+  "updated": 1797874244854,
+  "updatedAt": "2026-12-21T19:30:44+02:00",
+  "checkedAt": "2026-12-21T19:30:44+02:00",
   "currency": "EGP",
-  "gold24": 6594,
-  "gold22": 6045,
-  "gold21": 5770,
-  "gold18": 4946,
-  "gold14": 3847,
-  "goldPound": 46160,
-  "ounceUsd": 3647.79,
-  "usdGoldDollar": 54.05,
+  "gold24": 6543,
+  "gold22": 5998,
+  "gold21": 5725,
+  "gold18": 4907,
+  "gold14": 3817,
+  "goldPound": 45800,
+  "ounceUsd": 3620.67,
+  "usdGoldDollar": 54,
   "confirmed": true,
   "single_source": [
     {
       "field": "karat 22",
       "source": "bullion",
       "value": {
-        "sell": 6045,
-        "buy": 6014
+        "sell": 5998,
+        "buy": 5977
       }
     },
     {
       "field": "karat 14",
       "source": "bullion",
       "value": {
-        "sell": 3847,
-        "buy": 3827
+        "sell": 3817,
+        "buy": 3803
       }
     },
     {
       "field": "pound",
       "source": "bullion",
       "value": {
-        "sell": 46160,
-        "buy": 45920
+        "sell": 45800,
+        "buy": 45640
       }
     }
   ],
   "sources": {
     "bullion": {
       "url": "https://goldbullioneg.com/wp-json/gbs/prices",
-      "readAt": "2026-12-21T12:30:45+02:00",
+      "readAt": "2026-12-21T19:30:44+02:00",
       "ok": true
     },
     "dahabalyoum": {
       "url": "https://dahabalyoum.com/wp-json/pm/v1/prices/current?country=EG",
       "via": "api",
-      "updated": "2026-12-21T12:47:50",
+      "updated": "2026-12-21T18:47:18",
       "ok": true
     }
   },
   "details": {
     "24": {
-      "sell": 6594,
-      "buy": 6560,
+      "sell": 6543,
+      "buy": 6520,
       "confirmed": true
     },
     "22": {
-      "sell": 6045,
-      "buy": 6014,
+      "sell": 5998,
+      "buy": 5977,
       "confirmed": false
     },
     "21": {
-      "sell": 5770,
-      "buy": 5740,
+      "sell": 5725,
+      "buy": 5705,
       "confirmed": true
     },
     "18": {
-      "sell": 4946,
-      "buy": 4920,
+      "sell": 4907,
+      "buy": 4890,
       "confirmed": true
     },
     "14": {
-      "sell": 3847,
-      "buy": 3827,
+      "sell": 3817,
+      "buy": 3803,
       "confirmed": false
     }
   },
   "pound": {
-    "sell": 46160,
-    "buy": 45920,
+    "sell": 45800,
+    "buy": 45640,
     "confirmed": false
   },
   "mismatches": [],
