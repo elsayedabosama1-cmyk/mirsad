@@ -1,0 +1,20 @@
+name: page read (graph, read only)
+on:
+  workflow_dispatch:
+    inputs:
+      page_id:
+        description: 'facebook page id'
+        required: true
+        default: '1475210439010063'
+permissions:
+  contents: read
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: read page posts and scheduled
+        env:
+          FB_TOKEN: ${{ secrets.FB_TOKEN }}
+          PAGE_ID: ${{ inputs.page_id }}
+        run: python3 scripts/page_posts_read.py
