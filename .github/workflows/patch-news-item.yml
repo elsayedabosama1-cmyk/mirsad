@@ -1,0 +1,46 @@
+name: patch-news-item
+
+# يضيف سطر لنص خبر منشور (بالـid) ويعيد توليد صفحته. مفيش تعديل على العنوان أو الحالة.
+
+on:
+  workflow_dispatch:
+    inputs:
+      note_id:
+        description: 'id الخبر في data/news.json'
+        required: true
+        type: string
+      text:
+        description: 'السطر اللي يتضاف في آخر النص'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: patch-news-item
+  cancel-in-progress: false
+
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Patch item
+        env:
+          NOTE_ID: ${{ inputs.note_id }}
+          ADD_TEXT: ${{ inputs.text }}
+        run: python3 scripts/patch_news_item.py
+      - name: Commit
+        run: |
+          git config user.name "mirsad-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/news.json
+          if git diff --cached --quiet; then echo "مفيش تغيير"; exit 0; fi
+          git commit -q -m "تعديل نص خبر ${{ inputs.note_id }}"
+          for i in 1 2 3; do git push -q origin HEAD:main && exit 0; git fetch -q origin main && git reset -q --hard origin/main && python3 scripts/patch_news_item.py && git add data/news.json && git commit -q -m "تعديل نص خبر" || true; sleep 5; done
+          exit 1
