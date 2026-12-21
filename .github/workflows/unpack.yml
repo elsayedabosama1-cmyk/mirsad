@@ -35,9 +35,10 @@ jobs:
           echo "applying $ZIP"
           unzip -o "$ZIP" -d /tmp/unpack
           rm -f app-src*.zip
-          cd /tmp/unpack && tar cf - . | (cd "$GITHUB_WORKSPACE" && tar xf -)
           rm -f android/app/src/main/java/org/mirsad/app/MainActivity.java
           rm -f android/app/src/main/res/raw/mirsad_extras.js
+          (cd /tmp/unpack && tar cf - .) | (cd "$GITHUB_WORKSPACE" && tar xf -)
+          ls android/app/src/main/java/org/mirsad/app/
       - name: Commit the applied sources to the branch
         run: |
           git config user.name "mirsad-ci"
