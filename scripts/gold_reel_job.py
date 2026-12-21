@@ -34,9 +34,9 @@ STATE_PATH = os.path.join('data', 'gold-reel.json')
 GOLD_PATH = os.path.join('data', 'gold.json')
 TEMPLATES_PATH = os.path.join('data', 'caption_templates.json')
 
-# نفس سطر الوقت اللي على الكارت، ثابت زي ما هو في أمر التشغيل اليومي.
-# gold.json مفيهوش سطر الوقت، فمصدره الأمر المعتمد نفسه.
-TIME_LINE = 'وقت الرصد 9:10 ص'
+# سطر الوقت على الكارت لازم يكون وقت الرصد الحقيقي (checkedAt في gold.json)،
+# مش وقت الرندر. الثابت ده بقى احتياطي أخير بس لو الملف مفيهوش أي طابع وقت.
+TIME_LINE = ''
 
 # وضع الاختبار: يرندر ويتحقق، وميكتبش data/gold-reel.json ولا يعلن حالة ok،
 # فمفيش release asset ومفيش كوميت. عشان تجربة الوركفلو من غير ما تلمس حالة اليوم.
@@ -76,8 +76,17 @@ def same_day_cairo(iso, today):
     return stamp.astimezone(CAIRO).date() == today
 
 
-def time_line_from(iso):
-    """وقت الرصد زي ما هو على الكارت، من updatedAt في gold.json."""
+MONTHS_AR = ('يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو',
+             'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر')
+
+
+def time_line_from(iso, today=None):
+    """سطر الوقت على الكارت من طابع قراءة حقيقي في gold.json.
+
+    بنستخدم checkedAt (آخر فحص ناجح) لأن ده وقت الرصد الفعلي، مش وقت الرندر.
+    ولو الطابع مش من نفس يوم النشر، بنكتب التاريخ معاه عشان السطر ما يوحّدش
+    قراءة قديمة بقراءة الصبح.
+    """
     try:
         stamp = dt.datetime.fromisoformat(str(iso or ''))
     except ValueError:
@@ -85,8 +94,11 @@ def time_line_from(iso):
     if stamp.tzinfo is None:
         stamp = stamp.replace(tzinfo=CAIRO)
     stamp = stamp.astimezone(CAIRO)
-    return 'وقت الرصد %d:%02d %s' % ((stamp.hour % 12) or 12, stamp.minute,
+    line = 'وقت الرصد %d:%02d %s' % ((stamp.hour % 12) or 12, stamp.minute,
                                      'ص' if stamp.hour < 12 else 'م')
+    if today and stamp.date() != today:
+        line += ' %d %s' % (stamp.day, MONTHS_AR[stamp.month - 1])
+    return line
 
 
 def load_state():
@@ -208,7 +220,8 @@ def main():
     ap.add_argument('--page', default='mahalla')
     ap.add_argument('--out-dir', default='out')
     ap.add_argument('--renderer', default=os.path.join('scripts', 'gold_reel.py'))
-    ap.add_argument('--time', dest='time_line', default=TIME_LINE)
+    ap.add_argument('--time', dest='time_line', default=None,
+                    help='override يدوي؛ الافتراضي وقت الرصد من gold.json')
     ap.add_argument('--deltas', default=None,
                     help='override, e.g. "24:6,21:5": للتشغيل اليدوي بس')
     ap.add_argument('--dry-run', action='store_true',
@@ -266,6 +279,12 @@ def main():
     else:
         deltas_arg, deltas = deltas_vs(baseline, numbers)
     time_line = args.time_line
+    if not time_line:
+        time_line = (time_line_from(doc.get('checkedAt'), today)
+                     or time_line_from(doc.get('updatedAt'), today))
+        if not time_line:
+            time_line = TIME_LINE
+    print('time_line: ' + repr(time_line) + ' (من checkedAt=' + str(doc.get('checkedAt')) + ')', flush=True)
 
     base = [sys.executable, args.renderer, '--page', args.page, '--gold-json', args.gold]
 
