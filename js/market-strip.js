@@ -34,7 +34,7 @@
     D.latest.forEach(function (r) { by[r.instrument_id] = r; });
     var k24 = by['GOLD24K-EGP'], k21 = by['GOLD21K-EGP'], usd = by['USD-EGP'], lb = by['GOLDPOUND-EGP'];
     var html = card('الدهب عيار ٢٤', k24 && k24.value, 'جنيه/جرام', 0, '') +
-               card('الدهب عيار ٢١', k21 && k21.value, 'جنيه/جرام', 0, 'محسوبة من ٢٤') +
+               card('الدهب عيار ٢١', k21 && k21.value, 'جنيه/جرام', 0, (k21 && k21.reliability === 'quoted') ? '' : 'محسوبة من ٢٤') +
                card('الدولار', usd && usd.value, 'جنيه', 2, '') +
                card('الجنيه الذهب', lb && lb.value, 'جنيه', 0, '٨ جم × ٢١');
     if (!html) return;
