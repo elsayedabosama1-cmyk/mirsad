@@ -29,6 +29,7 @@ main{padding:14px 12px 28px;max-width:560px;margin:0 auto}
 .tag.derived{background:#eef1f5;color:#5a677a}
 .tag.quoted{background:#e7f6ee;color:var(--up)}
 .tag.official{background:#e8eefb;color:#24418a}
+.tag.stale{background:#fdecea;color:#b3261e}
 .chg{font-size:12px;font-weight:800;padding:1px 7px;border-radius:999px;display:inline-block;margin-top:6px}
 .chg.up{background:#e7f6ee;color:var(--up)}.chg.down{background:#fdecea;color:var(--down)}.chg.flat{background:#eef1f5;color:var(--mut)}
 .src{font-size:10.5px;color:#8a97a8;margin-top:6px;word-break:break-word;direction:ltr;text-align:right}
@@ -120,11 +121,16 @@ async function j(u){ const r = await fetch(u + (u.includes('?')?'&':'?') + 't=' 
     const names = {'USD':'دولار','EUR':'يورو','GBP':'جنيه إسترليني','SAR':'ريال سعودي','AED':'درهم إماراتي','KWD':'دينار كويتي'};
     const order = ['USD','EUR','GBP','SAR','AED','KWD'];
     const fx = order.map(c => [c, by[c + '-EGP']]).filter(x => x[1]);
-    $('#fxCards').innerHTML = fx.map(([c,r]) => card(names[c], num(r.value), 'جنيه',
-      `رسمي بتاريخ <b>${when(r.observed_at)}</b> · ${r.source_id}`,
-      '<span class="tag official">رسمي</span>')).join('') || '<div class="card wide">مفيش عملات</div>';
+    const ageH = r => { const t = Date.parse(String(r.observed_at||'').replace(' ','T')); return isNaN(t) ? null : (Date.now()-t)/3600000; };
+    $('#fxCards').innerHTML = fx.map(([c,r]) => {
+      const h = ageH(r), stale = h !== null && h > 24;
+      return card(names[c], num(r.value), 'جنيه',
+        stale ? `آخر تحديث رسمي <b>${when(r.observed_at)}</b> · ${r.source_id} — الرقم الرسمي متأخر، مش سعر اللحظة`
+              : `رسمي بتاريخ <b>${when(r.observed_at)}</b> · ${r.source_id}`,
+        stale ? '<span class="tag stale">قديم</span>' : '<span class="tag official">رسمي</span>');
+    }).join('') || '<div class="card wide">مفيش عملات</div>';
     const usd = by['USD-EGP'];
-    $('#fxBadge').textContent = usd ? when(usd.observed_at) : '—';
+    $('#fxBadge').textContent = usd ? 'آخر تحديث ' + when(usd.observed_at) : '—';
     const oz = [];
     if(by['XAU-USD-OZ']) oz.push(card('أونصة الذهب', num(by['XAU-USD-OZ'].value), 'دولار',
       `قراءة <b>${when(by['XAU-USD-OZ'].observed_at)}</b> · ${by['XAU-USD-OZ'].source_id}`,
