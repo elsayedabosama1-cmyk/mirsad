@@ -1,148 +1,156 @@
 {
-  "updated": 1797951480000,
-  "updatedAt": "2026-12-22T16:58:00+02:00",
+  "updated": 1797951720000,
+  "updatedAt": "2026-12-22T17:02:00+02:00",
   "currency": "EGP",
-  "gold21": 5645,
-  "gold24": 6451,
+  "gold21": 5640,
+  "gold24": 6446,
   "usd": 53.87,
   "egx30": 50609.29,
   "egx70": 16502.96,
   "egx100": 22094.79,
-  "gold18": 4839,
-  "goldPound": 45160,
-  "gold22": 5914,
-  "gold14": 3763,
+  "gold18": 4834,
+  "goldPound": 45120,
+  "gold22": 5909,
+  "gold14": 3760,
   "details": {
     "gold": {
       "karat24": {
-        "value": 6451,
-        "buy": 6417,
-        "readAt": "2026-12-22T16:58:00+02:00",
-        "source": "جولد بيليون (JSON الصفحة)",
+        "value": 6446,
+        "readAt": "2026-12-22T16:30:28+02:00",
+        "source": "data/gold.json",
         "note": "سعر البيع للعميل، جنيه للجرام، بدون مصنعية"
       },
       "karat22": {
-        "value": 5914,
-        "buy": 5883,
-        "readAt": "2026-12-22T16:58:00+02:00",
-        "source": "جولد بيليون (JSON الصفحة)",
+        "value": 5909,
+        "readAt": "2026-12-22T16:30:28+02:00",
+        "source": "data/gold.json",
         "note": "سعر البيع للعميل، جنيه للجرام، بدون مصنعية"
       },
       "karat21": {
-        "value": 5645,
-        "buy": 5615,
-        "readAt": "2026-12-22T16:58:00+02:00",
-        "source": "جولد بيليون (JSON الصفحة)",
+        "value": 5640,
+        "readAt": "2026-12-22T16:30:28+02:00",
+        "source": "data/gold.json",
         "note": "سعر البيع للعميل، جنيه للجرام، بدون مصنعية"
       },
       "karat18": {
-        "value": 4839,
-        "buy": 4813,
-        "readAt": "2026-12-22T16:58:00+02:00",
-        "source": "جولد بيليون (JSON الصفحة)",
+        "value": 4834,
+        "readAt": "2026-12-22T16:30:28+02:00",
+        "source": "data/gold.json",
         "note": "سعر البيع للعميل، جنيه للجرام، بدون مصنعية"
       },
       "karat14": {
-        "value": 3763,
-        "buy": 3743,
-        "readAt": "2026-12-22T16:58:00+02:00",
-        "source": "جولد بيليون (JSON الصفحة)",
+        "value": 3760,
+        "readAt": "2026-12-22T16:30:28+02:00",
+        "source": "data/gold.json",
         "note": "سعر البيع للعميل، جنيه للجرام، بدون مصنعية"
       },
       "pound": {
-        "value": 45160,
-        "buy": 44920,
-        "readAt": "2026-12-22T16:58:00+02:00",
-        "source": "جولد بيليون (JSON الصفحة)",
+        "value": 45120,
+        "readAt": "2026-12-22T16:30:28+02:00",
+        "source": "data/gold.json",
         "note": "الجنيه الذهب، جنيه مصري"
       }
     },
     "goldPipeline": {
-      "confirmed": false,
-      "readAt": "2026-12-22T16:58:00+02:00",
-      "sources": {
-        "bullion": {
-          "url": "https://goldbullioneg.com/wp-json/gbs/prices",
-          "readAt": "2026-12-22T16:58:00+02:00",
-          "ok": true
-        },
-        "dahabalyoum": {
-          "url": "https://dahabalyoum.com/wp-json/pm/v1/prices/current?country=EG",
-          "updated": "2026-12-22T16:49:05",
-          "ok": true,
-          "note": "من الـAPI. صفحة الموقع نفسها كاش قديم (بتقول 06:47) فالـAPI هو القراءة الصح."
-        }
-      },
-      "mismatches": [
+      "confirmed": true,
+      "goldAsOf": "2026-12-22T16:30:28+02:00",
+      "source": "https://elsayedabosama1-cmyk.github.io/mirsad-news/data/gold.json",
+      "rule": "المكتوب هو آخر صف محفوظ في نقطة القراءات (نفس اللي صفحة السوق بتقرا منه) — ولو الصف أقدم من ٤٥ دقيقة قراءة جديدة من جولد بيليون. الفرق مع الذهب اليوم متخزن في gaps. الرقم مؤكد لما الفرق لحد CONFIRM_TOLERANCE_PCT (٠.٥٪) — فرق محلات طبيعي. الفرق الأكبر — لما المصدر التاني يكون قراءته قريبة في الوقت (لحد ١٠ دقايق) — confirmed=false ومعه unconfirmed_reason والفرق في mismatches. لو المصدر التاني نفسه واقف، المقارنة بتتسجل في stale_check والرقم بيفضل مؤكد من المصدر الأساسي، والتقرير بيقول إن المصدر واقف. الكتابة بتتوقف بس لو المصدر الأساسي نفسه فشل.",
+      "gaps": [
         {
           "field": "karat 24",
           "bullion": {
-            "sell": 6451,
-            "buy": 6417
+            "sell": 6446,
+            "buy": null
           },
           "dahabalyoum": {
-            "buy": 6411,
-            "sell": 6434
+            "sell": 6434,
+            "buy": 6411
           },
-          "gap_pct": 0.26
+          "gap_egp": 12,
+          "gap_pct": 0.186
         },
         {
           "field": "karat 21",
           "bullion": {
-            "sell": 5645,
-            "buy": 5615
+            "sell": 5640,
+            "buy": null
           },
           "dahabalyoum": {
-            "buy": 5610,
-            "sell": 5630
+            "sell": 5630,
+            "buy": 5610
           },
-          "gap_pct": 0.27
+          "gap_egp": 10,
+          "gap_pct": 0.177
         },
         {
           "field": "karat 18",
           "bullion": {
-            "sell": 4839,
-            "buy": 4813
+            "sell": 4834,
+            "buy": null
           },
           "dahabalyoum": {
-            "buy": 4808,
-            "sell": 4826
+            "sell": 4826,
+            "buy": 4808
           },
-          "gap_pct": 0.27
+          "gap_egp": 8,
+          "gap_pct": 0.165
         }
       ],
+      "mismatches": [],
       "singleSource": [
         {
           "field": "karat 22",
           "source": "bullion",
           "value": {
-            "sell": 5914,
-            "buy": 5883
+            "sell": 5909,
+            "buy": null
           }
         },
         {
           "field": "karat 14",
           "source": "bullion",
           "value": {
-            "sell": 3763,
-            "buy": 3743
+            "sell": 3760,
+            "buy": null
           }
         },
         {
           "field": "pound",
           "source": "bullion",
           "value": {
-            "sell": 45160,
-            "buy": 44920
+            "sell": 45120,
+            "buy": null
           }
         }
       ],
-      "note": "التوقيتين متقاربين (16:49 و16:58، أقل من 45 دقيقة) والفرق موجود (0.26-0.27%، يعني 11-15 جنيه في الجرام)، فده خلاف حقيقي مش تأخير تحديث، والملف confirmed=false والرقم رقم جولد بيليون. للمقارنة: egy.gold الساعة 16:51 كان 5,655 لعيار 21، أقرب لجولد بيليون."
+      "sources": {
+        "price_source": "readings",
+        "readings": {
+          "url": "https://mirsad-readings.elsayedabosama1.workers.dev/v1/readings/latest",
+          "ok": true,
+          "observed_at": "2026-12-22T16:30:28+02:00",
+          "age_minutes": 20.4
+        },
+        "bullion": {
+          "url": "https://goldbullioneg.com/wp-json/gbs/prices",
+          "readAt": "2026-12-22T16:50:54+02:00",
+          "ok": true
+        },
+        "dahabalyoum": {
+          "url": "https://dahabalyoum.com/wp-json/pm/v1/prices/current?country=EG",
+          "via": "api",
+          "updated": "2026-12-22T16:49:05",
+          "ok": true
+        }
+      },
+      "staleCheck": [],
+      "note": "القيم والـconfirmed هنا منقولة من data/gold.json زي ما هي (هو المرجع الوحيد للذهب). سقف الاتفاق ٠.٥٪، والفرق النهاردة 0.17-0.19% فتأكد true. الذهب اليوم صفحة HTML عنده كاش قديم، فالمقارنة من الـAPI."
     },
     "ounce": {
-      "usd": 3610.69,
-      "readAt": "2026-12-22T16:58:00+02:00",
-      "source": "جولد بيليون (JSON الصفحة)"
+      "usd": 3595.02002,
+      "readAt": "2026-12-22T16:50:54+02:00",
+      "source": "data/gold.json"
     },
     "usd": {
       "value": 53.87,
@@ -214,6 +222,11 @@
       "session": "جلسة الثلاثاء 22 ديسمبر 2026",
       "source": "https://www.mubasher.info/news/21594348/",
       "note": "من خبر ختام جلسة الثلاثاء على مباشر"
+    },
+    "goldDollar": {
+      "usd": 54.0541,
+      "readAt": "2026-12-22T16:50:54+02:00",
+      "source": "data/gold.json"
     }
   },
   "egxSource": "https://raw.githubusercontent.com/elsayedabosama1-cmyk/mirsad-news/main/data/egx.json",
@@ -221,7 +234,7 @@
   "repoNote": "الريبو اسمه mirsad-news (كان mirsad)، واللينكات الحية elsayedabosama1-cmyk.github.io/mirsad-news/data/…",
   "notes": [
     "كل الأرقام بالجنيه المصري.",
-    "الذهب: المصدرين مش متفقين النهاردة بفرق 0.26-0.27% وتوقيتهم متقارب، فده خلاف حقيقي وconfirmed=false، والرقم رقم جولد بيليون.",
+    "الذهب (القيم وconfirmed) منقولة من data/gold.json زي ما هي؛ سقف الاتفاق ٠.٥٪ والفرق مع الذهب اليوم 0.17-0.19% فالرقم مؤكد.",
     "أرقام البورصة من data/egx.json، إقفال الثلاثاء 22 ديسمبر.",
     "الدولار: ختام تعاملات الثلاثاء، والمركزي اتحدث لتاريخ 22/12.",
     "مفيش أرقام مخترعة أو محسوبة: أي رقم مش متاح بيتكتب null."
