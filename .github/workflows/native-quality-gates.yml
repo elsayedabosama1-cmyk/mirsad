@@ -68,30 +68,76 @@ jobs:
             exit 1
           fi
 
-      - name: Build debug and release APKs and run unit tests
+      - name: Prepare release signing keystore
+        if: github.event_name != 'pull_request'
+        env:
+          MIRSAD_KEYSTORE_BASE64: ${{ secrets.MIRSAD_KEYSTORE_BASE64 }}
+          MIRSAD_KEYSTORE_PASSWORD: ${{ secrets.MIRSAD_KEYSTORE_PASSWORD }}
+          MIRSAD_KEY_ALIAS: ${{ secrets.MIRSAD_KEY_ALIAS }}
+          MIRSAD_KEY_PASSWORD: ${{ secrets.MIRSAD_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          : "${MIRSAD_KEYSTORE_BASE64:?Missing MIRSAD_KEYSTORE_BASE64 secret}"
+          : "${MIRSAD_KEYSTORE_PASSWORD:?Missing MIRSAD_KEYSTORE_PASSWORD secret}"
+          : "${MIRSAD_KEY_ALIAS:?Missing MIRSAD_KEY_ALIAS secret}"
+          : "${MIRSAD_KEY_PASSWORD:?Missing MIRSAD_KEY_PASSWORD secret}"
+          KEYSTORE_PATH="$RUNNER_TEMP/mirsad-release.p12"
+          printf '%s' "$MIRSAD_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
+          test -s "$KEYSTORE_PATH"
+          chmod 600 "$KEYSTORE_PATH"
+          echo "MIRSAD_KEYSTORE_FILE=$KEYSTORE_PATH" >> "$GITHUB_ENV"
+
+      - name: Build unsigned candidate and run unit tests (pull requests)
+        if: github.event_name == 'pull_request'
         working-directory: android
         run: |
-          for attempt in 1 2 3; do
-            if gradle --no-daemon --stacktrace assembleDebug assembleRelease testDebugUnitTest lintDebug; then
-              exit 0
-            fi
-            if [ "$attempt" -lt 3 ]; then
-              echo "Android build/test attempt $attempt failed; retrying after a short cooldown."
-              sleep $((attempt * 30))
-            fi
-          done
-          exit 1
+          gradle --no-daemon --stacktrace assembleDebug assembleRelease testDebugUnitTest lintDebug
 
-      - name: Verify APK outputs exist
+      - name: Build signed release APK and run unit tests (trusted events)
+        if: github.event_name != 'pull_request'
+        working-directory: android
+        env:
+          MIRSAD_KEYSTORE_PASSWORD: ${{ secrets.MIRSAD_KEYSTORE_PASSWORD }}
+          MIRSAD_KEY_ALIAS: ${{ secrets.MIRSAD_KEY_ALIAS }}
+          MIRSAD_KEY_PASSWORD: ${{ secrets.MIRSAD_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          gradle --no-daemon --stacktrace assembleDebug assembleRelease testDebugUnitTest lintDebug
+          APK="app/build/outputs/apk/release/app-release.apk"
+          test -s "$APK"
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          test -x "$APKSIGNER"
+          "$APKSIGNER" verify --verbose --print-certs "$APK" | tee "$RUNNER_TEMP/mirsad-apksigner.txt"
+          ACTUAL_FINGERPRINT="$(awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {print tolower($2); exit}' "$RUNNER_TEMP/mirsad-apksigner.txt" | tr -d ':[:space:]')"
+          EXPECTED_FINGERPRINT="44c016ac638ba8b5ec7911770c21bfdd40cfaac43086ca88835b28b9d85ece67"
+          if [ "$ACTUAL_FINGERPRINT" != "$EXPECTED_FINGERPRINT" ]; then
+            echo "::error::Release signing certificate fingerprint mismatch."
+            exit 1
+          fi
+          echo "Verified release signing certificate fingerprint: $ACTUAL_FINGERPRINT"
+
+      - name: Verify pull-request APK outputs
+        if: github.event_name == 'pull_request'
         run: |
           test -s android/app/build/outputs/apk/debug/app-debug.apk
           test -s android/app/build/outputs/apk/release/app-release-unsigned.apk
 
-      - name: Upload Android APKs
-        if: success()
+      - name: Upload signed Android APKs (trusted events)
+        if: success() && github.event_name != 'pull_request'
         uses: actions/upload-artifact@v4
         with:
-          name: mirsad-native-android-${{ github.sha }}
+          name: mirsad-native-android-signed-${{ github.sha }}
+          path: |
+            android/app/build/outputs/apk/debug/app-debug.apk
+            android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload unsigned Android candidates (pull requests)
+        if: success() && github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: mirsad-native-android-unsigned-${{ github.sha }}
           path: |
             android/app/build/outputs/apk/debug/app-debug.apk
             android/app/build/outputs/apk/release/app-release-unsigned.apk
