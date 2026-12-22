@@ -184,13 +184,13 @@
       var picked = Array.isArray(p.sections) && p.sections.length ? p.sections : localTopics();
       var rows = cats().map(function (c) {
         var on = picked.indexOf(c) >= 0;
-        return '<label style="display:flex;align-items:center;gap:8px;padding:7px 0"><input type="checkbox" class="acct-cat" value="' + e(c) + '"' + (on ? ' checked' : '') + '> ' + e(label(c)) + '</label>';
+        return '<label><input type="checkbox" class="acct-cat" value="' + e(c) + '"' + (on ? ' checked' : '') + '> ' + e(label(c)) + '</label>';
       }).join('');
       window.sheet('<div class="art"><div class="bar"><button onclick="closeSheet()">رجوع</button></div><h3>التنبيهات</h3>' +
         '<div class="acct-row"><div><b>تشغيل التنبيهات</b><small>إيقافها بيوقف كل الإشعارات على حسابك</small></div>' +
         '<button id="acctEn" class="acct-sw' + (p.enabled ? ' on' : '') + '" onclick="acctToggleEn()"><i></i></button></div>' +
         '<p class="mut" style="margin:10px 0 4px">اختار الأقسام اللي عاوز تنبيه بيها. لو ما اخترتش حاجة، هتوصلك تنبيهات بكل الأخبار.</p>' +
-        '<div id="acctCats">' + rows + '</div>' +
+        '<div class="pgs" id="acctCats" style="max-height:none">' + rows + '</div>' +
         '<button class="pb" style="margin-top:12px;width:100%" onclick="acctPrefsSave()">حفظ على حسابي</button>' +
         '<div class="acct-note">التنبيهات محفوظة على حسابك، فأي جهاز تدخل منه بجوجل هيلاقي نفس الاختيارات.</div></div>');
     }).catch(function () { toast('تعذّر تحميل التنبيهات'); });
