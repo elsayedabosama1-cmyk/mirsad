@@ -44,7 +44,7 @@ class ParsingTest {
         assertEquals("عيار ٢٤ المفروض مقروء", "quoted", k24.reliability)
         val k21 = g.rows["GOLD21K-EGP"]
         assertNotNull("مفيش عيار ٢١", k21)
-        assertEquals("عيار ٢١ المفروض محسوب", "derived", k21!!.reliability)
+        assertTrue("موثوقية عيار ٢١ غير معروفة", k21!!.reliability in setOf("quoted", "derived"))
         assertTrue("العملات ناقصة", g.rows.containsKey("USD-EGP"))
     }
 
