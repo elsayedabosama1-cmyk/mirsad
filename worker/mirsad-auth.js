@@ -41,7 +41,7 @@ async function googleKeys() {
   if (!r.ok) throw new Error("تعذر التحقق من مفاتيح Google");
   return (await r.json()).keys || [];
 }
-async function verifyGoogleIdToken(token, audience) {
+async function verifyGoogleIdToken(token, audience, expectedNonce) {
   if (typeof token !== "string" || token.length > 10000) return null;
   const parts = token.split(".");
   if (parts.length !== 3) return null;
@@ -49,7 +49,7 @@ async function verifyGoogleIdToken(token, audience) {
   try { header = JSON.parse(new TextDecoder().decode(fromB64u(parts[0]))); claims = JSON.parse(new TextDecoder().decode(fromB64u(parts[1]))); } catch { return null; }
   if (header.alg !== "RS256" || !header.kid || claims.iss !== "https://accounts.google.com" && claims.iss !== "accounts.google.com") return null;
   const now = Math.floor(Date.now() / 1000);
-  if (claims.aud !== audience || !claims.sub || !claims.exp || claims.exp <= now || claims.iat > now + 60 || claims.email_verified !== true) return null;
+  if (claims.aud !== audience || !claims.sub || !claims.exp || claims.exp <= now || claims.iat > now + 60 || claims.email_verified !== true || typeof claims.nonce !== "string" || claims.nonce !== expectedNonce) return null;
   const key = (await googleKeys()).find(k => k.kid === header.kid && k.kty === "RSA" && k.alg === "RS256");
   if (!key) return null;
   try {
@@ -61,7 +61,7 @@ async function verifyGoogleIdToken(token, audience) {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return null;
   return { googleSub: String(claims.sub).slice(0, 255), email, name: cleanText(claims.name, 160) || email.split("@")[0], picture: /^https:\/\//i.test(claims.picture || "") ? cleanText(claims.picture, 2048) : "" };
 }
-async function issueSession(env, userId) {
+async function rateAllowed(env, key, limit, windowSeconds) {\n  const now = Math.floor(Date.now() / 1000), start = now - windowSeconds;\n  const row = await env.DB.prepare(`INSERT INTO account_rate_limits (rate_key,window_start,hit_count) VALUES (?1,?2,1)\n    ON CONFLICT(rate_key) DO UPDATE SET hit_count=CASE WHEN account_rate_limits.window_start<=?3 THEN 1 ELSE account_rate_limits.hit_count+1 END,\n    window_start=CASE WHEN account_rate_limits.window_start<=?3 THEN ?2 ELSE account_rate_limits.window_start END\n    RETURNING hit_count`).bind(key, now, start).first();\n  return !!row && row.hit_count <= limit;\n}\nasync function issueSession(env, userId) {
   const token = randomToken(), hash = await sha256(token), now = Math.floor(Date.now() / 1000);
   await env.DB.prepare("INSERT INTO account_sessions (token_hash,user_id,created_at,expires_at) VALUES (?1,?2,?3,?4)")
     .bind(hash, userId, now, now + SESSION_TTL).run();
@@ -85,7 +85,7 @@ async function handle(req, env) {
   const url = new URL(req.url), path = url.pathname.replace(/\/+$/, "") || "/";
   if (path === "/" && req.method === "GET") return json({ ok: true, service: "mirsad-account-api", version: 1 });
   if (path === "/v1/auth/google" && req.method === "POST") {
-    const b = await bodyJson(req), identity = await verifyGoogleIdToken(b.idToken, env.GOOGLE_WEB_CLIENT_ID);
+    const b = await bodyJson(req);\n    const nonce = cleanText(b.nonce, 256);\n    if (nonce.length < 16) return fail("بيانات التحقق الإضافية غير صالحة");\n    const ipHash = await sha256(req.headers.get("cf-connecting-ip") || "unknown");\n    if (!(await rateAllowed(env, "google:" + ipHash, 30, 900))) return fail("محاولات كثيرة. انتظر قليلًا ثم أعد المحاولة.", 429);\n    const identity = await verifyGoogleIdToken(b.idToken, env.GOOGLE_WEB_CLIENT_ID, nonce);
     if (!identity) return fail("تعذر التحقق من حساب Google. راجع إعداد OAuth وحاول مجددًا.", 401);
     const now = Math.floor(Date.now() / 1000);
     await env.DB.prepare(`INSERT INTO account_users (id,google_sub,email,name,picture,status,created_at,updated_at)
