@@ -1,7 +1,7 @@
 {
-  "updated": 1797951628000,
-  "updatedAt": "2026-12-22T17:00:28+02:00",
-  "checkedAt": "2026-12-22T17:00:48+02:00",
+  "updated": 1797953428000,
+  "updatedAt": "2026-12-22T17:30:28+02:00",
+  "checkedAt": "2026-12-22T17:30:46+02:00",
   "price_source": "readings",
   "currency": "EGP",
   "gold24": 6451,
@@ -10,12 +10,12 @@
   "gold18": 4839,
   "gold14": 3763,
   "goldPound": 45160,
-  "ounceUsd": 3599.909912,
+  "ounceUsd": 3612.800049,
   "usdGoldDollar": 54.0541,
   "confirmed": true,
   "unconfirmed_reason": null,
   "check": "stale_secondary",
-  "secondary_age_minutes": 11.7,
+  "secondary_age_minutes": 41.7,
   "stale_check": [],
   "single_source": [
     {
@@ -130,12 +130,12 @@
     "readings": {
       "url": "https://mirsad-readings.elsayedabosama1.workers.dev/v1/readings/latest",
       "ok": true,
-      "observed_at": "2026-12-22T17:00:28+02:00",
+      "observed_at": "2026-12-22T17:30:28+02:00",
       "age_minutes": 0.3
     },
     "bullion": {
       "url": "https://goldbullioneg.com/wp-json/gbs/prices",
-      "readAt": "2026-12-22T17:00:48+02:00",
+      "readAt": "2026-12-22T17:30:46+02:00",
       "ok": true
     },
     "dahabalyoum": {
@@ -179,7 +179,7 @@
   },
   "mismatches": [],
   "notes": [
-    "الذهب اليوم واقف من 11 دقيقة — المقارنة متأخرة، والرقم من جولد بيليون",
+    "الذهب اليوم واقف من 41 دقيقة — المقارنة متأخرة، والرقم من جولد بيليون",
     "عيار 22: الذهب اليوم مش بينشره، فالرقم من جولد بيليون لوحده",
     "عيار 14: الذهب اليوم مش بينشره، فالرقم من جولد بيليون لوحده"
   ],
