@@ -7,7 +7,7 @@ on:
       - '.github/workflows/android-native.yml'
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
 concurrency:
   group: native-${{ github.ref }}
   cancel-in-progress: true
@@ -46,16 +46,15 @@ jobs:
         run: |
           SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
           APKSIGNER=$(ls "$SDK"/build-tools/*/apksigner 2>/dev/null | sort -V | tail -1)
-          if [ -z "$APKSIGNER" ]; then echo "::warning::apksigner missing"; exit 0; fi
+          if [ -z "$APKSIGNER" ]; then echo "::error::apksigner missing; cannot verify release signature"; exit 1; fi
           "$APKSIGNER" verify --print-certs android/app/build/outputs/apk/release/app-release.apk | grep -E 'certificate DN|SHA-256'
-      - name: Save logs on failure (so the branch shows what broke)
+      - name: Upload logs on failure
         if: failure()
-        run: |
-          git config user.name "mirsad-ci"
-          git config user.email "ci@mirsad.local"
-          mkdir -p .ci
-          (tail -c 60000 android/build.log 2>/dev/null || echo "no build log") > .ci/last-build.log
-          (tail -c 40000 android/test.log 2>/dev/null || echo "no test log") >> .ci/last-build.log
-          git add -f .ci/last-build.log
-          git commit -m "ci: build log [skip ci]" || true
-          git push || true
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-android-failure-logs-${{ github.sha }}
+          path: |
+            android/build.log
+            android/test.log
+          if-no-files-found: warn
+          retention-days: 7
