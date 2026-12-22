@@ -18,6 +18,7 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read
 
 concurrency:
   group: native-quality-${{ github.ref }}
@@ -51,6 +52,15 @@ jobs:
           test -s data/gold-readings.json
           test -s data/egx.json
 
+      - name: Verify Android security defaults
+        run: |
+          grep -q 'android:allowBackup="false"' android/app/src/main/AndroidManifest.xml
+          grep -q 'android:usesCleartextTraffic="false"' android/app/src/main/AndroidManifest.xml
+          grep -q 'android.permission.INTERNET' android/app/src/main/AndroidManifest.xml
+
+      - name: Check whitespace and patch integrity
+        run: git diff --check
+
       - name: Build debug and release APKs and run unit tests
         working-directory: android
         run: |
@@ -80,3 +90,13 @@ jobs:
           path: android/app/build/reports/tests/testDebugUnitTest/
           if-no-files-found: warn
           retention-days: 14
+
+  dependency-review:
+    name: Review third-party dependency vulnerabilities
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Review dependency changes
+        uses: actions/dependency-review-action@v4
+        with:
+          fail-on-severity: high
