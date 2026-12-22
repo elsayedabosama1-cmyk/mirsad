@@ -42,5 +42,6 @@ for n in pub:
 urls = [WEB] + [f'{WEB}n/{os.path.basename(f)}' for f in sorted(glob.glob('n/*.html'))]
 open('sitemap.xml', 'w', encoding='utf-8').write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + ''.join(f'<url><loc>{u}</loc></url>\n' for u in urls) + '</urlset>\n')
 r = open('robots.txt', encoding='utf-8').read()
-if 'Sitemap:' not in r: open('robots.txt', 'a', encoding='utf-8').write(f'Sitemap: {WEB}sitemap.xml\n')
+lines = [line for line in r.splitlines() if not line.strip().lower().startswith('sitemap:')]
+open('robots.txt', 'w', encoding='utf-8').write('\n'.join(lines).rstrip() + f'\nSitemap: {WEB}sitemap.xml\n')
 print('pages:', len(keep))
