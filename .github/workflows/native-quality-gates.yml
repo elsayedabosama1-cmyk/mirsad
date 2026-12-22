@@ -54,7 +54,7 @@ jobs:
       - name: Build debug and release APKs and run unit tests
         working-directory: android
         run: |
-          gradle --no-daemon --stacktrace assembleDebug assembleRelease testDebugUnitTest
+          gradle --no-daemon --stacktrace assembleDebug assembleRelease testDebugUnitTest lintDebug
 
       - name: Verify APK outputs exist
         run: |
