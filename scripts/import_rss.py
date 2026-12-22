@@ -159,7 +159,10 @@ def img_of(it, desc):
 
 def entries(root):
     for it in root.iter('item'):
-        desc = text(it, 'description', '{http://purl.org/rss/1.0/modules/content/}encoded')
+        # الوصف الكامل: أغلب الـfeeds بتحط النص في content:encoded والوصف مختصر.
+        _d = text(it, 'description')
+        _c = text(it, '{http://purl.org/rss/1.0/modules/content/}encoded')
+        desc = _c if len(clean(_c, 4000)) > len(clean(_d, 4000)) else _d
         src = it.find('source')
         yield (text(it, 'title'), safe(text(it, 'link')) or safe(text(it, 'guid')), desc,
                ts(text(it, 'pubDate', '{http://purl.org/dc/elements/1.1/}date')), img_of(it, desc),
@@ -171,7 +174,9 @@ def entries(root):
             if l.get('rel') in (None, 'alternate'):
                 link = safe(l.get('href'))
                 break
-        desc = text(it, A + 'summary', A + 'content')
+        _d = text(it, A + 'summary')
+        _c = text(it, A + 'content')
+        desc = _c if len(clean(_c, 4000)) > len(clean(_d, 4000)) else _d
         yield (text(it, A + 'title'), link, desc, ts(text(it, A + 'updated', A + 'published')), img_of(it, desc), '')
 
 now = int(time.time() * 1000)
@@ -260,6 +265,9 @@ for s in sources:
         if srcname and title.endswith(' - ' + srcname):
             title = title[:-len(srcname) - 3].strip()
         iid = hashlib.sha1((link or title).encode('utf-8')).hexdigest()[:12]
+        # تاريخ النشر مش معروف: بنستخدم وقت الاستيراد وبنسجّل إنه تقدير،
+        # عشان مايتعرضش كأنه خبر جديد بتاريخ نشر مؤكد. حقل جديد للعناصر الجديدة بس.
+        at_guessed = 1 if not at else 0
         at = at or now
         age = int(s.get('ageH', 12 if auto else 72)) * 3600000
         if iid in have or (link and link in links) or norm(title) in titles or at < now - age or at > now + 3600000:
@@ -270,14 +278,16 @@ for s in sources:
         # قرار الأهلية: مصدر موثوق + سياسة مفعّلة + مفيش حجز تحريري ⇒ موقع وتطبيق بس
         hold_reason = hold_reason_for(s, title, desc, sname, RULES)
         allowed, why = review_gate.auto_publish_decision(s, POLICY, hold_reason)
-        summ = clean(desc, 320)
-        if summ.startswith(title[:40]) or len(summ) < 30:
+        # سقف أطول، ومفيش مسح للوصف القصير: كان بيخلي نص الخبر سطر «المصدر:» بس.
+        summ = clean(desc, 800)
+        if summ.startswith(title[:40]):
             summ = ''
         body = (summ + '\n\n' if summ else '') + 'المصدر: ' + sname
         common = {'h': [], 't': title, 'b': body, 'cat': s.get('cat') or 'أخبار مصر',
                   'src': sname, 'au': '', 'gov': '', 'kw': '', 'vid': link if s.get('video') else '',
                   'srcUrl': link, 'note': '', 'brand': '', 'an': None,
                   'img': img, 'imgs': [img] if img else [], 'byE': '', 'rn': '', 'at': at,
+                  'atGuessed': at_guessed,
                   'later': 0, 'fb': [], 'origin': 'rss', 'sourceId': s.get('id', ''),
                   'mode': s.get('mode', 'review'), 'imported': now}
         if allowed and pub < CAP_AUTO:
@@ -396,9 +406,11 @@ def fetch_image(n):
 
 image_candidates = []
 for n in nlist:
-    if len(image_candidates) >= 20:
+    if len(image_candidates) >= 60:
         break
-    if n.get('origin') == 'rss' and n.get('st') == 'review' and not n.get('img') and n.get('srcUrl') and not n.get('imgTried') and n.get('imgFail', 0) < 3:
+    # الأخبار المنشورة كمان: الشرط كان على عناصر المراجعة بس، فـ٨١٪ من المنشور
+    # قعد من غير صورة للأبد. imgTried/imgFail لسه بيمنعوا إعادة المحاولة للأبد.
+    if n.get('origin') == 'rss' and not n.get('img') and n.get('srcUrl') and not n.get('imgTried') and n.get('imgFail', 0) < 3:
         image_candidates.append(n)
 with ThreadPoolExecutor(max_workers=5) as pool:
     image_results = list(pool.map(fetch_image, image_candidates))
