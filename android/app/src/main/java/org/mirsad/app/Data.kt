@@ -253,11 +253,14 @@ class Repo(private val ctx: Context) {
 
             // Write to a temporary file first. A failed/partial download must never replace
             // the last known-good cache used when the device is offline.
-            val temp = File(dir, "$name.tmp")
-            temp.writeText(body)
-            if (!temp.renameTo(target)) {
+            val temp = File.createTempFile("$name.", ".tmp", dir)
+            try {
+                temp.writeText(body)
+                if (!temp.renameTo(target)) {
+                    throw IllegalStateException("Could not commit cache file: $name")
+                }
+            } finally {
                 temp.delete()
-                throw IllegalStateException("Could not commit cache file: $name")
             }
             body
         } catch (e: Exception) {
@@ -270,8 +273,9 @@ class Repo(private val ctx: Context) {
     suspend fun load(): Snapshot {
         val errors = ArrayList<String>()
         val newsRaw = pull("news.json", SITE + "data/news.json", errors) { raw ->
-            runCatching { JSONObject(raw).optJSONArray("news") != null && Parse.news(raw).items.isNotEmpty() }
-                .getOrDefault(false)
+            runCatching {
+                JSONObject(raw).optJSONArray("news") != null && runCatching { Parse.news(raw); true }.getOrDefault(false)
+            }.getOrDefault(false)
         }
         val goldRaw = pull("gold-readings.json", SITE + "data/gold-readings.json", errors) { raw ->
             runCatching { Parse.gold(raw).rows.containsKey("GOLD24K-EGP") }.getOrDefault(false)
