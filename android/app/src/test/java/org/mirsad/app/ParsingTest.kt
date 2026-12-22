@@ -33,6 +33,15 @@ class ParsingTest {
     }
 
     @Test
+    fun rssImportTimestampIsNotTreatedAsPublicationTime() {
+        val raw = """{"version":1,"news":[{"id":"old","t":"خبر قديم","b":"ملخص الخبر\\n\\nالمصدر: مصدر الخبر","cat":"أخبار مصر","src":"مصدر الخبر","srcUrl":"https://example.com/a","at":1700000000000,"imported":1700000000000,"origin":"rss","st":"published"},{"id":"fresh","t":"خبر حديث","b":"تفاصيل","cat":"أخبار مصر","src":"مصدر آخر","at":1700000001000,"imported":1700000002000,"origin":"rss","st":"published"}]}"""
+        val parsed = Parse.news(raw, now = 1800000000000L)
+        assertEquals(0L, parsed.items.first { it.id == "old" }.at)
+        assertEquals("ملخص الخبر", parsed.items.first { it.id == "old" }.body)
+        assertEquals(1700000001000L, parsed.items.first { it.id == "fresh" }.at)
+    }
+
+    @Test
     fun goldReadingsParseRealFile() {
         val g = Parse.gold(data("gold-readings.json"))
         assertTrue("مفيش قراءات", g.rows.isNotEmpty())
