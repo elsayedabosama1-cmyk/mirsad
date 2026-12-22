@@ -50,7 +50,11 @@
     '.acct-sw.on i{right:23px}' +
     '.acct-note{background:#fff7e6;border:1px solid #f0d59a;border-radius:12px;padding:10px 14px;font-size:.9rem;margin-top:10px}' +
     '.acct-danger{color:#b91c1c;font-weight:800}' +
-    '@media (min-width:780px){#sh .acct-sheet{max-width:640px}}' +
+    '@media (min-width:780px){' +
+      '#sh .acct-sheet{max-width:520px}' +
+      '#sh .acct-row{display:block;padding:14px 0}' +
+      '#sh .acct-row>button{margin-top:10px}' +
+    '}' +
     '</style>';
 
   function initials(n) { n = String(n || '').trim(); return n ? n.slice(0, 1).toUpperCase() : '؟'; }
