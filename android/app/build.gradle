@@ -49,7 +49,7 @@ android {
         }
     }
     buildTypes {
-        debug { if (hasReleaseSigning) signingConfig signingConfigs.release }
+        debug { /* Use the standard debug keystore; never sign debug builds with the release key. */ }
         release {
             if (hasReleaseSigning) signingConfig signingConfigs.release
             minifyEnabled false
