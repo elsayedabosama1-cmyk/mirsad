@@ -517,10 +517,10 @@ def fetch_image(n):
 # مفيهاش صورة أصلًا، فالسقف الأعلى مش هيزود حاجة).
 IMAGE_CAP = 60
 # سقف النص مرفوع مؤقتًا لتشغيل تجميعي واحد (backfill) للنصوص القصيرة، وبعدها يرجع ٣٠.
-LEAD_CAP = 150
+LEAD_CAP = 300
 # فك روابط جوجل بيتبعت لجوجل، وله سقف في كل تشغيل عشان ما نضربش 429.
 GOOGLE_RESOLVE_CAP = 40
-LEAD_GOOGLE_CAP = 110
+LEAD_GOOGLE_CAP = 250
 # محاولة تانية واحدة بالاستخراج الموسّع (image_src / أول <img> كبير) للأخبار
 # اللي اتجرّبت قبل كده ومجابتش صورة — مرة واحدة بس، بعدها مفيش إعادة.
 IMG_RETRY_CAP = 130
@@ -581,8 +581,11 @@ def lead_target(n):
 
 _ldirect, _lgoogle = [], []
 for n in nlist:
-    if not (n.get('origin') == 'rss' and not n.get('leadTried') and n.get('srcUrl')
+    if not (n.get('origin') == 'rss' and n.get('srcUrl')
             and len((n.get('b') or '').strip()) < 60):
+        continue
+    # محاولة أولى، أو محاولة تانية واحدة بس (leadTry2) للتشغيل التجميعي
+    if n.get('leadTried') and n.get('leadTry2'):
         continue
     if 'news.google.com' in (n.get('srcUrl') or ''):
         if len(_lgoogle) < LEAD_GOOGLE_CAP:
@@ -590,6 +593,9 @@ for n in nlist:
     elif len(_ldirect) < LEAD_CAP:
         _ldirect.append(n)
 lead_candidates = (_ldirect + _lgoogle)[:LEAD_CAP]
+for n in lead_candidates:
+    if n.get('leadTried'):
+        n['leadTry2'] = 1
 lead_filled = 0
 if lead_candidates:
     with ThreadPoolExecutor(max_workers=4) as pool:
