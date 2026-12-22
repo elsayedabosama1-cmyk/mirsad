@@ -61,6 +61,10 @@ jobs:
       - name: Check whitespace and patch integrity
         run: git diff --check
 
+      - name: Generate resolved Android dependency inventory
+        working-directory: android
+        run: gradle --no-daemon dependencies --configuration releaseRuntimeClasspath > ../android-dependencies.txt
+
       - name: Build debug and release APKs and run unit tests
         working-directory: android
         run: |
@@ -96,7 +100,12 @@ jobs:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
+      - name: Report dependency graph availability
+        if: env.GITHUB_DEPENDENCY_GRAPH_ENABLED != 'true'
+        run: echo "::warning::GitHub Dependency Graph is disabled for this repository; automated dependency vulnerability review is unavailable. The resolved dependency inventory is attached to the quality-gate artifacts."
+
       - name: Review dependency changes
+        if: env.GITHUB_DEPENDENCY_GRAPH_ENABLED == 'true'
         uses: actions/dependency-review-action@v4
         with:
           fail-on-severity: high
