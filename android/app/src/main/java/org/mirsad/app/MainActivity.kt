@@ -51,6 +51,8 @@ sealed class Dest {
     data class WatchResults(val term: String) : Dest()
     object Reports : Dest()
     object Forecast : Dest()
+    object Account : Dest()
+    object AccountAlerts : Dest()
 }
 
 class MainActivity : ComponentActivity() {
@@ -131,6 +133,8 @@ fun MirsadApp(vm: AppVm) {
                     is Dest.WatchResults -> WatchResultsScreen(vm, dest.term, push, pop)
                     is Dest.Reports -> ReportsScreen(vm, pop)
                     is Dest.Forecast -> ForecastScreen(pop)
+                    is Dest.Account -> AccountScreen(vm, push, pop)
+                    is Dest.AccountAlerts -> AccountAlertsScreen(vm, pop)
                 }
             }
         }
