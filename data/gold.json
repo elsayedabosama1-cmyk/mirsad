@@ -1,7 +1,7 @@
 {
-  "updated": 1797937228000,
-  "updatedAt": "2026-12-22T13:00:28+02:00",
-  "checkedAt": "2026-12-22T13:00:44+02:00",
+  "updated": 1797939028000,
+  "updatedAt": "2026-12-22T13:30:28+02:00",
+  "checkedAt": "2026-12-22T13:30:45+02:00",
   "price_source": "readings",
   "currency": "EGP",
   "gold24": 6469,
@@ -10,7 +10,7 @@
   "gold18": 4851,
   "gold14": 3773,
   "goldPound": 45280,
-  "ounceUsd": 3588.52002,
+  "ounceUsd": 3591.0,
   "usdGoldDollar": 54.0541,
   "confirmed": true,
   "unconfirmed_reason": null,
@@ -127,12 +127,12 @@
     "readings": {
       "url": "https://mirsad-readings.elsayedabosama1.workers.dev/v1/readings/latest",
       "ok": true,
-      "observed_at": "2026-12-22T13:00:28+02:00",
+      "observed_at": "2026-12-22T13:30:28+02:00",
       "age_minutes": 0.3
     },
     "bullion": {
       "url": "https://goldbullioneg.com/wp-json/gbs/prices",
-      "readAt": "2026-12-22T13:00:44+02:00",
+      "readAt": "2026-12-22T13:30:45+02:00",
       "ok": true
     },
     "dahabalyoum": {
