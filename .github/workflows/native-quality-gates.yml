@@ -63,7 +63,7 @@ jobs:
 
       - name: Verify dependency versions are pinned
         run: |
-          if grep -R -nE 'latest\\.(release|integration)|SNAPSHOT|:[0-9][^" ]*\\+' android --include='*.gradle' --include='*.toml'; then
+          if grep -R -nE 'latest\.(release|integration)|SNAPSHOT|:[0-9][^" ]*\+' android --include='*.gradle' --include='*.toml'; then
             echo "::error::Dynamic or snapshot dependency version detected"
             exit 1
           fi
@@ -105,7 +105,7 @@ jobs:
     steps:
       - name: Report dependency graph availability
         if: env.GITHUB_DEPENDENCY_GRAPH_ENABLED != 'true'
-        run: echo "::warning::GitHub Dependency Graph is disabled for this repository; automated dependency vulnerability review is unavailable. The resolved dependency inventory is attached to the quality-gate artifacts."
+        run: echo "::warning::GitHub Dependency Graph is disabled for this repository; automated vulnerability review is unavailable. Enable Dependency Graph to activate the dependency-review gate."
 
       - name: Review dependency changes
         if: env.GITHUB_DEPENDENCY_GRAPH_ENABLED == 'true'
