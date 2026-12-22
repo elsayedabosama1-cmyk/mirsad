@@ -7,8 +7,10 @@ gold.py — مصدر أسعار الذهب المحلي لمنصة مِرصد.
   1) جولد بيليون: https://goldbullioneg.com/wp-json/gbs/prices  (JSON رسمي للصفحة)
   2) الذهب اليوم: https://dahabalyoum.com/prices/gold/eg/  (صفحة مصر، تحديث كل ساعة)
 
-القاعدة: جولد بيليون هو المصدر الأساسي، والملف بيتكتب دايمًا برقمه — اختلاف المصدرين
-مش سبب لوقف الكتابة. الفرق مع الذهب اليوم بيتحسب ويتخزن في gaps، وقرار التأكيد على
+القاعدة: الرقم المكتوب هو نفس آخر صف محفوظ في نقطة القراءات (READINGS_API) — نفس
+الصف اللي صفحة السوق بتقرا منه، فالرقم واحد على الصفحتين بالبناء مش بالتصادف. لو الصف
+أقدم من READINGS_MAX_AGE_MIN دقيقة، ساعتها بس بنقرا جولد بيليون قراءة جديدة.
+الكتابة بتحصل دايمًا — اختلاف المصدرين مش سبب لوقف الكتابة. الفرق مع الذهب اليوم بيتحسب ويتخزن في gaps، وقرار التأكيد على
 النسبة: فرق لحد CONFIRM_TOLERANCE_PCT (٠.٥٪) = فرق محلات طبيعي فـ confirmed=true،
 والفرق الأكبر = confirmed=false مع سبب واضح في unconfirmed_reason والفرق في
 mismatches. ممنوع متوسط صامت، وممنوع رقم من مصدر واحد يتقدم على إنه مؤكد من اتنين.
@@ -40,6 +42,15 @@ UA = 'Mozilla/5.0 (compatible; MirsadBot/1.0; +https://elsayedabosama1-cmyk.gith
 # جولد بيليون. لحد السقف ده الرقم confirmed=true؛ فوقه confirmed=false والسبب
 # بيتكتب في unconfirmed_reason والفرق في mismatches — والملف بيتكتب في الحالتين.
 CONFIRM_TOLERANCE_PCT = 0.5
+
+# نقطة القراءات: نفس المصدر اللي market.html بيقرا منه. بناخد آخر صف محفوظ
+# منها بدل قراءة مستقلة، عشان رقم الذهب على الرئيسية والسوق يبقى واحد.
+READINGS_API = 'https://mirsad-readings.elsayedabosama1.workers.dev/v1/readings/latest'
+# لو آخر صف أقدم من كده، بنقرا المصدر قراءة جديدة (الصفوف بتتحدث كل نص ساعة).
+READINGS_MAX_AGE_MIN = 45
+GOLD_IDS = {'24': 'GOLD24K-EGP', '22': 'GOLD22K-EGP', '21': 'GOLD21K-EGP',
+            '18': 'GOLD18K-EGP', '14': 'GOLD14K-EGP'}
+POUND_ID = 'GOLDPOUND-EGP'
 
 # مفاتيح العيارات في المخرجات، ووصف المصدر لكل واحد
 KARATS = ['24', '22', '21', '18', '14']
@@ -168,15 +179,100 @@ def dahabalyoum_api():
     return out
 
 
+def _stamp(value):
+    """وقت من نص ISO (Z أو +02:00 أو من غير منطقة) — None لو مش مفهوم."""
+    try:
+        t = dt.datetime.fromisoformat(str(value or '').replace('Z', '+00:00'))
+    except ValueError:
+        return None
+    return t if t.tzinfo else t.replace(tzinfo=TZ)
+
+
+def readings_row():
+    """آخر صف ذهب محفوظ في نقطة القراءات، بشكل يشبه مخرجات bullion().
+
+    بيرجع (doc, وقت الرصد) أو (None, None) لو الصفوف ناقصة أو الوقت مش مفهوم.
+    """
+    data = json.loads(fetch(READINGS_API))
+    rows = {}
+    for r in (data or {}).get('latest') or []:
+        if isinstance(r, dict) and r.get('instrument_id'):
+            rows[str(r['instrument_id'])] = r
+    karats, stamps = {}, []
+    for k, iid in GOLD_IDS.items():
+        r = rows.get(iid)
+        if not r:
+            continue
+        try:
+            val = int(round(float(r.get('value'))))
+        except (TypeError, ValueError):
+            continue
+        if val <= 0:
+            continue
+        karats[k] = {'sell': val, 'buy': None}
+        stamps.append(r.get('observed_at'))
+    if len(karats) < len(GOLD_IDS):
+        return None, None
+    stamp = None
+    for s in stamps:
+        t = _stamp(s)
+        if t and (stamp is None or t > stamp):
+            stamp = t
+    if stamp is None:
+        return None, None
+    out = {'karats': karats, 'pound': None, 'usd': None, 'ounce': None}
+    pr = rows.get(POUND_ID)
+    if pr:
+        try:
+            out['pound'] = {'sell': int(round(float(pr.get('value')))), 'buy': None}
+        except (TypeError, ValueError):
+            pass
+    if out['pound'] is None and karats.get('21'):
+        # نفس طريقة صفحة السوق لما الصف مش موجود: ٨ جرام × عيار ٢١
+        out['pound'] = {'sell': karats['21']['sell'] * 8, 'buy': None}
+    xu, us = rows.get('XAU-USD-OZ'), rows.get('USD-EGP')
+    if xu:
+        try:
+            out['ounce'] = {'sell': float(xu.get('value')), 'buy': None}
+        except (TypeError, ValueError):
+            pass
+    if us:
+        try:
+            out['usd'] = {'sell': float(us.get('value')), 'buy': None}
+        except (TypeError, ValueError):
+            pass
+    return out, stamp
+
+
 def build():
     now = dt.datetime.now(TZ)
     read_at = now.replace(microsecond=0).isoformat()
     errors, gb, dh = [], None, None
     notes = []
+    price_source, observed_at, rows_age, rows_note = None, None, None, None
     try:
-        gb = bullion()
+        rows, rows_stamp = readings_row()
+        if rows:
+            rows_age = (now - rows_stamp).total_seconds() / 60.0
+            if rows_age <= READINGS_MAX_AGE_MIN:
+                gb = rows
+                price_source = 'readings'
+                observed_at = rows_stamp
+            else:
+                rows_note = ('آخر صف في نقطة القراءات أقدم من %d دقيقة (%s) — قراءة جديدة من المصدر'
+                             % (READINGS_MAX_AGE_MIN, rows_stamp.astimezone(TZ).strftime('%H:%M')))
+        else:
+            rows_note = 'نقطة القراءات مرجعتش صفوف الذهب كاملة — قراءة جديدة من المصدر'
     except Exception as e:  # noqa: BLE001
-        errors.append('bullion: %s: %s' % (type(e).__name__, e))
+        rows_note = 'نقطة القراءات مش مقروءة (%s) — قراءة جديدة من المصدر' % type(e).__name__
+    if rows_note:
+        notes.append(rows_note)
+    if gb is None:
+        try:
+            gb = bullion()
+            price_source = 'bullion-live'
+        except Exception as e:  # noqa: BLE001
+            errors.append('bullion: %s: %s' % (type(e).__name__, e))
     dh = None
     dh_via = None
     try:
@@ -275,13 +371,17 @@ def build():
         reasons.append('خطأ في القراءة: ' + '; '.join(errors))
 
     is_confirmed = not mismatches and not errors and bool(gb) and bool(dh)
+    stamp = observed_at or now
     doc = {
-        'updated': int(now.timestamp() * 1000),
+        # في وضع القراءات: وقت الصف نفسه — نفس اللي صفحة السوق بتعرضه.
+        'updated': int(stamp.timestamp() * 1000),
         # updatedAt = آخر مرة الأرقام نفسها اتغيرت. checkedAt = آخر مرة المصدرين
         # اتقروا بنجاح، حتى لو الأرقام زي ما هي. الريل بيقرا checkedAt عشان يعرف
         # إن فيه فحص حصل النهارده، والموقع بيفضل يقرا updatedAt زي ما هي.
-        'updatedAt': read_at,
+        # بتوقيت القاهرة: الصفحة بتعرض الساعة من النص ده مباشرة (slice 11..16)
+        'updatedAt': stamp.astimezone(TZ).replace(microsecond=0).isoformat(),
         'checkedAt': read_at,
+        'price_source': price_source,
         'currency': 'EGP',
         'gold24': (karats.get('24') or {}).get('sell'),
         'gold22': (karats.get('22') or {}).get('sell'),
@@ -299,6 +399,10 @@ def build():
         'gaps': gaps,
         'source_lag': source_lag,
         'sources': {
+            'price_source': price_source,
+            'readings': {'url': READINGS_API, 'ok': bool(observed_at),
+                         'observed_at': observed_at.astimezone(TZ).replace(microsecond=0).isoformat() if observed_at else None,
+                         'age_minutes': round(rows_age, 1) if rows_age is not None else None},
             'bullion': {'url': BULLION_URL, 'readAt': read_at, 'ok': bool(gb)},
             'dahabalyoum': {'url': DAHAB_API if dh_via == 'api' else DAHAB_URL, 'via': dh_via,
                             'updated': (dh or {}).get('updated'), 'ok': bool(dh)},
@@ -308,7 +412,7 @@ def build():
         'mismatches': mismatches,
         'notes': notes,
         'errors': errors,
-        'rule': 'المكتوب دايمًا رقم جولد بيليون (المصدر الأساسي)، والفرق مع الذهب اليوم متخزن في gaps. الرقم مؤكد لما الفرق لحد CONFIRM_TOLERANCE_PCT (٠.٥٪) — فرق محلات طبيعي. الفرق الأكبر أو غياب مصدر: confirmed=false ومعه unconfirmed_reason والفرق في mismatches. الكتابة بتتوقف بس لو المصدر الأساسي نفسه فشل.',
+        'rule': 'المكتوب هو آخر صف محفوظ في نقطة القراءات (نفس اللي صفحة السوق بتقرا منه) — ولو الصف أقدم من ٤٥ دقيقة قراءة جديدة من جولد بيليون. الفرق مع الذهب اليوم متخزن في gaps. الرقم مؤكد لما الفرق لحد CONFIRM_TOLERANCE_PCT (٠.٥٪) — فرق محلات طبيعي. الفرق الأكبر أو غياب مصدر: confirmed=false ومعه unconfirmed_reason والفرق في mismatches. الكتابة بتتوقف بس لو المصدر الأساسي نفسه فشل.',
     }
     return doc
 
@@ -336,8 +440,8 @@ def main():
     doc = build()
     # المصدر الأساسي فشل أو مافيش عيار ٢١: مايتكتبش ملف بأرقام ناقصة، وآخر ملف
     # سليم يفضل زي ما هو. اختلاف المصدرين لوحده مش سبب لوقف الكتابة.
-    if not ((doc.get('sources') or {}).get('bullion') or {}).get('ok') or doc.get('gold21') is None:
-        print('مرفوض: جولد بيليون (المصدر الأساسي) مش مقروء — مفيش كتابة والملف القديم اتساب زي ما هو', file=sys.stderr)
+    if doc.get('gold21') is None:
+        print('مرفوض: مفيش رقم عيار ٢١ من نقطة القراءات ولا من المصدر — مفيش كتابة والملف القديم اتساب زي ما هو', file=sys.stderr)
         print(json.dumps({'errors': doc.get('errors')}, ensure_ascii=False, indent=2), file=sys.stderr)
         return 2
     # --require-confirmed لسه موجودة للتوافق، بس الوركفلو مابيستخدمهاش: الكتابة
@@ -364,15 +468,21 @@ def main():
                 # الأرقام زي ما هي. updatedAt بتفضل على آخر مرة الأرقام اتغيرت،
                 # وبنكتب الملف مرة واحدة بس في اليوم عشان checkedAt يبقى من
                 # النهارده — مش كوميت كل نص ساعة.
-                if not is_new_day(old_doc.get('checkedAt')):
-                    print('مفيش تغيير في الأرقام — مفيش كتابة')
-                    return 0
-                if isinstance(old_doc.get('updated'), int):
-                    doc['updated'] = old_doc['updated']
-                if old_doc.get('updatedAt'):
-                    doc['updatedAt'] = old_doc['updatedAt']
-                payload = json.dumps(doc, ensure_ascii=False, indent=2) + '\n'
-                print('نفس الأرقام، فحص جديد النهارده: بيتكتب checkedAt بس (updatedAt زي ما هي)')
+                # استثناء وضع القراءات: updatedAt وقته وقت الصف نفسه، ولازم يفضل
+                # مطابق للي صفحة السوق بتعرضه — فمابنرجّعوش لقيمة قديمة.
+                if doc.get('price_source') == 'readings':
+                    payload = json.dumps(doc, ensure_ascii=False, indent=2) + '\n'
+                    print('نفس الأرقام — تحديث وقت الصف والفحص عشان يطابق صفحة السوق')
+                else:
+                    if not is_new_day(old_doc.get('checkedAt')):
+                        print('مفيش تغيير في الأرقام — مفيش كتابة')
+                        return 0
+                    if isinstance(old_doc.get('updated'), int):
+                        doc['updated'] = old_doc['updated']
+                    if old_doc.get('updatedAt'):
+                        doc['updatedAt'] = old_doc['updatedAt']
+                    payload = json.dumps(doc, ensure_ascii=False, indent=2) + '\n'
+                    print('نفس الأرقام، فحص جديد النهارده: بيتكتب checkedAt بس (updatedAt زي ما هي)')
         # كتابة ذرية: الملف القديم مايتلمسش لو حصل عطل في نص الكتابة
         tmp = args.out + '.tmp'
         with open(tmp, 'w', encoding='utf-8') as fh:
