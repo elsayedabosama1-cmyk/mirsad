@@ -257,7 +257,7 @@ function closeSheet(){$('#sh').className=''}
 function ago(t){if(!t||t<=0)return 'تاريخ النشر غير متاح';const m=Math.floor((now()-t)/6e4);return m<1?'الآن':m<60?'منذ '+m+' دقيقة':m<1440?'منذ '+Math.floor(m/60)+' ساعة':new Date(t).toLocaleDateString('ar-EG')}
 const toLocal=t=>new Date(t-new Date(t).getTimezoneOffset()*6e4).toISOString().slice(0,16);
 const newsAt=n=>n&&n.origin==='rss'&&Number(n.imported)>0&&Number(n.at)===Number(n.imported)?0:(Number(n&&n.at)||0);
-const articleBody=n=>String(n&&n.b||'').replace(/\\n*\\s*المصدر\\s*[:：]\\s*[^\\n]*\\s*$/i,'').trim();
+const articleBody=n=>String(n&&n.b||'').replace(/\n*\s*المصدر\s*[:：]\s*[^\n]*\s*$/i,'').trim();
 const vis=n=>(n.st==='published'||n.st==='scheduled')&&n.at<=now();
 const pub=()=>NEWS.filter(vis).map(n=>Object.assign({},n,{at:newsAt(n)})).sort((a,b)=>b.at-a.at);
 const homeRank=n=>['أخبار مصر','محافظة الغربية','المحلة الكبرى','المحليات','سياسة وبرلمان','اقتصاد وأعمال','حوادث وقضايا','صحة','تعليم','رياضة'].includes(n.cat)?0:n.cat==='أخبار عربية'?1:2;
@@ -296,7 +296,7 @@ function fcnt(f,since){return(f.files||[]).filter(x=>x.ts>since).length+(f.folde
 function fb(f){const k=fcnt(f,Math.max(D.first,D.seenC['f:'+f.id]||0));return k?`<i class="nbadge">${k>9?'9+':k}</i>`:''}
 function openF(id,top){if(top)S.fpath=[id];else S.fpath.push(id);S.view='fol';D.seenC['f:'+id]=now();save();render();scrollTo(0,0)}
 function curF(){let a=X.folders||[],f=null;for(const id of S.fpath){f=a.find(x=>x.id===id);if(!f)return null;a=f.folders||[]}return f}
-const leadList=()=>{const l=homeNews(),top=l.slice(0,12),cut=Date.now()-24*36e5,fresh=top.filter(n=>n.at>0&&n.at>=cut),pool=fresh.length>=5?fresh:top,img=pool.filter(n=>n.img);return img.length>=5?img:pool};
+const leadList=()=>{const top=homeNews().slice(0,12),egypt=top.filter(n=>homeRank(n)===0),pool=egypt.length?egypt.concat(top.filter(n=>homeRank(n)!==0)):top,cut=Date.now()-24*36e5,fresh=pool.filter(n=>n.at>0&&n.at>=cut);return fresh.length>=5?fresh:pool};
 function hero(){const l=leadList();if(!l.length)return'';const a=l[0],r=l.slice(1,5);
  return`<div class="homeTop"><div class="lead" onclick="openN('${a.id}')" style="${a.img?`background-image:url(${imgU(a.img)})`:''}"><div class="leadT"><span class="tg ${a.cat==='عاجل'?'br':''}">${esc(a.cat)}</span><h2>${titleHTML(a.t)}</h2><small style="color:#cfd6e4">${ago(a.at)}</small></div></div>${r.length?`<div class="latest"><h4>أحدث الأخبار</h4>${r.map(n=>`<div class="lrow" onclick="openN('${n.id}')"><b>${titleHTML(n.t)}</b><small>${ago(n.at)}</small></div>`).join('')}</div>`:''}</div>`}
 function navList(){return homeCats().filter(c=>c!=='عاجل')}
