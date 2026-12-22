@@ -71,19 +71,13 @@ jobs:
 
       - name: Verify outputs
         run: |
-          test -s android/app/build/outputs/apk/debug/app-debug.apk
           test -s android/app/build/outputs/apk/release/app-release.apk
-          if unzip -l android/app/build/outputs/apk/release/app-release.apk | grep -qE 'META-INF/[^ ]+\.(RSA|EC|DSA)'; then
-            echo "release APK is signed"
-          else
-            echo "::error::release APK has no signature block"
-            exit 1
-          fi
+          BT=$(ls -d "$ANDROID_SDK_ROOT"/build-tools/* | sort -V | tail -1)
+          "$BT/apksigner" verify --print-certs android/app/build/outputs/apk/release/app-release.apk
 
       - name: Upload APK for review (not a release)
         uses: actions/upload-artifact@v4
         with:
-          name: mirsad-accounts-apk-${{ github.sha }}
+          name: mirsad-accounts-signed-apk-${{ github.sha }}
           path: |
-            android/app/build/outputs/apk/debug/app-debug.apk
             android/app/build/outputs/apk/release/app-release.apk
