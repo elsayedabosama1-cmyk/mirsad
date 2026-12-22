@@ -37,3 +37,9 @@ CREATE TABLE IF NOT EXISTS account_preferences (
   notifications_enabled INTEGER NOT NULL DEFAULT 1 CHECK (notifications_enabled IN (0,1)),
   updated_at INTEGER NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS account_rate_limits (
+  rate_key TEXT PRIMARY KEY NOT NULL,
+  window_start INTEGER NOT NULL,
+  hit_count INTEGER NOT NULL
+);
