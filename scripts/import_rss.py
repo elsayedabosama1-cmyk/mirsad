@@ -338,7 +338,9 @@ def og_image(url):
         return ''
     for pat in (r'<meta[^>]+property=["\']og:image(?::secure_url)?["\'][^>]+content=["\']([^"\']+)',
                 r'<meta[^>]+content=["\']([^"\']+)["\'][^>]+property=["\']og:image',
-                r'<meta[^>]+name=["\']twitter:image["\'][^>]+content=["\']([^"\']+)'):
+                r'<meta[^>]+name=["\']twitter:image["\'][^>]+content=["\']([^"\']+)',
+                r'<link[^>]+rel=["\']image_src["\'][^>]+href=["\']([^"\']+)',
+                r'<link[^>]+href=["\']([^"\']+)["\'][^>]+rel=["\']image_src["\']'):
         m = re.search(pat, page, re.I)
         if m:
             u = html.unescape(m.group(1)).strip()
@@ -346,6 +348,24 @@ def og_image(url):
                 u = 'https:' + u
             if safe(u) and not re.search(r'logo|favicon|icon', u, re.I):
                 return u
+    # آخر حل: أول <img> كبير في الصفحة — مع تجاهل الأيقونات والشعارات والصور الصغيرة
+    for m in re.finditer(r'<img[^>]+>', page, re.I):
+        tag = m.group(0)
+        src = re.search(r'src=["\']([^"\']+)', tag, re.I)
+        if not src:
+            continue
+        u = html.unescape(src.group(1)).strip()
+        if u.startswith('//'):
+            u = 'https:' + u
+        if not safe(u) or re.search(r'logo|favicon|icon|avatar|sprite|placeholder|blank|1x1|pixel|spacer', u, re.I):
+            continue
+        w = re.search(r'width=["\']?(\d+)', tag, re.I)
+        h = re.search(r'height=["\']?(\d+)', tag, re.I)
+        if w and int(w.group(1)) < 200:
+            continue
+        if h and int(h.group(1)) < 150:
+            continue
+        return u
     return ''
 import base64, urllib.parse
 
@@ -499,19 +519,29 @@ LEAD_CAP = 60
 # فك روابط جوجل بيتبعت لجوجل، وله سقف في كل تشغيل عشان ما نضربش 429.
 GOOGLE_RESOLVE_CAP = 100
 LEAD_GOOGLE_CAP = 40
-_direct, _google = [], []
+# محاولة تانية واحدة بالاستخراج الموسّع (image_src / أول <img> كبير) للأخبار
+# اللي اتجرّبت قبل كده ومجابتش صورة — مرة واحدة بس، بعدها مفيش إعادة.
+IMG_RETRY_CAP = 130
+_direct, _google, _retry = [], [], []
 for n in nlist:
     # الأخبار المنشورة كمان: الشرط كان على عناصر المراجعة بس، فـ٨١٪ من المنشور
     # قعد من غير صورة للأبد. imgTried/imgFail لسه بيمنعوا إعادة المحاولة للأبد.
-    if not (n.get('origin') == 'rss' and not n.get('img') and n.get('srcUrl')
-            and not n.get('imgTried') and n.get('imgFail', 0) < 3):
+    if not (n.get('origin') == 'rss' and not n.get('img') and n.get('srcUrl')):
+        continue
+    if n.get('imgFail', 0) >= 3:
+        continue
+    if n.get('imgTried'):
+        if not n.get('imgTry2') and len(_retry) < IMG_RETRY_CAP:
+            _retry.append(n)
         continue
     if 'news.google.com' in (n.get('srcUrl') or ''):
         if len(_google) < GOOGLE_RESOLVE_CAP:
             _google.append(n)
     elif len(_direct) < IMAGE_CAP:
         _direct.append(n)
-image_candidates = (_direct + _google)[:IMAGE_CAP]
+for n in _retry:
+    n['imgTry2'] = 1
+image_candidates = (_direct + _google)[:IMAGE_CAP] + _retry
 with ThreadPoolExecutor(max_workers=5) as pool:
     image_results = list(pool.map(fetch_image, image_candidates))
 for n, u in zip(image_candidates, image_results):
