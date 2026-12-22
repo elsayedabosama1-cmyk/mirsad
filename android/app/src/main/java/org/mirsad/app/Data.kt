@@ -161,6 +161,10 @@ object Parse {
         return out
     }
 
+    private fun stripSourceLine(body: String): String = body
+        .replace(Regex("(?im)\\n?\\s*المصدر\\s*[:：]\\s*[^\\n]*\\s*$"), "")
+        .trim()
+
     fun news(raw: String, now: Long = System.currentTimeMillis()): NewsData {
         val o = JSONObject(raw)
         val arr = o.optJSONArray("news")
@@ -169,7 +173,11 @@ object Parse {
             for (i in 0 until arr.length()) {
                 val n = arr.optJSONObject(i) ?: continue
                 val st = n.optString("st")
-                val at = n.optLong("at", 0L)
+                val rawAt = n.optLong("at", 0L)
+                val importedAt = n.optLong("imported", 0L)
+                // RSS records without a publisher timestamp were historically stamped at import time.
+                // Treat that timestamp as unknown rather than presenting an old story as breaking news.
+                val at = if (n.optString("origin") == "rss" && importedAt > 0L && rawAt == importedAt) 0L else rawAt
                 val live = st == "published" || (st == "scheduled" && at in 1..now)
                 if (!live) continue
                 val title = n.optString("t").trim()
@@ -178,7 +186,7 @@ object Parse {
                     NewsItem(
                         id = n.optString("id"),
                         title = title,
-                        body = n.optString("b").trim(),
+                        body = stripSourceLine(n.optString("b").trim()),
                         cat = n.optString("cat").trim(),
                         src = n.optString("src").trim(),
                         srcUrl = n.optString("srcUrl").trim(),

@@ -172,7 +172,7 @@ def entries(root):
                 link = safe(l.get('href'))
                 break
         desc = text(it, A + 'summary', A + 'content')
-        yield (text(it, A + 'title'), link, desc, ts(text(it, A + 'updated', A + 'published')), img_of(it, desc), '')
+        yield (text(it, A + 'title'), link, desc, ts(text(it, A + 'published', A + 'updated')), img_of(it, desc), '')
 
 now = int(time.time() * 1000)
 sources = load('data/sources.json', {'sources': []}).get('sources', [])
@@ -260,7 +260,9 @@ for s in sources:
         if srcname and title.endswith(' - ' + srcname):
             title = title[:-len(srcname) - 3].strip()
         iid = hashlib.sha1((link or title).encode('utf-8')).hexdigest()[:12]
-        at = at or now
+        if at is None:
+            st['undated'] = st.get('undated', 0) + 1
+            continue  # never stamp an undated story with the import time
         age = int(s.get('ageH', 12 if auto else 72)) * 3600000
         if iid in have or (link and link in links) or norm(title) in titles or at < now - age or at > now + 3600000:
             continue
@@ -320,12 +322,13 @@ items.sort(key=lambda i: i['at'], reverse=True)
 inbox['items'] = items[:300]
 # data/inbox.json مبقى مش مسار المراجعة: العناصر بتتحجز في news.json بحالة review
 # (الملف القديم كان مستثنى من git، فكانت العناصر بتضيع مع كل تشغيل).
-def og_image(url):
+def og_metadata(url):
     try:
         req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0 (compatible; MirsadBot/1.0)'})
         page = urllib.request.urlopen(req, timeout=8).read(250000).decode('utf-8', 'ignore')
     except Exception:
-        return ''
+        return {'img': '', 'description': ''}
+    image = ''
     for pat in (r'<meta[^>]+property=["\']og:image(?::secure_url)?["\'][^>]+content=["\']([^"\']+)',
                 r'<meta[^>]+content=["\']([^"\']+)["\'][^>]+property=["\']og:image',
                 r'<meta[^>]+name=["\']twitter:image["\'][^>]+content=["\']([^"\']+)'):
@@ -335,8 +338,20 @@ def og_image(url):
             if u.startswith('//'):
                 u = 'https:' + u
             if safe(u) and not re.search(r'logo|favicon|icon', u, re.I):
-                return u
-    return ''
+                image = u
+                break
+    description = ''
+    for pat in (r'<meta[^>]+property=["\']og:description["\'][^>]+content=["\']([^"\']+)',
+                r'<meta[^>]+content=["\']([^"\']+)["\'][^>]+property=["\']og:description',
+                r'<meta[^>]+name=["\']description["\'][^>]+content=["\']([^"\']+)',
+                r'<meta[^>]+name=["\']twitter:description["\'][^>]+content=["\']([^"\']+)'):
+        m = re.search(pat, page, re.I)
+        if m:
+            candidate = clean(m.group(1), 800)
+            if len(candidate) >= 40:
+                description = candidate
+                break
+    return {'img': image, 'description': description}
 import base64, urllib.parse
 
 def gnews_id(url):
@@ -384,7 +399,7 @@ def gnews_resolve(url):
     except Exception:
         return ''
 
-def fetch_image(n):
+def fetch_metadata(n):
     u = n['srcUrl']
     if 'news.google.com' in u:
         real = n.get('realUrl') or gnews_resolve(u)
@@ -392,28 +407,36 @@ def fetch_image(n):
             return None  # could not resolve: transient, retry on a later run
         n['realUrl'] = real
         u = real
-    return og_image(u)
+    return og_metadata(u)
 
 image_candidates = []
 for n in nlist:
     if len(image_candidates) >= 20:
         break
-    if n.get('origin') == 'rss' and n.get('st') == 'review' and not n.get('img') and n.get('srcUrl') and not n.get('imgTried') and n.get('imgFail', 0) < 3:
+    body_text = clean(re.sub(r'(?im)^\s*المصدر\s*[:：].*$', '', n.get('b', '')), 800)
+    needs_image = not n.get('img')
+    needs_details = len(body_text) < 80
+    if (n.get('origin') == 'rss' and n.get('st') in ('review', 'published') and
+            n.get('srcUrl') and not n.get('metaTried') and n.get('metaFail', 0) < 3 and
+            (needs_image or needs_details)):
         image_candidates.append(n)
 with ThreadPoolExecutor(max_workers=5) as pool:
-    image_results = list(pool.map(fetch_image, image_candidates))
-for n, u in zip(image_candidates, image_results):
-    if u is None:
-        n['imgFail'] = n.get('imgFail', 0) + 1
+    metadata_results = list(pool.map(fetch_metadata, image_candidates))
+enriched = False
+for n, meta in zip(image_candidates, metadata_results):
+    if meta is None:
+        n['metaFail'] = n.get('metaFail', 0) + 1
+        enriched = True
         continue
-    n['imgTried'] = 1
-    if u:
-        n['img'] = u
-        n['imgs'] = [u]
-        pub += 0
-        filled = True
-fetched = len(image_candidates)
-if fetched:
+    n['metaTried'] = 1
+    if not n.get('img') and meta.get('img'):
+        n['img'] = meta['img']
+        n['imgs'] = [meta['img']]
+    current_body = clean(re.sub(r'(?im)^\s*المصدر\s*[:：].*$', '', n.get('b', '')), 800)
+    if len(current_body) < 80 and len(meta.get('description', '')) >= 40:
+        n['b'] = meta['description']
+    enriched = True
+if enriched:
     NEWS['news'] = nlist
     NEWS['version'] = NEWS.get('version', 0) + 1
     with open('data/news.json', 'w', encoding='utf-8') as f:

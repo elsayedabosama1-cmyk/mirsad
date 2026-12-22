@@ -124,6 +124,9 @@ fun ArticleScreen(vm: AppVm, n: NewsItem, pop: () -> Unit, push: (Dest) -> Unit)
                         model = n.img, contentDescription = null, contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxWidth().height(215.dp)
                     )
+                } else {
+                    Text("صورة الخبر غير متاحة لدى المصدر", fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(14.dp))
                 }
             }
             item {
@@ -138,7 +141,7 @@ fun ArticleScreen(vm: AppVm, n: NewsItem, pop: () -> Unit, push: (Dest) -> Unit)
                     )
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        "${n.src} · ${Fmt.dayTime(n.at)}",
+                        if (n.at > 0L) Fmt.dayTime(n.at) else "تاريخ النشر غير متاح",
                         fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Spacer(Modifier.height(10.dp))
@@ -152,22 +155,20 @@ fun ArticleScreen(vm: AppVm, n: NewsItem, pop: () -> Unit, push: (Dest) -> Unit)
                             }
                         }
                         if (n.cat.contains("ذهب") || n.cat.contains("الدهب")) {
-                            OutlinedButton(onClick = { openGoldApp(ctx) }) {
+                            OutlinedButton(onClick = { push(Dest.Gold) }) {
                                 Text("أسعار الذهب", fontSize = 13.sp)
                             }
                         }
                     }
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(vertical = 12.dp))
-                    Text(
-                        n.body, fontSize = 16.sp, lineHeight = 30.sp,
-                        color = MaterialTheme.colorScheme.onBackground
-                    )
+                    if (n.body.isNotBlank()) {
+                        Text(n.body, fontSize = 16.sp, lineHeight = 30.sp, color = MaterialTheme.colorScheme.onBackground)
+                    } else {
+                        Text("الملخص التفصيلي غير متاح في موجز المصدر. يمكنك قراءة الخبر كاملًا لدى الناشر.", fontSize = 14.sp, lineHeight = 26.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                     if (n.src.isNotEmpty()) {
                         Spacer(Modifier.height(14.dp))
-                        Text(
-                            "المصدر: ${n.src}", fontSize = 13.sp, fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary
-                        )
+                        Text("المصدر: ${n.src}", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                     }
                 }
             }
