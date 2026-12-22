@@ -33,14 +33,20 @@ internal fun pickUrgent(items: List<NewsItem>, now: Long = System.currentTimeMil
     return rank(home.filter { it.at > day }) ?: rank(home.filter { it.at > twoDays })
 }
 
-/** «مميز»: حديث (٢٤ ساعة) وصورته موجودة، وبعدين أي خبر مش مجهول التاريخ. */
+/**
+ * «مميز»: حديث (٢٤ ساعة) وصورته موجودة، وبعدين أي خبر مش مجهول التاريخ.
+ * وبيقدّم أخبار الموقع نفسه على الأخبار العالمية/العربية، عشان الرئيسية ماتصدّرش بالوكالات.
+ */
 internal fun pickFeatured(items: List<NewsItem>, now: Long = System.currentTimeMillis()): NewsItem? {
     val day = now - 24L * 3_600_000L
     val fresh = items.filter { it.at > day }
     val pool = if (fresh.size >= 5) fresh else items
-    return pool.firstOrNull { it.img.isNotEmpty() && !it.atGuessed }
-        ?: pool.firstOrNull { !it.atGuessed }
-        ?: pool.firstOrNull()
+    val preferred = pool.filter { it.cat !in GLOBAL_CATS }
+    fun pick(list: List<NewsItem>): NewsItem? =
+        list.firstOrNull { it.img.isNotEmpty() && !it.atGuessed }
+            ?: list.firstOrNull { !it.atGuessed }
+            ?: list.firstOrNull()
+    return pick(preferred) ?: pick(pool)
 }
 
 /** بلوكات أقسام الرئيسية بترتيب `home.order` (اللي بييجي في news.cats)، والأقسام الفاضية بتتخطى. */

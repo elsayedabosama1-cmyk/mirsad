@@ -86,6 +86,13 @@ class FixesTest {
     // ---------- ٧. ترتيب الأقسام ----------
 
     @Test
+    fun `مميز بيفضل خبر الموقع على خبر عالمي أحدث منه`() {
+        val global = item("g", "أخبار عالمية", now - hour, img = "https://i/g.jpg")
+        val local = item("l", "أخبار مصر", now - 6 * hour)
+        assertEquals("l", pickFeatured(listOf(global, local), now)?.id)
+    }
+
+    @Test
     fun `أخبار مصر قبل الأخبار العالمية مهما كان التاريخ`() {
         val items = listOf(
             item("g1", "أخبار عالمية", now - hour),
