@@ -37,10 +37,22 @@ for n in pub:
 <script>location.replace("{WEB}#n={i}")</script></head>
 <body><main><h1>{E(t)}</h1><img src="{E(img_of(n))}" alt=""><p>{E(n.get('b',''))}</p><a class="b" href="{WEB}#n={i}">افتح في مِرصد</a></main></body></html>'''
     open(f'n/{i}.html', 'w', encoding='utf-8').write(page)
+# انقل روابط الصفحات القديمة المحفوظة إلى العنوان الجديد مع الحفاظ على ملفاتها.
+LEGACY_WEB = 'https://elsayedabosama1-cmyk.github.io/mirsad/'
+for article_file in glob.glob('n/*.html'):
+    try:
+        old_page = open(article_file, encoding='utf-8').read()
+        migrated_page = old_page.replace(LEGACY_WEB, WEB)
+        if migrated_page != old_page:
+            open(article_file, 'w', encoding='utf-8').write(migrated_page)
+    except OSError as exc:
+        raise RuntimeError(f'Could not migrate legacy article page: {article_file}') from exc
+
 # مفيش مسح لصفحات الأخبار اللي خرجت من news.json: أي لينك قديم اتشارك (فيسبوك/واتساب)
 # لازم يفضل فاتح على الخبر بدل 404. الصفحات ثابتة ومش بتتغير، والـsitemap بيتولد من الموجود.
 urls = [WEB] + [f'{WEB}n/{os.path.basename(f)}' for f in sorted(glob.glob('n/*.html'))]
 open('sitemap.xml', 'w', encoding='utf-8').write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + ''.join(f'<url><loc>{u}</loc></url>\n' for u in urls) + '</urlset>\n')
 r = open('robots.txt', encoding='utf-8').read()
-if 'Sitemap:' not in r: open('robots.txt', 'a', encoding='utf-8').write(f'Sitemap: {WEB}sitemap.xml\n')
+lines = [line for line in r.splitlines() if not line.strip().lower().startswith('sitemap:')]
+open('robots.txt', 'w', encoding='utf-8').write('\n'.join(lines).rstrip() + f'\nSitemap: {WEB}sitemap.xml\n')
 print('pages:', len(keep))
