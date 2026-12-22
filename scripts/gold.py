@@ -7,10 +7,11 @@ gold.py — مصدر أسعار الذهب المحلي لمنصة مِرصد.
   1) جولد بيليون: https://goldbullioneg.com/wp-json/gbs/prices  (JSON رسمي للصفحة)
   2) الذهب اليوم: https://dahabalyoum.com/prices/gold/eg/  (صفحة مصر، تحديث كل ساعة)
 
-القاعدة: الرقم بيتكتب في data/gold.json بس لما المصدرين يتفقوا بعد التقريب لأقرب
-جنيه. لو اختلفوا: بنكتب رقم جولد بيليون مع confirmed=false وبنكتب الفرق والرقم
-التاني في mismatches — ممنوع متوسط صامت، وممنوع رقم من مصدر واحد يتقدم على إنه
-مؤكد من اتنين.
+القاعدة: الرقم بيتكتب في data/gold.json بس لما المصدرين يتفقوا، أو يختلفوا بفرق
+صغير (لحد LAG_TOLERANCE = ٢ جنيه) بيتحسب تأخير تحديث وبيتسجل في source_lag. الفرق
+الأكبر من كده خلاف حقيقي: بنكتب رقم جولد بيليون مع confirmed=false وبنكتب الفرق
+والرقم التاني في mismatches — ممنوع متوسط صامت، وممنوع رقم من مصدر واحد يتقدم على
+إنه مؤكد من اتنين.
 
 الاستخدام:
   python3 scripts/gold.py --print
@@ -33,6 +34,12 @@ DAHAB_URL = 'https://dahabalyoum.com/prices/gold/eg/'
 # الـAPI بيرجّع JSON نضيف بدل قراءة جدول الصفحة. بيفضل قراءة الصفحة كاحتياطي.
 DAHAB_API = 'https://dahabalyoum.com/wp-json/pm/v1/prices/current?country=EG'
 UA = 'Mozilla/5.0 (compatible; MirsadBot/1.0; +https://elsayedabosama1-cmyk.github.io/mirsad-news/)'
+
+# سقف فرق المصدرين اللي بنعتبره تأخير تحديث مش خلاف: نفس السقف اللي
+# scripts/publish_gold_note.py بيستخدمه في نشر الكروت (٢ جنيه). الفرق الأكبر
+# من كده بيفضل خلاف حقيقي: الرقم يبقى confirmed=false والملف مايتكتبش مع
+# --require-confirmed.
+LAG_TOLERANCE = 2
 
 # مفاتيح العيارات في المخرجات، ووصف المصدر لكل واحد
 KARATS = ['24', '22', '21', '18', '14']
@@ -189,7 +196,7 @@ def build():
         notes.append('الذهب اليوم: صفوف is_fallback اتشالت (%s) — الرقم مش متأكد'
                      % ', '.join(dh['fallback_rows']))
 
-    karats, mismatches, notes, single_source = {}, [], [], []
+    karats, mismatches, notes, single_source, source_lag = {}, [], [], [], []
     for k in KARATS:
         a = (gb or {}).get('karats', {}).get(k)
         b = (dh or {}).get('karats', {}).get(k)
@@ -201,14 +208,27 @@ def build():
             karats[k] = None
             continue
         if a is not None and b is not None:
-            if a['sell'] == b['sell'] and a.get('buy') == b.get('buy'):
+            gap = abs(a['sell'] - b['sell'])
+            if gap == 0 and a.get('buy') == b.get('buy'):
                 karats[k] = {'sell': a['sell'], 'buy': a['buy'], 'confirmed': True}
+            elif gap <= LAG_TOLERANCE:
+                # فرق صغير = تأخير تحديث بين المصدرين مش خلاف. بناخد رقم
+                # جولد بيليون وبنكتب الفرق في source_lag للمراجعة.
+                karats[k] = {'sell': a['sell'], 'buy': a['buy'], 'confirmed': True}
+                source_lag.append({
+                    'field': 'karat ' + k,
+                    'bullion': a,
+                    'dahabalyoum': b,
+                    'gap_egp': a['sell'] - b['sell'],
+                    'gap_pct': round((a['sell'] - b['sell']) / b['sell'] * 100, 3) if b.get('sell') else None,
+                })
             else:
                 karats[k] = {'sell': a['sell'], 'buy': a['buy'], 'confirmed': False}
                 mismatches.append({
                     'field': 'karat ' + k,
                     'bullion': a,
                     'dahabalyoum': b,
+                    'gap_egp': a['sell'] - b['sell'],
                     'gap_pct': round((a['sell'] - b['sell']) / b['sell'] * 100, 3) if b.get('sell') else None,
                 })
         else:
@@ -220,12 +240,16 @@ def build():
             single_source.append({'field': 'karat ' + k, 'source': who, 'value': only})
 
     pa, pb = (gb or {}).get('pound'), (dh or {}).get('pound')
-    if pa and pb and pa['sell'] == pb['sell']:
+    if pa and pb and abs(pa['sell'] - pb['sell']) <= LAG_TOLERANCE:
         pound = {'sell': pa['sell'], 'buy': pa.get('buy'), 'confirmed': True}
+        if pa['sell'] != pb['sell']:
+            source_lag.append({'field': 'pound', 'bullion': pa, 'dahabalyoum': pb,
+                               'gap_egp': pa['sell'] - pb['sell']})
     elif pa:
         pound = {'sell': pa['sell'], 'buy': pa.get('buy'), 'confirmed': False}
-        if pb and pb['sell'] != pa['sell']:
-            mismatches.append({'field': 'pound', 'bullion': pa, 'dahabalyoum': pb})
+        if pb and abs(pb['sell'] - pa['sell']) > LAG_TOLERANCE:
+            mismatches.append({'field': 'pound', 'bullion': pa, 'dahabalyoum': pb,
+                               'gap_egp': pa['sell'] - pb['sell']})
     elif pb:
         pound = {'sell': pb['sell'], 'buy': pb.get('buy'), 'confirmed': False}
     if pound and not (pa and pb):
@@ -252,6 +276,7 @@ def build():
         'usdGoldDollar': (gb or {}).get('usd', {}).get('sell') if gb else None,
         'confirmed': not mismatches and not errors and bool(gb) and bool(dh),
         'single_source': single_source,
+        'source_lag': source_lag,
         'sources': {
             'bullion': {'url': BULLION_URL, 'readAt': read_at, 'ok': bool(gb)},
             'dahabalyoum': {'url': DAHAB_API if dh_via == 'api' else DAHAB_URL, 'via': dh_via,
@@ -262,7 +287,7 @@ def build():
         'mismatches': mismatches,
         'notes': notes,
         'errors': errors,
-        'rule': 'الرقم مؤكد لما المصدرين يتفقوا بعد التقريب لأقرب جنيه. لو اختلفوا، المكتوب رقم جولد بيليون ومعه confirmed=false والفرق في mismatches.',
+        'rule': 'الرقم مؤكد لما المصدرين يتفقوا، أو يختلفوا بفرق لحد LAG_TOLERANCE جنيه (تأخير تحديث) وبيتسجل في source_lag. الفرق الأكبر خلاف حقيقي: المكتوب رقم جولد بيليون ومعه confirmed=false والفرق في mismatches.',
     }
     return doc
 
