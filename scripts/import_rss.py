@@ -333,7 +333,7 @@ inbox['items'] = items[:300]
 def og_image(url):
     try:
         req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0 (compatible; MirsadBot/1.0)'})
-        page = urllib.request.urlopen(req, timeout=8).read(250000).decode('utf-8', 'ignore')
+        page = urllib.request.urlopen(req, timeout=8).read(600000).decode('utf-8', 'ignore')
     except Exception:
         return ''
     for pat in (r'<meta[^>]+property=["\']og:image(?::secure_url)?["\'][^>]+content=["\']([^"\']+)',
@@ -348,6 +348,65 @@ def og_image(url):
                 return u
     return ''
 import base64, urllib.parse
+
+# ===== robots.txt واحترامه لكل مضيف (مرة واحدة في التشغيل) =====
+BOT_UA = 'Mozilla/5.0 (compatible; MirsadBot/1.0; +https://elsayedabosama1-cmyk.github.io/mirsad-news/)'
+_ROBOTS = {}
+
+
+def robots_allows(url):
+    """هل مسموح لمِرصد يقرا الرابط ده؟ أي مشكلة في robots.txt = مسموح."""
+    try:
+        p = urllib.parse.urlsplit(url)
+        host = p.scheme + '://' + p.netloc
+    except Exception:
+        return True
+    if not host:
+        return True
+    if host not in _ROBOTS:
+        rules = []
+        try:
+            req = urllib.request.Request(host + '/robots.txt', headers={'User-Agent': BOT_UA})
+            raw = urllib.request.urlopen(req, timeout=6).read(120000).decode('utf-8', 'ignore')
+            agent = None
+            for line in raw.splitlines():
+                line = line.split('#')[0].strip()
+                if not line or ':' not in line:
+                    continue
+                k, v = line.split(':', 1)
+                k, v = k.strip().lower(), v.strip()
+                if k == 'user-agent':
+                    agent = v.lower()
+                elif k == 'disallow' and agent in ('*', 'mirsadbot') and v:
+                    rules.append(v)
+        except Exception:
+            rules = []
+        _ROBOTS[host] = rules
+    path = urllib.parse.urlsplit(url).path or '/'
+    for r in _ROBOTS[host]:
+        if r == '/' or path.startswith(r):
+            return False
+    return True
+
+
+def page_lead(url):
+    """أول فقرة حقيقية من صفحة الخبر، أو '' لو الصفحة مش متاحة/فاضية/محجوزة."""
+    if not robots_allows(url):
+        return ''
+    try:
+        req = urllib.request.Request(url, headers={'User-Agent': BOT_UA, 'Accept-Language': 'ar,en;q=0.8'})
+        page = urllib.request.urlopen(req, timeout=8).read(400000).decode('utf-8', 'ignore')
+    except Exception:
+        return ''
+    if not page or len(page) < 500:
+        return ''
+    t = re.sub(r'<(script|style|noscript)[^>]*>.*?</\1>', ' ', page, flags=re.S | re.I)
+    for m in re.finditer(r'<p[^>]*>(.*?)</p>', t, re.S | re.I):
+        para = clean(m.group(1), 1200)
+        if len(para) >= 120:
+            return para[:800]
+    return ''
+
 
 def gnews_id(url):
     m = re.search(r'/(?:rss/)?articles/([^?/#]+)', url or '')
@@ -376,7 +435,9 @@ def gnews_resolve(url):
     try:
         req = urllib.request.Request('https://news.google.com/rss/articles/' + aid,
                                      headers={'User-Agent': 'Mozilla/5.0 (compatible; MirsadBot/1.0)'})
-        page = urllib.request.urlopen(req, timeout=10).read(400000).decode('utf-8', 'ignore')
+        # صفات data-n-a-sg/data-n-a-ts بتظهر بعد ٤٠٠ كيلو في صفحات جوجل،
+        # فقراءة أول ٤٠٠ كيلو كانت بتخلي فك كل روابط جوجل يفشل.
+        page = urllib.request.urlopen(req, timeout=10).read(1500000).decode('utf-8', 'ignore')
         sg = re.search(r'data-n-a-sg="([^"]+)"', page)
         tsv = re.search(r'data-n-a-ts="([^"]+)"', page)
         if not sg or not tsv:
@@ -394,24 +455,42 @@ def gnews_resolve(url):
     except Exception:
         return ''
 
+_resolve_failed = set()
+
+
 def fetch_image(n):
     u = n['srcUrl']
     if 'news.google.com' in u:
         real = n.get('realUrl') or gnews_resolve(u)
         if not real:
+            _resolve_failed.add(n.get('id'))  # مانحاولش تاني في نفس التشغيل
             return None  # could not resolve: transient, retry on a later run
         n['realUrl'] = real
         u = real
+    # robots على الرابط الحقيقي بعد فك روابط جوجل، مش على رابط جوجل نفسه
+    if not robots_allows(u):
+        return ''
     return og_image(u)
 
-image_candidates = []
+# السقف مؤقت مرفوع لحد ما التغطية تنزل تحت ١٠٪ بدون صورة، وبعدها يرجع ٦٠.
+IMAGE_CAP = 300
+LEAD_CAP = 30
+# فك روابط جوجل بيتبعت لجوجل، وله سقف في كل تشغيل عشان ما نضربش 429.
+GOOGLE_RESOLVE_CAP = 40
+LEAD_GOOGLE_CAP = 20
+_direct, _google = [], []
 for n in nlist:
-    if len(image_candidates) >= 60:
-        break
     # الأخبار المنشورة كمان: الشرط كان على عناصر المراجعة بس، فـ٨١٪ من المنشور
     # قعد من غير صورة للأبد. imgTried/imgFail لسه بيمنعوا إعادة المحاولة للأبد.
-    if n.get('origin') == 'rss' and not n.get('img') and n.get('srcUrl') and not n.get('imgTried') and n.get('imgFail', 0) < 3:
-        image_candidates.append(n)
+    if not (n.get('origin') == 'rss' and not n.get('img') and n.get('srcUrl')
+            and not n.get('imgTried') and n.get('imgFail', 0) < 3):
+        continue
+    if 'news.google.com' in (n.get('srcUrl') or ''):
+        if len(_google) < GOOGLE_RESOLVE_CAP:
+            _google.append(n)
+    elif len(_direct) < IMAGE_CAP:
+        _direct.append(n)
+image_candidates = (_direct + _google)[:IMAGE_CAP]
 with ThreadPoolExecutor(max_workers=5) as pool:
     image_results = list(pool.map(fetch_image, image_candidates))
 for n, u in zip(image_candidates, image_results):
@@ -426,6 +505,51 @@ for n, u in zip(image_candidates, image_results):
         filled = True
 fetched = len(image_candidates)
 if fetched:
+    NEWS['news'] = nlist
+    NEWS['version'] = NEWS.get('version', 0) + 1
+    with open('data/news.json', 'w', encoding='utf-8') as f:
+        json.dump(NEWS, f, ensure_ascii=False, separators=(',', ':'))
+
+# ===== أول فقرة من صفحة الخبر للأخبار اللي نصها سطر المصدر بس =====
+# نفس نمط الصور: سقف لكل تشغيل، مهلة قصيرة، احترام robots، ومحاولة واحدة لكل
+# رابط. لو الصفحة رجعت فاضية أو محجوزة، الخبر بيفضل زي ما هو — مفيش نص مقطوع.
+def lead_target(n):
+    u = n.get('realUrl') or n.get('srcUrl') or ''
+    if 'news.google.com' in u:
+        if n.get('id') in _resolve_failed:
+            return ''
+        real = gnews_resolve(u)
+        if not real:
+            return ''
+        n['realUrl'] = real
+        return real
+    return u
+
+
+_ldirect, _lgoogle = [], []
+for n in nlist:
+    if not (n.get('origin') == 'rss' and not n.get('leadTried') and n.get('srcUrl')
+            and len((n.get('b') or '').strip()) < 60):
+        continue
+    if 'news.google.com' in (n.get('srcUrl') or ''):
+        if len(_lgoogle) < LEAD_GOOGLE_CAP:
+            _lgoogle.append(n)
+    elif len(_ldirect) < LEAD_CAP:
+        _ldirect.append(n)
+lead_candidates = (_ldirect + _lgoogle)[:LEAD_CAP]
+lead_filled = 0
+if lead_candidates:
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        lead_results = list(pool.map(lambda x: page_lead(lead_target(x)), lead_candidates))
+    for n, lead in zip(lead_candidates, lead_results):
+        if lead:
+            n['b'] = lead + '\n\n' + 'المصدر: ' + (n.get('src') or '')
+            n['leadTried'] = 1
+            lead_filled += 1
+        elif n.get('realUrl') or 'news.google.com' not in (n.get('srcUrl') or ''):
+            # فشل حقيقي (مش رابط جوجل غير محلول): مانحاولش تاني على نفس الرابط
+            n['leadTried'] = 1
+if lead_filled:
     NEWS['news'] = nlist
     NEWS['version'] = NEWS.get('version', 0) + 1
     with open('data/news.json', 'w', encoding='utf-8') as f:
@@ -467,6 +591,7 @@ with open('data/sources_status.json', 'w', encoding='utf-8') as f:
     json.dump({'at': now, 'published': pub, 'queued': added, 'sources': status}, f, ensure_ascii=False, indent=1)
 if PUBLISHING_ENABLED:
     print('تنبيه: PUBLISHING_ENABLED متجاهل — السياسة في data/publish_policy.json بس')
+print('images-tried', fetched, 'leads-filled', lead_filled, file=sys.stderr)
 print('auto-published', pub, 'staged-for-review', added, 'held-for-review', held,
       'held-israel', held_rule, 'auto-sources-held', held_sources,
       'autoPublish', POLICY['autoPublish']['enabled'], 'destinations', POLICY['autoPublish']['destinations'])
