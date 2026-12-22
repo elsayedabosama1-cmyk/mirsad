@@ -9,8 +9,10 @@
 - **ملفات المخطط:** `worker/migrations/0001_accounts.sql` و`0002_auth_attempts.sql` (مطبَّقين على القاعدة)
 - **كود الوركر:** `worker/readings-cron.js`
 
-> **مهم:** تسجيل الدخول مقفول حاليًا عن قصد. كل `POST /v1/auth/google` بيرجع
-> `503 auth_not_configured` لحد ما يتظبط السر `GOOGLE_CLIENT_ID` (تفاصيل تحت).
+> **الحالة:** السر `GOOGLE_CLIENT_ID` متظبط على الوركر (٢٢ ديسمبر ٢٠٢٦) بالقيمة
+> `841131873887-1a9b1ujdtj7ftn3q0196cr5lbhvqikoi.apps.googleusercontent.com`،
+> فـ`POST /v1/auth/google` بقى بيدخل مسار التحقق بدل ما يرجّع `503 auth_not_configured`.
+> لو السر اتشال أو فضي، الرد بيرجع `503 auth_not_configured` (فشل مقفول).
 
 ---
 
@@ -27,7 +29,7 @@
 
 التوكن بيتخزّن في D1 **مُهشَّر** (SHA-256)؛ التوكن الخام مبيتخزنش ومش ممكن يتقرأ تاني.
 
-### إعداد الـ Web Client ID (الخطوة اللي موقّفة الدخول)
+### إعداد الـ Web Client ID
 
 السر اسمه `GOOGLE_CLIENT_ID` على الوركر `mirsad-readings`، وقيمته هي
 **Web Client ID** من Google Cloud Console (شكلها `1234567890-abc.apps.googleusercontent.com`)،
@@ -40,6 +42,10 @@ cd worker
 npx wrangler secret put GOOGLE_CLIENT_ID --name mirsad-readings
 # الصق القيمة، إنتر
 ```
+
+(أو عبر الـAPI: `PUT /accounts/{account_id}/workers/scripts/mirsad-readings/secrets`
+بجسم `{"name":"GOOGLE_CLIENT_ID","text":"<القيمة>","type":"secret_text"}` — ده اللي استُخدم
+في التطبيق، ومحتاج توكن بصلاحية Workers Scripts:Edit.)
 
 أو من لوحة Cloudflare: Workers & Pages ← `mirsad-readings` ← Settings ←
 Variables and Secrets ← Add ← نوع **Secret** ← الاسم `GOOGLE_CLIENT_ID`.
@@ -315,6 +321,25 @@ Variables and Secrets ← Add ← نوع **Secret** ← الاسم `GOOGLE_CLIEN
 ```bash
 node worker/test/auth.test.mjs   # ٣٥ اختبار: التوكن، CORS، الـnonce، وحد المحاولات — من غير أي سر حقيقي
 ```
+
+### اختبار الدخول بتوكن جوجل حقيقي
+
+`worker/test/signin-flow.mjs` بيمشي الـflow كامل بتوكن حقيقي: دخول → إنشاء/قراءة الحساب →
+`/v1/me` → إضافة محفوظ وقراءته وحذفه → حفظ التفضيلات ورجوعها → خروج → تأكيد إن الجلسة اتلغت.
+مبيطبعش التوكن ولا الجلسة، وبيرجّع كود خروج 1 لو أي خطوة فشلت.
+
+```bash
+# الأفضل: ملف بيتشال بعد كده، ومش بيحط التوكن في history الطرفية
+cat > /tmp/signin.json <<'JSON'
+{"id_token":"<Google ID token>","nonce":"<نفس الnonce اللي اتبعت لجوجل>"}
+JSON
+node worker/test/signin-flow.mjs --payload /tmp/signin.json
+rm -f /tmp/signin.json
+```
+
+خيارات: `--base <url>` (افتراضيًا الوركر المنشور)، `--keep` (يسيب المحفوظ اللي اتضاف)،
+`--prefs-keep` (ميرجّعش التفضيلات زي ما كانت). أو من متغيرات البيئة
+`GOOGLE_ID_TOKEN` و`GOOGLE_ID_NONCE`.
 
 الاختبارات الحية (٥٣ فحص: جلسات ومحفوظات وتفضيلات وعزل بين مستخدمين وCORS) بتتم على
 الوركر المنشور بجلسات مؤقتة بتتزرع في D1 وبتتمسح بعد الاختبار. مسار القراءات والكرون
