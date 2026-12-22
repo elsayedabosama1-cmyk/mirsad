@@ -54,6 +54,7 @@
       '#sh .acct-sheet{max-width:520px}' +
       '#sh .acct-row{display:block;padding:14px 0}' +
       '#sh .acct-row>button{margin-top:10px}' +
+      '#sh .pgs{padding-left:0;padding-right:0}' +
     '}' +
     '</style>';
 
