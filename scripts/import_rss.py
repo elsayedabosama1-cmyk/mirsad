@@ -389,7 +389,7 @@ def robots_allows(url):
     return True
 
 
-def page_lead(url):
+def page_lead(url, title=''):
     """أول فقرة حقيقية من صفحة الخبر، أو '' لو الصفحة مش متاحة/فاضية/محجوزة."""
     if not robots_allows(url):
         return ''
@@ -401,10 +401,31 @@ def page_lead(url):
     if not page or len(page) < 500:
         return ''
     t = re.sub(r'<(script|style|noscript)[^>]*>.*?</\1>', ' ', page, flags=re.S | re.I)
+    # تعليقات الصور بتطلع كأول <p> كتير: «صورة أرشيفية تصوير : آخرون A A».
+    caption = re.compile(r'صورة أرشيفية|تصوير\s*:|أرشيفية|Getty|Reuters|AFP|رويترز')
+    paras = []
     for m in re.finditer(r'<p[^>]*>(.*?)</p>', t, re.S | re.I):
         para = clean(m.group(1), 1200)
+        para = re.sub(r'(?:\bA\s+){2,}', ' ', para)
+        para = re.sub(r'\s+', ' ', para).strip()
+        if len(para) >= 80 and not caption.search(para):
+            paras.append(para)
+        if len(paras) >= 8:
+            break
+    for para in paras:
         if len(para) >= 120:
             return para[:800]
+    if paras:
+        return paras[0][:800]
+    # صفحات مفيهاش <p> مفهومة: وصف الصفحة نفسه بديل معقول لو مش مكرر للعنوان
+    for pat in (r'<meta[^>]+property=["\']og:description["\'][^>]+content=["\']([^"\']+)',
+                r'<meta[^>]+name=["\']description["\'][^>]+content=["\']([^"\']+)'):
+        m = re.search(pat, t, re.I)
+        if not m:
+            continue
+        d = clean(html.unescape(m.group(1)), 800)
+        if len(d) >= 80 and not caption.search(d) and not (title and d.startswith(title[:40])):
+            return d
     return ''
 
 
@@ -474,10 +495,10 @@ def fetch_image(n):
 
 # السقف مؤقت مرفوع لحد ما التغطية تنزل تحت ١٠٪ بدون صورة، وبعدها يرجع ٦٠.
 IMAGE_CAP = 300
-LEAD_CAP = 30
+LEAD_CAP = 60
 # فك روابط جوجل بيتبعت لجوجل، وله سقف في كل تشغيل عشان ما نضربش 429.
-GOOGLE_RESOLVE_CAP = 40
-LEAD_GOOGLE_CAP = 20
+GOOGLE_RESOLVE_CAP = 100
+LEAD_GOOGLE_CAP = 40
 _direct, _google = [], []
 for n in nlist:
     # الأخبار المنشورة كمان: الشرط كان على عناصر المراجعة بس، فـ٨١٪ من المنشور
@@ -540,7 +561,7 @@ lead_candidates = (_ldirect + _lgoogle)[:LEAD_CAP]
 lead_filled = 0
 if lead_candidates:
     with ThreadPoolExecutor(max_workers=4) as pool:
-        lead_results = list(pool.map(lambda x: page_lead(lead_target(x)), lead_candidates))
+        lead_results = list(pool.map(lambda x: page_lead(lead_target(x), x.get('t') or ''), lead_candidates))
     for n, lead in zip(lead_candidates, lead_results):
         if lead:
             n['b'] = lead + '\n\n' + 'المصدر: ' + (n.get('src') or '')
