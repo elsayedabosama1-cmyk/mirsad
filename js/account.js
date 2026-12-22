@@ -63,15 +63,18 @@
       '<svg width="15" height="15" viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M45 24c0-1.6-.1-2.7-.4-3.9H24v7.5h11.9c-.2 2-1.5 5-4.4 7l6.7 5.2C42.2 36 45 30.6 45 24z"/><path fill="#34A853" d="M24 46c6 0 11-2 14.6-5.4l-6.9-5.4C29.8 36.4 27.1 37.3 24 37.3c-5.9 0-10.9-3.9-12.7-9.3l-7.1 5.5C7.8 40.9 15.3 46 24 46z"/><path fill="#FBBC05" d="M11.3 28c-.5-1.4-.8-2.9-.8-4.5s.3-3.1.8-4.5l-7.1-5.5C2.8 16.4 2 20.1 2 23.5s.8 7.1 2.2 10z"/><path fill="#EA4335" d="M24 10.7c3.3 0 6.3 1.1 8.6 3.3l6.1-6.1C35 4.4 30 2 24 2 15.3 2 7.8 7.1 4.2 14.5l7.1 5.5C13.1 14.6 18.1 10.7 24 10.7z"/></svg></span></button>';
   }
 
+  function visible(el) { return !!(el && el.getClientRects().length && getComputedStyle(el).display !== 'none'); }
+
   function paint() {
-    var host = document.querySelector('header') || document.querySelector('#bn');
-    if (!host) return;
     var html = buttonHTML();
-    var old = host.querySelector('.acct-btn');
+    var hosts = [document.querySelector('#ban .bbs'), document.querySelector('header'), document.querySelector('#bn')];
+    var target = null;
+    for (var i = 0; i < hosts.length; i++) { if (visible(hosts[i])) { target = hosts[i]; break; } }
+    hosts.forEach(function (h) { if (h && h !== target) { var o = h.querySelector('.acct-btn'); if (o) o.remove(); } });
+    if (!target) return;
+    var old = target.querySelector('.acct-btn');
     if (old) { old.outerHTML = html; return; }
-    var anchor = host.querySelector('.ib');
-    if (anchor) anchor.insertAdjacentHTML('beforebegin', html);
-    else host.insertAdjacentHTML('afterbegin', html);
+    target.insertAdjacentHTML('afterbegin', html);
   }
 
   function signInBox() {
