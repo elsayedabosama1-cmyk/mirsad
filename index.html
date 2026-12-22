@@ -611,14 +611,14 @@ function egxStrip(){if(!EGX){try{EGX=JSON.parse(localStorage.getItem('rmEGX')||'
  return`<div style="grid-area:egx"><h4 class="sech egxh">مؤشرات البورصة</h4><div class="egxbar">${cards}</div><small class="egxnote">${esc(st.label||'')} · المصدر: البورصة المصرية${st.state==='open'?' · جلسة جارية':''} · آخر قراءة <bdi dir="ltr">${esc((d.updatedAt||'').slice(11,16))}</bdi></small></div>`}
 /* سطر أسعار الذهب المحلي: بيقرا data/gold.json اللي بيكتبه scripts/gold.py */
 let GOLD=null;
-async function goldLoad(){try{const r=await fetch(RAW+'data/gold.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j||!j.details)return;if(JSON.stringify(j)===JSON.stringify(GOLD))return;GOLD=j;try{localStorage.setItem('rmGOLD',JSON.stringify(j))}catch(e){}if(!S.admin&&!$('#sh').className&&!document.querySelector('.goldbar'))render()}catch(e){}}
+async function goldLoad(){try{const r=await fetch(RAW+'data/gold.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j||!j.details)return;if(JSON.stringify(j)===JSON.stringify(GOLD))return;GOLD=j;try{localStorage.setItem('rmGOLD',JSON.stringify(j))}catch(e){}if(!S.admin&&!$('#sh').className)render()}catch(e){}}
 function goldStrip(){if(!GOLD){try{GOLD=JSON.parse(localStorage.getItem('rmGOLD')||'null')}catch(e){}}const d=GOLD;if(!d||!d.details)return'';
  const ks=['24','22','21','18','14'].filter(k=>{const x=d.details[k];return x&&x.sell!=null});
  if(!ks.length)return'';
  const money=n=>Number(n).toLocaleString('en-US');
  const one=x=>x.confirmed!==true;
  const cards=ks.map(k=>{const x=d.details[k]||{};return`<div class="gdc${one(x)?' one':''}"><small>عيار ${k}</small><b dir="ltr">${money(x.sell)}</b><small>${one(x)?'مصدر واحد':'مؤكد من مصدرين'}</small></div>`}).join('');
- const pd=d.pound&&d.pound.sell!=null?`<div class="gdc${one(d.pound)?' one':''}"><small>الجنيه الذهب</small><b dir="ltr">${money(d.pound.sell)}</b><small>${one(d.pound)?'مصدر واحد':'مؤكد من مصدرين'}</small></div>`:'';
+ const pd=d.pound&&d.pound.sell!=null?`<div class="gdc"><small>الجنيه الذهب</small><b dir="ltr">${money(d.pound.sell)}</b><small>محسوبة: ٨ جرام × عيار ٢١</small></div>`:'';
  const bad=((d.mismatches&&d.mismatches.length)||(d.errors&&d.errors.length))?'الأسعار مش مؤكدة — المصدرين مختلفين أو فيه خطأ قراءة · ':'';
  return`<div style="grid-area:gold"><h4 class="sech egxh">أسعار الذهب المحلي</h4><div class="goldbar">${cards}${pd}</div><small class="egxnote">${bad}«مؤكد من مصدرين» يعني جولد بيليون والذهب اليوم اتفقوا على الرقم · آخر قراءة <bdi dir="ltr">${esc((d.updatedAt||'').slice(11,16))}</bdi></small></div>`}
 function anSheet(id){const n=gn(id);if(!n||!n.an||!n.an.ok)return;const a=n.an,sec=(t,tag,v)=>v?`<h4>${t} <span class="tg ${tag==='توقّع'?'br':''}">${tag}</span></h4><p class="body">${esc(v).replace(/\n/g,'<br>')}</p>`:'';
