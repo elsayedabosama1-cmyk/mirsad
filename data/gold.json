@@ -1,7 +1,7 @@
 {
   "updated": 1797944428000,
   "updatedAt": "2026-12-22T15:00:28+02:00",
-  "checkedAt": "2026-12-22T15:00:45+02:00",
+  "checkedAt": "2026-12-22T15:12:55+02:00",
   "price_source": "readings",
   "currency": "EGP",
   "gold24": 6434,
@@ -12,8 +12,51 @@
   "goldPound": 45040,
   "ounceUsd": 3574.149902,
   "usdGoldDollar": 54.0541,
-  "confirmed": false,
-  "unconfirmed_reason": "عيار 24: فرق 0.54٪ مع الذهب اليوم (أكبر من 0.5٪) · عيار 22: الذهب اليوم مش ناشره — مفيش تأكيد من مصدر تاني · عيار 21: فرق 0.53٪ مع الذهب اليوم (أكبر من 0.5٪) · عيار 18: فرق 0.54٪ مع الذهب اليوم (أكبر من 0.5٪) · عيار 14: الذهب اليوم مش ناشره — مفيش تأكيد من مصدر تاني · الجنيه الذهب: الذهب اليوم مش ناشره — مفيش تأكيد من مصدر تاني",
+  "confirmed": true,
+  "unconfirmed_reason": null,
+  "check": "stale_secondary",
+  "secondary_age_minutes": 25.6,
+  "stale_check": [
+    {
+      "field": "karat 24",
+      "bullion": {
+        "sell": 6434,
+        "buy": null
+      },
+      "dahabalyoum": {
+        "sell": 6469,
+        "buy": 6446
+      },
+      "gap_egp": -35,
+      "gap_pct": 0.544
+    },
+    {
+      "field": "karat 21",
+      "bullion": {
+        "sell": 5630,
+        "buy": null
+      },
+      "dahabalyoum": {
+        "sell": 5660,
+        "buy": 5640
+      },
+      "gap_egp": -30,
+      "gap_pct": 0.533
+    },
+    {
+      "field": "karat 18",
+      "bullion": {
+        "sell": 4826,
+        "buy": null
+      },
+      "dahabalyoum": {
+        "sell": 4852,
+        "buy": 4835
+      },
+      "gap_egp": -26,
+      "gap_pct": 0.539
+    }
+  ],
   "single_source": [
     {
       "field": "karat 22",
@@ -88,11 +131,11 @@
       "url": "https://mirsad-readings.elsayedabosama1.workers.dev/v1/readings/latest",
       "ok": true,
       "observed_at": "2026-12-22T15:00:28+02:00",
-      "age_minutes": 0.3
+      "age_minutes": 12.5
     },
     "bullion": {
       "url": "https://goldbullioneg.com/wp-json/gbs/prices",
-      "readAt": "2026-12-22T15:00:45+02:00",
+      "readAt": "2026-12-22T15:12:55+02:00",
       "ok": true
     },
     "dahabalyoum": {
@@ -134,51 +177,12 @@
     "buy": null,
     "confirmed": false
   },
-  "mismatches": [
-    {
-      "field": "karat 24",
-      "bullion": {
-        "sell": 6434,
-        "buy": null
-      },
-      "dahabalyoum": {
-        "sell": 6469,
-        "buy": 6446
-      },
-      "gap_egp": -35,
-      "gap_pct": 0.544
-    },
-    {
-      "field": "karat 21",
-      "bullion": {
-        "sell": 5630,
-        "buy": null
-      },
-      "dahabalyoum": {
-        "sell": 5660,
-        "buy": 5640
-      },
-      "gap_egp": -30,
-      "gap_pct": 0.533
-    },
-    {
-      "field": "karat 18",
-      "bullion": {
-        "sell": 4826,
-        "buy": null
-      },
-      "dahabalyoum": {
-        "sell": 4852,
-        "buy": 4835
-      },
-      "gap_egp": -26,
-      "gap_pct": 0.539
-    }
-  ],
+  "mismatches": [],
   "notes": [
+    "الذهب اليوم واقف من 25 دقيقة — المقارنة متأخرة، والرقم من جولد بيليون",
     "عيار 22: الذهب اليوم مش بينشره، فالرقم من جولد بيليون لوحده",
     "عيار 14: الذهب اليوم مش بينشره، فالرقم من جولد بيليون لوحده"
   ],
   "errors": [],
-  "rule": "المكتوب هو آخر صف محفوظ في نقطة القراءات (نفس اللي صفحة السوق بتقرا منه) — ولو الصف أقدم من ٤٥ دقيقة قراءة جديدة من جولد بيليون. الفرق مع الذهب اليوم متخزن في gaps. الرقم مؤكد لما الفرق لحد CONFIRM_TOLERANCE_PCT (٠.٥٪) — فرق محلات طبيعي. الفرق الأكبر أو غياب مصدر: confirmed=false ومعه unconfirmed_reason والفرق في mismatches. الكتابة بتتوقف بس لو المصدر الأساسي نفسه فشل."
+  "rule": "المكتوب هو آخر صف محفوظ في نقطة القراءات (نفس اللي صفحة السوق بتقرا منه) — ولو الصف أقدم من ٤٥ دقيقة قراءة جديدة من جولد بيليون. الفرق مع الذهب اليوم متخزن في gaps. الرقم مؤكد لما الفرق لحد CONFIRM_TOLERANCE_PCT (٠.٥٪) — فرق محلات طبيعي. الفرق الأكبر — لما المصدر التاني يكون قراءته قريبة في الوقت (لحد ١٠ دقايق) — confirmed=false ومعه unconfirmed_reason والفرق في mismatches. لو المصدر التاني نفسه واقف، المقارنة بتتسجل في stale_check والرقم بيفضل مؤكد من المصدر الأساسي، والتقرير بيقول إن المصدر واقف. الكتابة بتتوقف بس لو المصدر الأساسي نفسه فشل."
 }
