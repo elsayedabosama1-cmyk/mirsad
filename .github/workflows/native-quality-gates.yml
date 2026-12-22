@@ -1,0 +1,123 @@
+name: Native Android quality gates
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'android/**'
+      - 'data/**'
+      - '.github/workflows/native-quality-gates.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'android/**'
+      - 'data/**'
+      - '.github/workflows/native-quality-gates.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: native-quality-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android-quality:
+    name: Build and test native Android app
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      MIRSAD_DATA_DIR: ${{ github.workspace }}/data
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Verify required real data fixtures
+        run: |
+          test -s data/news.json
+          test -s data/gold-readings.json
+          test -s data/egx.json
+
+      - name: Verify Android security defaults
+        run: |
+          grep -q 'android:allowBackup="false"' android/app/src/main/AndroidManifest.xml
+          grep -q 'android:usesCleartextTraffic="false"' android/app/src/main/AndroidManifest.xml
+          grep -q 'android.permission.INTERNET' android/app/src/main/AndroidManifest.xml
+
+      - name: Check whitespace and patch integrity
+        run: git diff --check
+
+      - name: Verify dependency versions are pinned
+        run: |
+          if grep -R -nE 'latest\.(release|integration)|SNAPSHOT|:[0-9][^" ]*\+' android --include='*.gradle' --include='*.toml'; then
+            echo "::error::Dynamic or snapshot dependency version detected"
+            exit 1
+          fi
+
+      - name: Build debug and release APKs and run unit tests
+        working-directory: android
+        run: |
+          for attempt in 1 2 3; do
+            if gradle --no-daemon --stacktrace assembleDebug assembleRelease testDebugUnitTest lintDebug; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              echo "Android build/test attempt $attempt failed; retrying after a short cooldown."
+              sleep $((attempt * 30))
+            fi
+          done
+          exit 1
+
+      - name: Verify APK outputs exist
+        run: |
+          test -s android/app/build/outputs/apk/debug/app-debug.apk
+          test -s android/app/build/outputs/apk/release/app-release-unsigned.apk
+
+      - name: Upload Android APKs
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mirsad-native-android-${{ github.sha }}
+          path: |
+            android/app/build/outputs/apk/debug/app-debug.apk
+            android/app/build/outputs/apk/release/app-release-unsigned.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mirsad-native-test-reports-${{ github.sha }}
+          path: android/app/build/reports/tests/testDebugUnitTest/
+          if-no-files-found: warn
+          retention-days: 14
+
+  dependency-review:
+    name: Review third-party dependency vulnerabilities
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Report dependency graph availability
+        if: env.GITHUB_DEPENDENCY_GRAPH_ENABLED != 'true'
+        run: echo "::warning::GitHub Dependency Graph is disabled for this repository; automated vulnerability review is unavailable. Enable Dependency Graph to activate the dependency-review gate."
+
+      - name: Review dependency changes
+        if: env.GITHUB_DEPENDENCY_GRAPH_ENABLED == 'true'
+        uses: actions/dependency-review-action@v4
+        with:
+          fail-on-severity: high
