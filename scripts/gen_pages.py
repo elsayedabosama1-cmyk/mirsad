@@ -2,7 +2,7 @@
 """يولّد صفحة ثابتة لكل خبر منشور (n/<id>.html) فيها Open Graph (معاينة فيسبوك/واتساب)
 وبتحوّل القارئ للتطبيق (#n=<id>)، ويحدّث sitemap.xml."""
 import json, os, html, time, re, glob
-WEB = os.environ.get('WEB', 'https://elsayedabosama1-cmyk.github.io/mirsad/')
+WEB = os.environ.get('WEB', 'https://elsayedabosama1-cmyk.github.io/mirsad-news/')
 d = json.load(open('data/news.json', encoding='utf-8'))
 now = int(time.time() * 1000)
 # كل خبر منشور ليه صفحة، حتى لو ميعاد ظهوره لسه مجاش (الترتيب والظهور في الموقع بيتحكم فيه at)
