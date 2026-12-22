@@ -31,28 +31,6 @@ fun openUrl(ctx: Context, url: String) {
     }
 }
 
-/** باكدج تطبيق مرصد الذهب، متأكد من الـAPK المنشور في apk-releases (com.mersad.gold). */
-const val GOLD_PACKAGE = "com.mersad.gold"
-
-fun openGoldApp(ctx: Context) {
-    val pm = ctx.packageManager
-    val intent = try {
-        pm.getLaunchIntentForPackage(GOLD_PACKAGE)
-    } catch (e: Exception) {
-        null
-    }
-    if (intent == null) {
-        android.widget.Toast.makeText(ctx, "تطبيق مرصد الذهب مش متثبت على الجهاز", android.widget.Toast.LENGTH_LONG).show()
-        return
-    }
-    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-    try {
-        ctx.startActivity(intent)
-    } catch (e: Exception) {
-        android.widget.Toast.makeText(ctx, "مش قادر أفتح تطبيق مرصد الذهب", android.widget.Toast.LENGTH_LONG).show()
-    }
-}
-
 fun shareText(ctx: Context, text: String) {
     try {
         val i = Intent(Intent.ACTION_SEND).apply {
