@@ -240,24 +240,45 @@ class Repo(private val ctx: Context) {
 
     private val dir = File(ctx.filesDir, "cache").apply { mkdirs() }
 
-    private suspend fun pull(name: String, url: String, errors: MutableList<String>): String? =
-        withContext(Dispatchers.IO) {
-            try {
-                val body = Api.text(url + (if (url.contains("?")) "&" else "?") + "t=" + System.currentTimeMillis())
-                File(dir, name).writeText(body)
-                body
-            } catch (e: Exception) {
-                errors.add(name)
-                val f = File(dir, name)
-                if (f.exists()) runCatching { f.readText() }.getOrNull() else null
+    private suspend fun pull(
+        name: String,
+        url: String,
+        errors: MutableList<String>,
+        validate: (String) -> Boolean,
+    ): String? = withContext(Dispatchers.IO) {
+        val target = File(dir, name)
+        try {
+            val body = Api.text(url + (if (url.contains("?")) "&" else "?") + "t=" + System.currentTimeMillis())
+            require(validate(body)) { "Invalid data payload: $name" }
+
+            // Write to a temporary file first. A failed/partial download must never replace
+            // the last known-good cache used when the device is offline.
+            val temp = File(dir, "$name.tmp")
+            temp.writeText(body)
+            if (!temp.renameTo(target)) {
+                temp.delete()
+                throw IllegalStateException("Could not commit cache file: $name")
             }
+            body
+        } catch (e: Exception) {
+            errors.add(name)
+            val cached = runCatching { target.takeIf { it.isFile }?.readText() }.getOrNull()
+            cached?.takeIf { runCatching { validate(it) }.getOrDefault(false) }
         }
+    }
 
     suspend fun load(): Snapshot {
         val errors = ArrayList<String>()
-        val newsRaw = pull("news.json", SITE + "data/news.json", errors)
-        val goldRaw = pull("gold-readings.json", SITE + "data/gold-readings.json", errors)
-        val egxRaw = pull("egx.json", SITE + "data/egx.json", errors)
+        val newsRaw = pull("news.json", SITE + "data/news.json", errors) { raw ->
+            runCatching { JSONObject(raw).optJSONArray("news") != null && Parse.news(raw).items.isNotEmpty() }
+                .getOrDefault(false)
+        }
+        val goldRaw = pull("gold-readings.json", SITE + "data/gold-readings.json", errors) { raw ->
+            runCatching { Parse.gold(raw).rows.containsKey("GOLD24K-EGP") }.getOrDefault(false)
+        }
+        val egxRaw = pull("egx.json", SITE + "data/egx.json", errors) { raw ->
+            runCatching { Parse.egx(raw).indices.size == 3 }.getOrDefault(false)
+        }
 
         val news = newsRaw?.let { runCatching { Parse.news(it) }.getOrNull() }
         val gold = goldRaw?.let { runCatching { Parse.gold(it) }.getOrNull() }
