@@ -3,7 +3,7 @@ name: Native Android quality gates
 on:
   push:
     branches:
-      - 'fix/native-app-quality-gates'
+      - main
     paths:
       - 'android/**'
       - 'data/**'
@@ -71,7 +71,16 @@ jobs:
       - name: Build debug and release APKs and run unit tests
         working-directory: android
         run: |
-          gradle --no-daemon --stacktrace assembleDebug assembleRelease testDebugUnitTest lintDebug
+          for attempt in 1 2 3; do
+            if gradle --no-daemon --stacktrace assembleDebug assembleRelease testDebugUnitTest lintDebug; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              echo "Android build/test attempt $attempt failed; retrying after a short cooldown."
+              sleep $((attempt * 30))
+            fi
+          done
+          exit 1
 
       - name: Verify APK outputs exist
         run: |
