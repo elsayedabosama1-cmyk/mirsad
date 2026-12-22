@@ -100,6 +100,12 @@ fun NewsCard(n: NewsItem, hero: Boolean = false, saved: Boolean = false, onClick
                     model = n.img, contentDescription = null, contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxWidth().height(if (hero) 195.dp else 150.dp)
                 )
+            } else {
+                Box(Modifier.fillMaxWidth().height(if (hero) 110.dp else 76.dp)
+                    .background(MaterialTheme.colorScheme.surfaceVariant), contentAlignment = Alignment.Center) {
+                    Text("صورة الخبر غير متاحة لدى المصدر", fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
             }
             Column(Modifier.padding(12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -118,7 +124,7 @@ fun NewsCard(n: NewsItem, hero: Boolean = false, saved: Boolean = false, onClick
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    "${n.src} · ${Fmt.dayTime(n.at)}",
+                    "${if (n.at > 0L) Fmt.dayTime(n.at) else "تاريخ النشر غير متاح"}",
                     color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp
                 )
             }
