@@ -32,7 +32,7 @@ BULLION_URL = 'https://goldbullioneg.com/wp-json/gbs/prices'
 DAHAB_URL = 'https://dahabalyoum.com/prices/gold/eg/'
 # الـAPI بيرجّع JSON نضيف بدل قراءة جدول الصفحة. بيفضل قراءة الصفحة كاحتياطي.
 DAHAB_API = 'https://dahabalyoum.com/wp-json/pm/v1/prices/current?country=EG'
-UA = 'Mozilla/5.0 (compatible; MirsadBot/1.0; +https://elsayedabosama1-cmyk.github.io/mirsad/)'
+UA = 'Mozilla/5.0 (compatible; MirsadBot/1.0; +https://elsayedabosama1-cmyk.github.io/mirsad-news/)'
 
 # مفاتيح العيارات في المخرجات، ووصف المصدر لكل واحد
 KARATS = ['24', '22', '21', '18', '14']
