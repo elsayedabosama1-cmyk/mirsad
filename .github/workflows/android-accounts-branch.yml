@@ -1,0 +1,60 @@
+name: Android accounts branch build (non-publishing)
+
+# فرع الحسابات بس: بناء واختبار الـAPK للمراجعة. مش بينشر ومش بيرفع على Play.
+on:
+  push:
+    branches:
+      - android-accounts
+    paths:
+      - 'android/**'
+      - '.github/workflows/android-accounts-branch.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-accounts-branch
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Copy web app into Android assets
+        run: |
+          mkdir -p android/app/src/main/assets
+          cp index.html logo.png icon-192.png icon-512.png manifest.json android/app/src/main/assets/
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Compile and run unit tests
+        working-directory: android
+        run: gradle --no-daemon testDebugUnitTest
+
+      - name: Build debug and unsigned release APKs
+        working-directory: android
+        run: gradle --no-daemon assembleDebug assembleRelease
+
+      - name: Verify outputs
+        run: |
+          test -s android/app/build/outputs/apk/debug/app-debug.apk
+          test -s android/app/build/outputs/apk/release/app-release-unsigned.apk
+
+      - name: Upload APK for review (not a release)
+        uses: actions/upload-artifact@v4
+        with:
+          name: mirsad-accounts-apk-${{ github.sha }}
+          path: |
+            android/app/build/outputs/apk/debug/app-debug.apk
+            android/app/build/outputs/apk/release/app-release-unsigned.apk
