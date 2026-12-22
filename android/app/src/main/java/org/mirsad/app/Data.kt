@@ -225,6 +225,23 @@ object Api {
             c.disconnect()
         }
     }
+
+    suspend fun downloadable(url: String): Boolean = withContext(Dispatchers.IO) {
+        val c = URL(url).openConnection() as HttpURLConnection
+        c.instanceFollowRedirects = true
+        c.requestMethod = "HEAD"
+        c.connectTimeout = 15000
+        c.readTimeout = 20000
+        c.setRequestProperty("Cache-Control", "no-store")
+        try {
+            val code = c.responseCode
+            code in 200..299 && c.contentLengthLong > 0L
+        } catch (_: Exception) {
+            false
+        } finally {
+            c.disconnect()
+        }
+    }
 }
 
 class Repo(private val ctx: Context) {
@@ -314,6 +331,7 @@ class Repo(private val ctx: Context) {
         val parsedUrl = runCatching { URL(apk) }.getOrNull() ?: return null
         if (parsedUrl.protocol != "https" || parsedUrl.host != "github.com") return null
         if (!parsedUrl.path.contains("/releases/download/")) return null
+        if (!Api.downloadable(apk)) return null
 
         return Update("مرصد $version", code, apk)
     }
