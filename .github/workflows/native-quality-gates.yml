@@ -28,6 +28,8 @@ jobs:
   android-quality:
     name: Build and test native Android app
     runs-on: ubuntu-latest
+    outputs:
+      apk_sha256: ${{ steps.release-metadata.outputs.sha256 }}
     timeout-minutes: 30
     env:
       MIRSAD_DATA_DIR: ${{ github.workspace }}/data
@@ -123,6 +125,20 @@ jobs:
           fi
           echo "Verified release signing certificate fingerprint: $ACTUAL_FINGERPRINT"
 
+      - name: Verify release APK version and calculate SHA-256
+        if: github.event_name != 'pull_request'
+        id: release-metadata
+        run: |
+          set -euo pipefail
+          APK="android/app/build/outputs/apk/release/app-release.apk"
+          AAPT="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -n 1)"
+          test -x "$AAPT"
+          BADGING="$("$AAPT" dump badging "$APK")"
+          printf '%s\\n' "$BADGING" | grep -F "package: name='org.mirsad.app' versionCode='9' versionName='2.0.0'"
+          SHA256="$(sha256sum "$APK" | awk '{print $1}')"
+          echo "Verified release APK SHA-256: $SHA256"
+          echo "sha256=$SHA256" >> "$GITHUB_OUTPUT"
+
       - name: Verify pull-request APK outputs
         if: github.event_name == 'pull_request'
         run: |
@@ -159,6 +175,44 @@ jobs:
           path: android/app/build/reports/tests/testDebugUnitTest/
           if-no-files-found: warn
           retention-days: 14
+
+  publish-release:
+    name: Publish verified Mirsad Android 2.0.0
+    if: github.event_name == 'push' && contains(github.event.head_commit.message, '[publish-mirsad-2.0.0]')
+    needs: android-quality
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download verified signed APK artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: mirsad-native-android-signed-${{ github.sha }}
+          path: release-assets
+
+      - name: Prepare release asset
+        run: |
+          set -euo pipefail
+          APK="$(find release-assets -type f -name app-release.apk -print -quit)"
+          test -n "$APK"
+          cp "$APK" release-assets/mirsad-2.0.0-9.apk
+          test -s release-assets/mirsad-2.0.0-9.apk
+
+      - name: Create GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: mirsad-v2.0.0-build9
+          name: مِرصد 2.0.0
+          body: |
+            إصدار Android: 2.0.0
+            Version code: 9
+            SHA-256: ${{ needs.android-quality.outputs.apk_sha256 }}
+            تم التحقق من توقيع APK ومطابقته للشهادة الأصلية في بوابة البناء.
+          files: release-assets/mirsad-2.0.0-9.apk
+          fail_on_unmatched_files: true
+          make_latest: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
   dependency-review:
     name: Review third-party dependency vulnerabilities
