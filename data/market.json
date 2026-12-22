@@ -1,89 +1,114 @@
 {
-  "updated": 1797925860000,
-  "updatedAt": "2026-12-22T09:51:00+02:00",
+  "updated": 1797951480000,
+  "updatedAt": "2026-12-22T16:58:00+02:00",
   "currency": "EGP",
-  "gold21": 5715,
-  "gold24": 6531,
-  "usd": 53.97,
-  "egx30": 50414.01,
-  "egx70": 16302.42,
-  "egx100": 21889.37,
-  "gold18": 4899,
-  "goldPound": 45720,
-  "gold22": 5987,
-  "gold14": 3810,
+  "gold21": 5645,
+  "gold24": 6451,
+  "usd": 53.87,
+  "egx30": 50609.29,
+  "egx70": 16502.96,
+  "egx100": 22094.79,
+  "gold18": 4839,
+  "goldPound": 45160,
+  "gold22": 5914,
+  "gold14": 3763,
   "details": {
     "gold": {
       "karat24": {
-        "value": 6531,
-        "buy": 6508,
-        "readAt": "2026-12-22T09:51:00+02:00",
+        "value": 6451,
+        "buy": 6417,
+        "readAt": "2026-12-22T16:58:00+02:00",
         "source": "جولد بيليون (JSON الصفحة)",
         "note": "سعر البيع للعميل، جنيه للجرام، بدون مصنعية"
       },
       "karat22": {
-        "value": 5987,
-        "buy": 5966,
-        "readAt": "2026-12-22T09:51:00+02:00",
+        "value": 5914,
+        "buy": 5883,
+        "readAt": "2026-12-22T16:58:00+02:00",
         "source": "جولد بيليون (JSON الصفحة)",
         "note": "سعر البيع للعميل، جنيه للجرام، بدون مصنعية"
       },
       "karat21": {
-        "value": 5715,
-        "buy": 5695,
-        "readAt": "2026-12-22T09:51:00+02:00",
+        "value": 5645,
+        "buy": 5615,
+        "readAt": "2026-12-22T16:58:00+02:00",
         "source": "جولد بيليون (JSON الصفحة)",
         "note": "سعر البيع للعميل، جنيه للجرام، بدون مصنعية"
       },
       "karat18": {
-        "value": 4899,
-        "buy": 4882,
-        "readAt": "2026-12-22T09:51:00+02:00",
+        "value": 4839,
+        "buy": 4813,
+        "readAt": "2026-12-22T16:58:00+02:00",
         "source": "جولد بيليون (JSON الصفحة)",
         "note": "سعر البيع للعميل، جنيه للجرام، بدون مصنعية"
       },
       "karat14": {
-        "value": 3810,
-        "buy": 3796,
-        "readAt": "2026-12-22T09:51:00+02:00",
+        "value": 3763,
+        "buy": 3743,
+        "readAt": "2026-12-22T16:58:00+02:00",
         "source": "جولد بيليون (JSON الصفحة)",
         "note": "سعر البيع للعميل، جنيه للجرام، بدون مصنعية"
       },
       "pound": {
-        "value": 45720,
-        "buy": 45560,
-        "readAt": "2026-12-22T09:51:00+02:00",
+        "value": 45160,
+        "buy": 44920,
+        "readAt": "2026-12-22T16:58:00+02:00",
         "source": "جولد بيليون (JSON الصفحة)",
         "note": "الجنيه الذهب، جنيه مصري"
       }
     },
     "goldPipeline": {
-      "confirmed": true,
-      "readAt": "2026-12-22T09:51:00+02:00",
+      "confirmed": false,
+      "readAt": "2026-12-22T16:58:00+02:00",
       "sources": {
         "bullion": {
           "url": "https://goldbullioneg.com/wp-json/gbs/prices",
-          "readAt": "2026-12-22T09:51:00+02:00",
+          "readAt": "2026-12-22T16:58:00+02:00",
           "ok": true
         },
         "dahabalyoum": {
-          "url": "https://dahabalyoum.com/prices/gold/eg/",
-          "updated": "2026-12-22T06:47:16",
-          "ok": true
+          "url": "https://dahabalyoum.com/wp-json/pm/v1/prices/current?country=EG",
+          "updated": "2026-12-22T16:49:05",
+          "ok": true,
+          "note": "من الـAPI. صفحة الموقع نفسها كاش قديم (بتقول 06:47) فالـAPI هو القراءة الصح."
         }
       },
       "mismatches": [
         {
-          "field": "karat 18",
+          "field": "karat 24",
           "bullion": {
-            "sell": 4899,
-            "buy": 4882
+            "sell": 6451,
+            "buy": 6417
           },
           "dahabalyoum": {
-            "buy": 4881,
-            "sell": 4898
+            "buy": 6411,
+            "sell": 6434
           },
-          "gap_pct": 0.02
+          "gap_pct": 0.26
+        },
+        {
+          "field": "karat 21",
+          "bullion": {
+            "sell": 5645,
+            "buy": 5615
+          },
+          "dahabalyoum": {
+            "buy": 5610,
+            "sell": 5630
+          },
+          "gap_pct": 0.27
+        },
+        {
+          "field": "karat 18",
+          "bullion": {
+            "sell": 4839,
+            "buy": 4813
+          },
+          "dahabalyoum": {
+            "buy": 4808,
+            "sell": 4826
+          },
+          "gap_pct": 0.27
         }
       ],
       "singleSource": [
@@ -91,96 +116,114 @@
           "field": "karat 22",
           "source": "bullion",
           "value": {
-            "sell": 5987,
-            "buy": 5966
+            "sell": 5914,
+            "buy": 5883
           }
         },
         {
           "field": "karat 14",
           "source": "bullion",
           "value": {
-            "sell": 3810,
-            "buy": 3796
+            "sell": 3763,
+            "buy": 3743
+          }
+        },
+        {
+          "field": "pound",
+          "source": "bullion",
+          "value": {
+            "sell": 45160,
+            "buy": 44920
           }
         }
       ],
-      "note": "المصدرين متفقين على عيار 24 و21 والجنيه الذهب بالجنيه. عيار 18 فرق جنيه واحد (0.02%). الذهب اليوم آخر تحديث عنده 06:47 ص، أي أقدم من قراءة جولد بيليون بـ184 دقيقة، فالفرق تأخير تحديث مش خلاف. confirmed=true."
+      "note": "التوقيتين متقاربين (16:49 و16:58، أقل من 45 دقيقة) والفرق موجود (0.26-0.27%، يعني 11-15 جنيه في الجرام)، فده خلاف حقيقي مش تأخير تحديث، والملف confirmed=false والرقم رقم جولد بيليون. للمقارنة: egy.gold الساعة 16:51 كان 5,655 لعيار 21، أقرب لجولد بيليون."
     },
     "ounce": {
-      "usd": 3601.97,
-      "readAt": "2026-12-22T09:51:00+02:00",
+      "usd": 3610.69,
+      "readAt": "2026-12-22T16:58:00+02:00",
       "source": "جولد بيليون (JSON الصفحة)"
     },
     "usd": {
-      "value": 53.97,
-      "buy": 53.87,
-      "readAt": "2026-12-22T06:00:00+02:00",
-      "source": "https://www.youm7.com/story/2026/12/22/%D8%B3%D8%B9%D8%B1-%D8%A7%D9%84%D8%AF%D9%88%D9%84%D8%A7%D8%B1-%D8%AA%D8%AD%D8%AA-%D8%B3%D9%82%D9%81-%D8%A7%D9%84%D9%80-54-%D8%AC%D9%86%D9%8A%D9%87%D8%A7%D9%8B-%D9%81%D9%8A-%D8%A7%D9%84%D8%A8%D9%86%D9%88%D9%83-%D8%A7%D9%84%D9%8A%D9%88%D9%85/7663884",
-      "note": "بداية تعاملات الثلاثاء 22 ديسمبر: الأهلي ومصر والتجاري الدولي والإسكندرية 53.87 شراء و53.97 بيع، التعمير والإسكان 53.85/53.95، البركة 53.997 بيع",
+      "value": 53.87,
+      "buy": 53.77,
+      "readAt": "2026-12-22T15:51:00+02:00",
+      "source": "https://www.youm7.com/story/2026/12/22/%D8%AA%D8%B1%D8%A7%D8%AC%D8%B9-%D8%B3%D8%B9%D8%B1-%D8%A7%D9%84%D8%AF%D9%88%D9%84%D8%A7%D8%B1-%D9%85%D9%82%D8%A7%D8%A8%D9%84-%D8%A7%D9%84%D8%AC%D9%86%D9%8A%D9%87-%D9%81%D9%89-%D8%AE%D8%AA%D8%A7%D9%85-%D8%AA%D8%B9%D8%A7%D9%85%D9%84%D8%A7%D8%AA-%D8%A7%D9%84%D9%8A%D9%88%D9%85/7664492",
+      "note": "ختام تعاملات الثلاثاء: الأهلي ومصر والتجاري الدولي وقناة السويس والمصرف المتحد والبركة والمصري الخليجي 53.77 شراء و53.87 بيع، الإسكندرية 53.80/53.90، التعمير والإسكان 53.75/53.85، كريدى اجريكول 53.73/53.83",
+      "secondSource": {
+        "url": "https://en.amwalalghad.com/egyptian-pound-at-53-79-53-89-against-dollar-in-tuesdays-closing-trade-22-dec-2026/",
+        "value": {
+          "buy": 53.79,
+          "sell": 53.89
+        },
+        "note": "متوسط 6 بنوك كبرى بختام الثلاثاء"
+      },
       "cbe": {
-        "buy": 53.8651,
-        "sell": 54.0017,
-        "asOf": "2026-12-21",
+        "buy": 53.7525,
+        "sell": 53.8891,
+        "asOf": "2026-12-22",
         "source": "https://www.cbe.org.eg/ar/economic-research/statistics/cbe-exchange-rates",
-        "note": "صفحة المركزي لسه بتاريخ 21/12/2026 (آخر تحديث ليها)، مفيش رقم جديد للثلاثاء"
+        "note": "صفحة المركزي اتحدثت بتاريخ 22/12/2026"
       }
     },
     "egx30": {
-      "value": 50414.01,
-      "changePct": 0.22,
-      "prevClose": 50302.88,
-      "asOf": "2026-12-21",
-      "session": "جلسة الاثنين 21 ديسمبر 2026",
+      "value": 50609.29,
+      "changePct": 0.39,
+      "prevClose": 50414.01,
+      "asOf": "2026-12-22",
+      "session": "جلسة الثلاثاء 22 ديسمبر 2026",
       "live": false,
-      "readAt": "2026-12-21T15:07:50+02:00",
+      "readAt": "2026-12-22T15:09:56+02:00",
       "source": "https://www.egx.com.eg/WebService.asmx/getIndexChartData?index=EGX30&period=0&gtk=0",
-      "note": "من data/egx.json. إقفال جلسة الاثنين 21 ديسمبر. جلسة الثلاثاء لسه مفتحتش وقت الرصد (بتفتح 10 ص)."
+      "note": "من data/egx.json. إقفال جلسة الثلاثاء 22 ديسمبر 2026."
     },
     "egx70": {
-      "value": 16302.42,
-      "changePct": -0.25,
-      "prevClose": 16342.79,
-      "asOf": "2026-12-21",
-      "session": "جلسة الاثنين 21 ديسمبر 2026",
+      "value": 16502.96,
+      "changePct": 1.23,
+      "prevClose": 16302.42,
+      "asOf": "2026-12-22",
+      "session": "جلسة الثلاثاء 22 ديسمبر 2026",
       "live": false,
-      "readAt": "2026-12-21T15:07:57+02:00",
+      "readAt": "2026-12-22T15:10:03+02:00",
       "source": "https://www.egx.com.eg/WebService.asmx/getIndexChartData?index=EGX70_EWI&period=0&gtk=0",
-      "note": "من data/egx.json. إقفال جلسة الاثنين 21 ديسمبر. جلسة الثلاثاء لسه مفتحتش وقت الرصد."
+      "note": "من data/egx.json. إقفال جلسة الثلاثاء 22 ديسمبر 2026."
     },
     "egx100": {
-      "value": 21889.37,
-      "changePct": -0.16,
-      "prevClose": 21924.38,
-      "asOf": "2026-12-21",
-      "session": "جلسة الاثنين 21 ديسمبر 2026",
+      "value": 22094.79,
+      "changePct": 0.94,
+      "prevClose": 21889.37,
+      "asOf": "2026-12-22",
+      "session": "جلسة الثلاثاء 22 ديسمبر 2026",
       "live": false,
-      "readAt": "2026-12-21T15:08:04+02:00",
+      "readAt": "2026-12-22T15:10:10+02:00",
       "source": "https://www.egx.com.eg/WebService.asmx/getIndexChartData?index=EGX100_EWI&period=0&gtk=0",
-      "note": "من data/egx.json. إقفال جلسة الاثنين 21 ديسمبر. جلسة الثلاثاء لسه مفتحتش وقت الرصد."
+      "note": "من data/egx.json. إقفال جلسة الثلاثاء 22 ديسمبر 2026."
     },
     "egxExtra": {
-      "marketCapTrillion": 3.989,
-      "marketCapChangeBn": -9.17,
-      "turnoverBn": 5.7,
+      "marketCapTrillion": 4.011,
+      "marketCapChangeBn": 21.4,
+      "turnoverBn": 5.5,
+      "sharesBn": 3.6,
+      "tradesK": 130.6,
       "breadth": {
-        "up": 76,
-        "down": 130,
-        "flat": 21,
-        "traded": 227
+        "up": 137,
+        "down": 66,
+        "flat": 23,
+        "traded": 226
       },
-      "session": "جلسة الاثنين 21 ديسمبر 2026",
-      "source": "https://www.mubasher.info/news/21594127/",
-      "note": "2.6 مليار سهم و149.8 ألف عملية. أرقام جلسة الاثنين، لسه آخر جلسة مقفولة."
+      "session": "جلسة الثلاثاء 22 ديسمبر 2026",
+      "source": "https://www.mubasher.info/news/21594348/",
+      "note": "من خبر ختام جلسة الثلاثاء على مباشر"
     }
   },
   "egxSource": "https://raw.githubusercontent.com/elsayedabosama1-cmyk/mirsad-news/main/data/egx.json",
-  "egxNote": "مفاتيح egx* بتتكتب من data/egx.json بس، من غير حساب. الأرقام الحالية إقفال جلسة الاثنين 21 ديسمبر 2026 (آخر جلسة مقفولة؛ جلسة الثلاثاء بتفتح 10 ص).",
+  "egxNote": "مفاتيح egx* بتتكتب من data/egx.json بس، من غير حساب. الأرقام الحالية إقفال جلسة الثلاثاء 22 ديسمبر 2026.",
+  "repoNote": "الريبو اسمه mirsad-news (كان mirsad)، واللينكات الحية elsayedabosama1-cmyk.github.io/mirsad-news/data/…",
   "notes": [
     "كل الأرقام بالجنيه المصري.",
-    "الذهب من مسار المصدرين: المصدرين متفقين، والفرق الوحيد جنيه واحد في عيار 18 (0.02%) وسببه تأخير تحديث الذهب اليوم (06:47 ص). confirmed=true.",
-    "أرقام البورصة من data/egx.json، إقفال الاثنين 21 ديسمبر.",
-    "الدولار: المركزي لسه بتاريخ 21/12؛ رقم البنوك من تعاملات صباح الثلاثاء.",
+    "الذهب: المصدرين مش متفقين النهاردة بفرق 0.26-0.27% وتوقيتهم متقارب، فده خلاف حقيقي وconfirmed=false، والرقم رقم جولد بيليون.",
+    "أرقام البورصة من data/egx.json، إقفال الثلاثاء 22 ديسمبر.",
+    "الدولار: ختام تعاملات الثلاثاء، والمركزي اتحدث لتاريخ 22/12.",
     "مفيش أرقام مخترعة أو محسوبة: أي رقم مش متاح بيتكتب null."
-  ],
-  "repoNote": "الريبو اتغير اسمه من mirsad لـ mirsad-news، واللينكات الحية بقت elsayedabosama1-cmyk.github.io/mirsad-news/data/…"
+  ]
 }
