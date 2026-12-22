@@ -13,7 +13,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 
 /** الموقع هو مصدر البيانات الوحيد: نفس الملفات اللي الموقع بيقرا منها. */
-const val SITE = "https://elsayedabosama1-cmyk.github.io/mirsad/"
+const val SITE = "https://elsayedabosama1-cmyk.github.io/mirsad-news/"
 
 val Context.store by preferencesDataStore("mirsad")
 private val LAST_OK = longPreferencesKey("last_ok_ms")
