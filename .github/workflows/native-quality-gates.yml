@@ -134,7 +134,7 @@ jobs:
           AAPT="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -n 1)"
           test -x "$AAPT"
           BADGING="$("$AAPT" dump badging "$APK")"
-          printf '%s\\n' "$BADGING" | grep -F "package: name='org.mirsad.app' versionCode='9' versionName='2.0.0'"
+          printf '%s\n' "$BADGING" | grep -F "package: name='org.mirsad.app' versionCode='9' versionName='2.0.0'"
           SHA256="$(sha256sum "$APK" | awk '{print $1}')"
           echo "Verified release APK SHA-256: $SHA256"
           echo "sha256=$SHA256" >> "$GITHUB_OUTPUT"
