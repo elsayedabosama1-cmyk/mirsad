@@ -42,6 +42,9 @@ UA = 'Mozilla/5.0 (compatible; MirsadBot/1.0; +https://elsayedabosama1-cmyk.gith
 # جولد بيليون. لحد السقف ده الرقم confirmed=true؛ فوقه confirmed=false والسبب
 # بيتكتب في unconfirmed_reason والفرق في mismatches — والملف بيتكتب في الحالتين.
 CONFIRM_TOLERANCE_PCT = 0.5
+# مقارنة عادلة: لو قراءة المصدر التاني أقدم من كده، بنعيد قراءتها الأول. الفرق في
+# التوقيت مش خلاف سعر، فمابيتحسبش عدم تأكيد — بيتسجل إن المصدر واقف وبيتبلّغ عنه.
+SECONDARY_MAX_LAG_MIN = 10
 
 # نقطة القراءات: نفس المصدر اللي market.html بيقرا منه. بناخد آخر صف محفوظ
 # منها بدل قراءة مستقلة، عشان رقم الذهب على الرئيسية والسوق يبقى واحد.
@@ -188,6 +191,14 @@ def _stamp(value):
     return t if t.tzinfo else t.replace(tzinfo=TZ)
 
 
+def _stamp_age(value, now):
+    """عمر قراءة بالدقايق من نص وقت (None لو مش مفهوم)."""
+    t = _stamp(value)
+    if t is None:
+        return None
+    return (now - t).total_seconds() / 60.0
+
+
 def readings_row():
     """آخر صف ذهب محفوظ في نقطة القراءات، بشكل يشبه مخرجات bullion().
 
@@ -292,8 +303,28 @@ def build():
     if dh and dh.get('fallback_rows'):
         notes.append('الذهب اليوم: صفوف is_fallback اتشالت (%s) — الرقم مش متأكد'
                      % ', '.join(dh['fallback_rows']))
+    # المقارنة لازم تكون بين قراءتين قريبتين في الوقت. لو الذهب اليوم قديم، بنعيد
+    # قراءته مرة قبل أي حكم — وبعد كده لو لسه واقف بنقول إنه واقف بدل ما نعلن
+    # إن الأسعار مش مؤكدة (تأخير مش خلاف).
+    secondary_stale = None
+    if dh:
+        age = _stamp_age(dh.get('updated'), now)
+        if age is not None and age > SECONDARY_MAX_LAG_MIN:
+            try:
+                again = dahabalyoum_api() if dh_via == 'api' else dahabalyoum()
+                again_age = _stamp_age((again or {}).get('updated'), now)
+                if again and again_age is not None and again_age < age:
+                    dh = again
+                    age = again_age
+            except Exception:  # noqa: BLE001
+                pass
+        if age is not None and age > SECONDARY_MAX_LAG_MIN:
+            secondary_stale = round(age, 1)
+            notes.append('الذهب اليوم واقف من %d دقيقة — المقارنة متأخرة، والرقم من جولد بيليون'
+                         % int(age))
 
     karats, mismatches, single_source, source_lag, gaps, reasons = {}, [], [], [], [], []
+    stale_check = []
     for k in KARATS:
         a = (gb or {}).get('karats', {}).get(k)
         b = (dh or {}).get('karats', {}).get(k)
@@ -318,6 +349,9 @@ def build():
             if ok:
                 if gap_egp or a.get('buy') != b.get('buy'):
                     source_lag.append(dict(row))
+            elif secondary_stale is not None:
+                # المصدر التاني واقف: مفيش خلاف حقيقي، فمابنعلنش عدم تأكيد
+                stale_check.append(dict(row))
             else:
                 mismatches.append(dict(row))
                 reasons.append('عيار %s: فرق %.2f٪ مع الذهب اليوم (أكبر من %.1f٪)'
@@ -346,6 +380,8 @@ def build():
         if ok:
             if gap_egp or pa.get('buy') != pb.get('buy'):
                 source_lag.append(dict(row))
+        elif secondary_stale is not None:
+            stale_check.append(dict(row))
         else:
             mismatches.append(dict(row))
             reasons.append('الجنيه الذهب: فرق %.2f٪ مع الذهب اليوم (أكبر من %.1f٪)'
@@ -395,6 +431,11 @@ def build():
         # السبب بيتكتب بس لما الرقم مش مؤكد — عشان مايبقاش فيه نص تحذير مع رقم مؤكد.
         'unconfirmed_reason': ((' · '.join(reasons) if reasons else 'الأسعار مش مؤكدة')
                                if not is_confirmed else None),
+        # 'fresh' = المقارنة بين قراءتين قريبتين في الوقت، 'stale_secondary' =
+        # المصدر التاني واقف فالمقارنة متأخرة (مش خلاف سعر).
+        'check': 'stale_secondary' if secondary_stale is not None else 'fresh',
+        'secondary_age_minutes': secondary_stale,
+        'stale_check': stale_check,
         'single_source': single_source,
         'gaps': gaps,
         'source_lag': source_lag,
@@ -412,7 +453,7 @@ def build():
         'mismatches': mismatches,
         'notes': notes,
         'errors': errors,
-        'rule': 'المكتوب هو آخر صف محفوظ في نقطة القراءات (نفس اللي صفحة السوق بتقرا منه) — ولو الصف أقدم من ٤٥ دقيقة قراءة جديدة من جولد بيليون. الفرق مع الذهب اليوم متخزن في gaps. الرقم مؤكد لما الفرق لحد CONFIRM_TOLERANCE_PCT (٠.٥٪) — فرق محلات طبيعي. الفرق الأكبر أو غياب مصدر: confirmed=false ومعه unconfirmed_reason والفرق في mismatches. الكتابة بتتوقف بس لو المصدر الأساسي نفسه فشل.',
+        'rule': 'المكتوب هو آخر صف محفوظ في نقطة القراءات (نفس اللي صفحة السوق بتقرا منه) — ولو الصف أقدم من ٤٥ دقيقة قراءة جديدة من جولد بيليون. الفرق مع الذهب اليوم متخزن في gaps. الرقم مؤكد لما الفرق لحد CONFIRM_TOLERANCE_PCT (٠.٥٪) — فرق محلات طبيعي. الفرق الأكبر — لما المصدر التاني يكون قراءته قريبة في الوقت (لحد ١٠ دقايق) — confirmed=false ومعه unconfirmed_reason والفرق في mismatches. لو المصدر التاني نفسه واقف، المقارنة بتتسجل في stale_check والرقم بيفضل مؤكد من المصدر الأساسي، والتقرير بيقول إن المصدر واقف. الكتابة بتتوقف بس لو المصدر الأساسي نفسه فشل.',
     }
     return doc
 
