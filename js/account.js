@@ -50,6 +50,7 @@
     '.acct-sw.on i{right:23px}' +
     '.acct-note{background:#fff7e6;border:1px solid #f0d59a;border-radius:12px;padding:10px 14px;font-size:.9rem;margin-top:10px}' +
     '.acct-danger{color:#b91c1c;font-weight:800}' +
+    '@media (min-width:780px){#sh .acct-sheet{max-width:640px}}' +
     '</style>';
 
   function initials(n) { n = String(n || '').trim(); return n ? n.slice(0, 1).toUpperCase() : '؟'; }
@@ -78,7 +79,7 @@
   }
 
   function signInBox() {
-    return '<div class="art"><div class="bar"><button onclick="closeSheet()">رجوع</button></div>' +
+    return '<div class="art acct-sheet"><div class="bar"><button onclick="closeSheet()">رجوع</button></div>' +
       '<h3>حسابي في مِرصد</h3>' +
       '<p class="mut">سجّل الدخول بجوجل عشان محفوظاتك وتنبيهاتك تفضل معاك على الموبايل والمتصفح.</p>' +
       '<div id="acctG" style="min-height:44px"></div>' +
@@ -89,7 +90,7 @@
 
   function profileBox() {
     var u = A.user || {};
-    return '<div class="art"><div class="bar"><button onclick="closeSheet()">رجوع</button></div>' +
+    return '<div class="art acct-sheet"><div class="bar"><button onclick="closeSheet()">رجوع</button></div>' +
       '<div class="acct-hero">' + (u.picture ? '<img src="' + e(u.picture) + '" alt="" referrerpolicy="no-referrer">' : '<span class="av">' + e(initials(u.name || u.email)) + '</span>') +
       '<div><b>' + e(u.name || 'بدون اسم') + '</b><small>' + e(u.email || '') + '</small></div></div>' +
       '<div class="acct-row"><div><b>المحفوظات</b><small>متزامنة مع حسابك</small></div><button class="pb" style="width:auto;padding:6px 16px" onclick="acctSync(1)">مزامنة</button></div>' +
@@ -194,7 +195,7 @@
         var on = picked.indexOf(c) >= 0;
         return '<label><input type="checkbox" class="acct-cat" value="' + e(c) + '"' + (on ? ' checked' : '') + '> ' + e(label(c)) + '</label>';
       }).join('');
-      window.sheet('<div class="art"><div class="bar"><button onclick="closeSheet()">رجوع</button></div><h3>التنبيهات</h3>' +
+      window.sheet('<div class="art acct-sheet"><div class="bar"><button onclick="closeSheet()">رجوع</button></div><h3>التنبيهات</h3>' +
         '<div class="acct-row"><div><b>تشغيل التنبيهات</b><small>إيقافها بيوقف كل الإشعارات على حسابك</small></div>' +
         '<button id="acctEn" class="acct-sw' + (p.enabled ? ' on' : '') + '" onclick="acctToggleEn()"><i></i></button></div>' +
         '<p class="mut" style="margin:10px 0 4px">اختار الأقسام اللي عاوز تنبيه بيها. لو ما اخترتش حاجة، هتوصلك تنبيهات بكل الأخبار.</p>' +
@@ -227,7 +228,7 @@
   }
 
   function acctDeleteSheet() {
-    window.sheet('<div class="art"><div class="bar"><button onclick="closeSheet()">رجوع</button></div><h3>حذف الحساب</h3>' +
+    window.sheet('<div class="art acct-sheet"><div class="bar"><button onclick="closeSheet()">رجوع</button></div><h3>حذف الحساب</h3>' +
       '<p>هيتحذف حسابك نهائيًا: بيانات الحساب، والمحفوظات، وتنبيهاتك، وكل الجلسات على كل الأجهزة. مفيش رجوع بعد التأكيد.</p>' +
       '<button class="pb" style="width:100%;background:#b91c1c;margin-top:8px" onclick="acctDeleteNow()">تأكيد حذف الحساب</button>' +
       '<p class="mut" style="margin-top:12px;font-size:.85rem">لو عايز تفاصيل أكتر، <a href="https://elsayedabosama1-cmyk.github.io/mirsad-news/delete-account.html" target="_blank" rel="noopener">صفحة حذف الحساب</a>.</p></div>');
