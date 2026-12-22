@@ -61,7 +61,8 @@ async function verifyGoogleIdToken(token, audience, expectedNonce) {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return null;
   return { googleSub: String(claims.sub).slice(0, 255), email, name: cleanText(claims.name, 160) || email.split("@")[0], picture: /^https:\/\//i.test(claims.picture || "") ? cleanText(claims.picture, 2048) : "" };
 }
-async function rateAllowed(env, key, limit, windowSeconds) {\n  const now = Math.floor(Date.now() / 1000), start = now - windowSeconds;\n  const row = await env.DB.prepare(`INSERT INTO account_rate_limits (rate_key,window_start,hit_count) VALUES (?1,?2,1)\n    ON CONFLICT(rate_key) DO UPDATE SET hit_count=CASE WHEN account_rate_limits.window_start<=?3 THEN 1 ELSE account_rate_limits.hit_count+1 END,\n    window_start=CASE WHEN account_rate_limits.window_start<=?3 THEN ?2 ELSE account_rate_limits.window_start END\n    RETURNING hit_count`).bind(key, now, start).first();\n  return !!row && row.hit_count <= limit;\n}\nasync function issueSession(env, userId) {
+async function rateAllowed(env, key, limit, windowSeconds) {
+  const now = Math.floor(Date.now() / 1000), start = now - windowSeconds;\n  const row = await env.DB.prepare(`INSERT INTO account_rate_limits (rate_key,window_start,hit_count) VALUES (?1,?2,1)\n    ON CONFLICT(rate_key) DO UPDATE SET hit_count=CASE WHEN account_rate_limits.window_start<=?3 THEN 1 ELSE account_rate_limits.hit_count+1 END,\n    window_start=CASE WHEN account_rate_limits.window_start<=?3 THEN ?2 ELSE account_rate_limits.window_start END\n    RETURNING hit_count`).bind(key, now, start).first();\n  return !!row && row.hit_count <= limit;\n}\nasync function issueSession(env, userId) {
   const token = randomToken(), hash = await sha256(token), now = Math.floor(Date.now() / 1000);
   await env.DB.prepare("INSERT INTO account_sessions (token_hash,user_id,created_at,expires_at) VALUES (?1,?2,?3,?4)")
     .bind(hash, userId, now, now + SESSION_TTL).run();
