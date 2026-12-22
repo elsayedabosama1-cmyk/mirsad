@@ -7,11 +7,12 @@ gold.py — مصدر أسعار الذهب المحلي لمنصة مِرصد.
   1) جولد بيليون: https://goldbullioneg.com/wp-json/gbs/prices  (JSON رسمي للصفحة)
   2) الذهب اليوم: https://dahabalyoum.com/prices/gold/eg/  (صفحة مصر، تحديث كل ساعة)
 
-القاعدة: الرقم بيتكتب في data/gold.json بس لما المصدرين يتفقوا، أو يختلفوا بفرق
-صغير (لحد LAG_TOLERANCE = ٢ جنيه) بيتحسب تأخير تحديث وبيتسجل في source_lag. الفرق
-الأكبر من كده خلاف حقيقي: بنكتب رقم جولد بيليون مع confirmed=false وبنكتب الفرق
-والرقم التاني في mismatches — ممنوع متوسط صامت، وممنوع رقم من مصدر واحد يتقدم على
-إنه مؤكد من اتنين.
+القاعدة: جولد بيليون هو المصدر الأساسي، والملف بيتكتب دايمًا برقمه — اختلاف المصدرين
+مش سبب لوقف الكتابة. الفرق مع الذهب اليوم بيتحسب ويتخزن في gaps، وقرار التأكيد على
+النسبة: فرق لحد CONFIRM_TOLERANCE_PCT (٠.٥٪) = فرق محلات طبيعي فـ confirmed=true،
+والفرق الأكبر = confirmed=false مع سبب واضح في unconfirmed_reason والفرق في
+mismatches. ممنوع متوسط صامت، وممنوع رقم من مصدر واحد يتقدم على إنه مؤكد من اتنين.
+الكتابة بتتوقف بس لو المصدر الأساسي نفسه فشل — عشان مايتكتبش ملف بأرقام ناقصة.
 
 الاستخدام:
   python3 scripts/gold.py --print
@@ -35,11 +36,10 @@ DAHAB_URL = 'https://dahabalyoum.com/prices/gold/eg/'
 DAHAB_API = 'https://dahabalyoum.com/wp-json/pm/v1/prices/current?country=EG'
 UA = 'Mozilla/5.0 (compatible; MirsadBot/1.0; +https://elsayedabosama1-cmyk.github.io/mirsad-news/)'
 
-# سقف فرق المصدرين اللي بنعتبره تأخير تحديث مش خلاف: نفس السقف اللي
-# scripts/publish_gold_note.py بيستخدمه في نشر الكروت (٢ جنيه). الفرق الأكبر
-# من كده بيفضل خلاف حقيقي: الرقم يبقى confirmed=false والملف مايتكتبش مع
-# --require-confirmed.
-LAG_TOLERANCE = 2
+# سقف فرق المصدرين اللي بنعتبره فرق محلات طبيعي مش خلاف: نسبة مئوية من سعر
+# جولد بيليون. لحد السقف ده الرقم confirmed=true؛ فوقه confirmed=false والسبب
+# بيتكتب في unconfirmed_reason والفرق في mismatches — والملف بيتكتب في الحالتين.
+CONFIRM_TOLERANCE_PCT = 0.5
 
 # مفاتيح العيارات في المخرجات، ووصف المصدر لكل واحد
 KARATS = ['24', '22', '21', '18', '14']
@@ -172,6 +172,7 @@ def build():
     now = dt.datetime.now(TZ)
     read_at = now.replace(microsecond=0).isoformat()
     errors, gb, dh = [], None, None
+    notes = []
     try:
         gb = bullion()
     except Exception as e:  # noqa: BLE001
@@ -196,7 +197,7 @@ def build():
         notes.append('الذهب اليوم: صفوف is_fallback اتشالت (%s) — الرقم مش متأكد'
                      % ', '.join(dh['fallback_rows']))
 
-    karats, mismatches, notes, single_source, source_lag = {}, [], [], [], []
+    karats, mismatches, single_source, source_lag, gaps, reasons = {}, [], [], [], [], []
     for k in KARATS:
         a = (gb or {}).get('karats', {}).get(k)
         b = (dh or {}).get('karats', {}).get(k)
@@ -208,56 +209,72 @@ def build():
             karats[k] = None
             continue
         if a is not None and b is not None:
-            gap = abs(a['sell'] - b['sell'])
-            if gap == 0 and a.get('buy') == b.get('buy'):
-                karats[k] = {'sell': a['sell'], 'buy': a['buy'], 'confirmed': True}
-            elif gap <= LAG_TOLERANCE:
-                # فرق صغير = تأخير تحديث بين المصدرين مش خلاف. بناخد رقم
-                # جولد بيليون وبنكتب الفرق في source_lag للمراجعة.
-                karats[k] = {'sell': a['sell'], 'buy': a['buy'], 'confirmed': True}
-                source_lag.append({
-                    'field': 'karat ' + k,
-                    'bullion': a,
-                    'dahabalyoum': b,
-                    'gap_egp': a['sell'] - b['sell'],
-                    'gap_pct': round((a['sell'] - b['sell']) / b['sell'] * 100, 3) if b.get('sell') else None,
-                })
+            # الفرق بيتحسب ويتخزن دايمًا، وقرار التأكيد على النسبة مش على التطابق:
+            # فرق لحد CONFIRM_TOLERANCE_PCT فرق محلات طبيعي، والأكبر خلاف حقيقي.
+            gap_egp = a['sell'] - b['sell']
+            gap_pct = abs(gap_egp) / a['sell'] * 100 if a.get('sell') else None
+            ok = gap_pct is not None and gap_pct <= CONFIRM_TOLERANCE_PCT
+            karats[k] = {'sell': a['sell'], 'buy': a['buy'], 'confirmed': ok}
+            row = {'field': 'karat ' + k, 'bullion': a, 'dahabalyoum': b,
+                   'gap_egp': gap_egp,
+                   'gap_pct': round(gap_pct, 3) if gap_pct is not None else None}
+            gaps.append(row)
+            if ok:
+                if gap_egp or a.get('buy') != b.get('buy'):
+                    source_lag.append(dict(row))
             else:
-                karats[k] = {'sell': a['sell'], 'buy': a['buy'], 'confirmed': False}
-                mismatches.append({
-                    'field': 'karat ' + k,
-                    'bullion': a,
-                    'dahabalyoum': b,
-                    'gap_egp': a['sell'] - b['sell'],
-                    'gap_pct': round((a['sell'] - b['sell']) / b['sell'] * 100, 3) if b.get('sell') else None,
-                })
+                mismatches.append(dict(row))
+                reasons.append('عيار %s: فرق %.2f٪ مع الذهب اليوم (أكبر من %.1f٪)'
+                               % (k, gap_pct or 0, CONFIRM_TOLERANCE_PCT))
         else:
             only = a or b
             karats[k] = {'sell': only.get('sell'), 'buy': only.get('buy'), 'confirmed': False}
             who = 'bullion' if a else 'dahabalyoum'
             if who == 'bullion':
                 notes.append('عيار %s: الذهب اليوم مش بينشره، فالرقم من جولد بيليون لوحده' % k)
+                reasons.append('عيار %s: الذهب اليوم مش ناشره — مفيش تأكيد من مصدر تاني' % k)
+            else:
+                reasons.append('عيار %s: جولد بيليون مش ناشره — الرقم من الذهب اليوم لوحده' % k)
             single_source.append({'field': 'karat ' + k, 'source': who, 'value': only})
 
     pa, pb = (gb or {}).get('pound'), (dh or {}).get('pound')
-    if pa and pb and abs(pa['sell'] - pb['sell']) <= LAG_TOLERANCE:
-        pound = {'sell': pa['sell'], 'buy': pa.get('buy'), 'confirmed': True}
-        if pa['sell'] != pb['sell']:
-            source_lag.append({'field': 'pound', 'bullion': pa, 'dahabalyoum': pb,
-                               'gap_egp': pa['sell'] - pb['sell']})
+    if pa and pb:
+        gap_egp = pa['sell'] - pb['sell']
+        gap_pct = abs(gap_egp) / pa['sell'] * 100 if pa.get('sell') else None
+        ok = gap_pct is not None and gap_pct <= CONFIRM_TOLERANCE_PCT
+        pound = {'sell': pa['sell'], 'buy': pa.get('buy'), 'confirmed': ok}
+        row = {'field': 'pound', 'bullion': pa, 'dahabalyoum': pb,
+               'gap_egp': gap_egp,
+               'gap_pct': round(gap_pct, 3) if gap_pct is not None else None}
+        gaps.append(row)
+        if ok:
+            if gap_egp or pa.get('buy') != pb.get('buy'):
+                source_lag.append(dict(row))
+        else:
+            mismatches.append(dict(row))
+            reasons.append('الجنيه الذهب: فرق %.2f٪ مع الذهب اليوم (أكبر من %.1f٪)'
+                           % (gap_pct or 0, CONFIRM_TOLERANCE_PCT))
     elif pa:
         pound = {'sell': pa['sell'], 'buy': pa.get('buy'), 'confirmed': False}
-        if pb and abs(pb['sell'] - pa['sell']) > LAG_TOLERANCE:
-            mismatches.append({'field': 'pound', 'bullion': pa, 'dahabalyoum': pb,
-                               'gap_egp': pa['sell'] - pb['sell']})
+        single_source.append({'field': 'pound', 'source': 'bullion',
+                              'value': {'sell': pa.get('sell'), 'buy': pa.get('buy')}})
+        reasons.append('الجنيه الذهب: الذهب اليوم مش ناشره — مفيش تأكيد من مصدر تاني')
     elif pb:
         pound = {'sell': pb['sell'], 'buy': pb.get('buy'), 'confirmed': False}
-    if pound and not (pa and pb):
-        single_source.append({'field': 'pound', 'source': 'bullion' if pa else 'dahabalyoum',
-                              'value': {'sell': pound.get('sell'), 'buy': pound.get('buy')}})
+        single_source.append({'field': 'pound', 'source': 'dahabalyoum',
+                              'value': {'sell': pb.get('sell'), 'buy': pb.get('buy')}})
+        reasons.append('الجنيه الذهب: جولد بيليون مش ناشره — الرقم من الذهب اليوم لوحده')
     else:
         pound = None
+        reasons.append('الجنيه الذهب: مش متاح من المصدرين')
+    if not gb:
+        reasons.append('جولد بيليون مش مقروء')
+    if not dh:
+        reasons.append('الذهب اليوم مش مقروء — مفيش تأكيد من مصدر تاني')
+    if errors:
+        reasons.append('خطأ في القراءة: ' + '; '.join(errors))
 
+    is_confirmed = not mismatches and not errors and bool(gb) and bool(dh)
     doc = {
         'updated': int(now.timestamp() * 1000),
         # updatedAt = آخر مرة الأرقام نفسها اتغيرت. checkedAt = آخر مرة المصدرين
@@ -274,8 +291,12 @@ def build():
         'goldPound': (pound or {}).get('sell'),
         'ounceUsd': (gb or {}).get('ounce', {}).get('sell') if gb else None,
         'usdGoldDollar': (gb or {}).get('usd', {}).get('sell') if gb else None,
-        'confirmed': not mismatches and not errors and bool(gb) and bool(dh),
+        'confirmed': is_confirmed,
+        # السبب بيتكتب بس لما الرقم مش مؤكد — عشان مايبقاش فيه نص تحذير مع رقم مؤكد.
+        'unconfirmed_reason': ((' · '.join(reasons) if reasons else 'الأسعار مش مؤكدة')
+                               if not is_confirmed else None),
         'single_source': single_source,
+        'gaps': gaps,
         'source_lag': source_lag,
         'sources': {
             'bullion': {'url': BULLION_URL, 'readAt': read_at, 'ok': bool(gb)},
@@ -287,7 +308,7 @@ def build():
         'mismatches': mismatches,
         'notes': notes,
         'errors': errors,
-        'rule': 'الرقم مؤكد لما المصدرين يتفقوا، أو يختلفوا بفرق لحد LAG_TOLERANCE جنيه (تأخير تحديث) وبيتسجل في source_lag. الفرق الأكبر خلاف حقيقي: المكتوب رقم جولد بيليون ومعه confirmed=false والفرق في mismatches.',
+        'rule': 'المكتوب دايمًا رقم جولد بيليون (المصدر الأساسي)، والفرق مع الذهب اليوم متخزن في gaps. الرقم مؤكد لما الفرق لحد CONFIRM_TOLERANCE_PCT (٠.٥٪) — فرق محلات طبيعي. الفرق الأكبر أو غياب مصدر: confirmed=false ومعه unconfirmed_reason والفرق في mismatches. الكتابة بتتوقف بس لو المصدر الأساسي نفسه فشل.',
     }
     return doc
 
@@ -313,8 +334,14 @@ def main():
     args = ap.parse_args()
 
     doc = build()
-    # قاعدة صارمة: الملف مايتكتبش من قراءة ناقصة أو مصدر واحد. لو المصدرين
-    # اختلفوا أو واحد منهم فشل، بنفشل بصوت عالي ونسيب آخر ملف سليم زي ما هو.
+    # المصدر الأساسي فشل أو مافيش عيار ٢١: مايتكتبش ملف بأرقام ناقصة، وآخر ملف
+    # سليم يفضل زي ما هو. اختلاف المصدرين لوحده مش سبب لوقف الكتابة.
+    if not ((doc.get('sources') or {}).get('bullion') or {}).get('ok') or doc.get('gold21') is None:
+        print('مرفوض: جولد بيليون (المصدر الأساسي) مش مقروء — مفيش كتابة والملف القديم اتساب زي ما هو', file=sys.stderr)
+        print(json.dumps({'errors': doc.get('errors')}, ensure_ascii=False, indent=2), file=sys.stderr)
+        return 2
+    # --require-confirmed لسه موجودة للتوافق، بس الوركفلو مابيستخدمهاش: الكتابة
+    # بتحصل في كل الأحوال، والقرار بيتسجل في confirmed/unconfirmed_reason.
     if args.require_confirmed and not doc['confirmed']:
         print('مرفوض: الأسعار مش مؤكدة من المصدرين — الملف القديم اتساب زي ما هو', file=sys.stderr)
         print(json.dumps({'mismatches': doc['mismatches'], 'errors': doc['errors'],
