@@ -108,8 +108,12 @@ fun HomeScreen(vm: AppVm, push: (Dest) -> Unit) {
     val items = s.news?.items ?: emptyList()
     val urgent = items.firstOrNull { it.cat == "عاجل" && it.at > 0L && it.at >= System.currentTimeMillis() - 24L * 60L * 60L * 1000L }
     val egyptianCategories = setOf("أخبار مصر", "محافظة الغربية", "المحلة الكبرى", "المحليات", "سياسة وبرلمان", "اقتصاد وأعمال", "حوادث وقضايا", "صحة", "تعليم", "رياضة")
-    val homeItems = items.sortedWith(compareByDescending<NewsItem> { it.cat in egyptianCategories }.thenByDescending { it.at })
-    val featured = homeItems.firstOrNull { it.img.isNotEmpty() } ?: homeItems.firstOrNull()
+    val egyptianItems = items.filter { it.cat in egyptianCategories }.sortedByDescending { it.at }
+    val homeItems = egyptianItems + items.filterNot { it.cat in egyptianCategories }
+    val featured = egyptianItems.firstOrNull { it.img.isNotEmpty() }
+        ?: egyptianItems.firstOrNull()
+        ?: homeItems.firstOrNull { it.img.isNotEmpty() }
+        ?: homeItems.firstOrNull()
     val kws = Stats.keywords(items, 12)
     val coverage = Stats.topCoverage(items)
     val maxCov = coverage.maxOfOrNull { it.second } ?: 0
@@ -124,7 +128,6 @@ fun HomeScreen(vm: AppVm, push: (Dest) -> Unit) {
         }
         item { SearchBar { push(Dest.Search) } }
         item {
-            val ctx = androidx.compose.ui.platform.LocalContext.current
             GoldStrip(s.gold) { push(Dest.Gold) }
         }
         if (s.stale) item { OfflineBar(s.fetchedAt) { vm.load(true) } }
