@@ -61,9 +61,12 @@ jobs:
       - name: Check whitespace and patch integrity
         run: git diff --check
 
-      - name: Generate resolved Android dependency inventory
-        working-directory: android
-        run: gradle --no-daemon :app:dependencies --configuration releaseRuntimeClasspath > ../android-dependencies.txt
+      - name: Verify dependency versions are pinned
+        run: |
+          if grep -R -nE 'latest\\.(release|integration)|SNAPSHOT|:[0-9][^" ]*\\+' android --include='*.gradle' --include='*.toml'; then
+            echo "::error::Dynamic or snapshot dependency version detected"
+            exit 1
+          fi
 
       - name: Build debug and release APKs and run unit tests
         working-directory: android
