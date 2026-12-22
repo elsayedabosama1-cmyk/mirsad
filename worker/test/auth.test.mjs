@@ -247,6 +247,17 @@ check('endpoint 429 when IP bucket full', res.status === 429 && body.error.code 
 check('429 carries Retry-After', Number(res.headers.get('Retry-After')) > 0, String(res.headers.get('Retry-After')));
 check('429 keeps CORS', res.headers.get('Access-Control-Allow-Origin') === 'https://elsayedabosama1-cmyk.github.io');
 
+
+// ---------- حذف الحساب: المسار محمي ----------
+res = await worker.default.fetch(new Request('https://w.example/v1/me', { method: 'DELETE' }), { DB: {} });
+body = await res.json();
+check('DELETE /v1/me without session 401', res.status === 401 && body.error.code === 'unauthorized', res.status + ' ' + JSON.stringify(body));
+const emptyDb = { DB: { prepare: () => ({ bind: () => ({ first: async () => null, run: async () => ({ meta: { changes: 0 } }), all: async () => ({ results: [] }) }) }) } };
+res = await worker.default.fetch(new Request('https://w.example/v1/me', { method: 'DELETE', headers: { Authorization: 'Bearer nonsense' } }), emptyDb);
+check('DELETE /v1/me with unknown token 401', res.status === 401, String(res.status));
+res = await worker.default.fetch(new Request('https://w.example/v1/me', { method: 'PATCH' }), { DB: {} });
+check('PATCH /v1/me 405', res.status === 405, String(res.status));
+
 globalThis.fetch = realFetch;
 console.log(results.join('\n'));
 console.log(`\n${pass} passed, ${fail} failed`);

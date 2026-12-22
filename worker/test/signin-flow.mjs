@@ -5,9 +5,10 @@
 //   (الملف: {"id_token":"<Google ID token>","nonce":"<نفس الnonce اللي اتبعت لجوجل>"})
 //   أو: GOOGLE_ID_TOKEN=... GOOGLE_ID_NONCE=... node worker/test/signin-flow.mjs
 //
-// خيارات: --base <url>   (افتراضي: وركر mirsad-readings المنشور)
-//         --keep         (ميمسحش المحفوظ اللي اتضاف في الاختبار)
-//         --prefs-keep   (ميرجّعش التفضيلات زي ما كانت)
+// خيارات: --base <url>     (افتراضي: وركر mirsad-readings المنشور)
+//         --keep           (ميمسحش المحفوظ اللي اتضاف في الاختبار)
+//         --prefs-keep     (ميرجّعش التفضيلات زي ما كانت)
+//         --delete-account (بيحذف الحساب نهائيًا في آخر الاختبار — تحذير: مفيش رجوع)
 //
 // مبيطبعش التوكن ولا الجلسة في أي مخرجات.
 
@@ -53,6 +54,10 @@ async function call(method, path, body, token) {
   return { status: res.status, json, headers: res.headers };
 }
 
+if (flag('delete-account')) {
+  console.log('تحذير: --delete-account هيحذف الحساب صاحبه التوكن ده نهائيًا في آخر الاختبار.');
+  console.log('');
+}
 console.log('BASE: ' + BASE);
 console.log('نوع التوكن: ' + (idToken.split('.').length === 3 ? 'JWT بثلاث أجزاء' : 'صيغة غير متوقعة'));
 console.log('nonce: ' + (nonce ? 'موجود (' + nonce.length + ' حرف)' : 'مفيش'));
@@ -114,10 +119,21 @@ if (!flag('prefs-keep') && prefsBefore.json) {
   check('التفضيلات رجعت زي ما كانت', back.status === 200, String(back.status));
 }
 
-const logout = await call('POST', '/v1/auth/logout', undefined, token);
-check('POST /v1/auth/logout 200', logout.status === 200 && logout.json && logout.json.revoked === true, String(logout.status));
-const meAfter = await call('GET', '/v1/me', undefined, token);
-check('الجلسة اتلغت بعد الخروج (401)', meAfter.status === 401 && meAfter.json && meAfter.json.error && meAfter.json.error.code === 'session_revoked', meAfter.status + ' ' + JSON.stringify(meAfter.json && meAfter.json.error));
+if (flag('delete-account')) {
+  const del = await call('DELETE', '/v1/me', undefined, token);
+  check('DELETE /v1/me 200', del.status === 200 && del.json && del.json.deleted === true, del.status + ' ' + JSON.stringify(del.json));
+  check('الحذف رجّع عدّادات', !!del.json && !!del.json.removed && typeof del.json.removed.sessions === 'number', JSON.stringify(del.json && del.json.removed));
+  const meGone = await call('GET', '/v1/me', undefined, token);
+  check('الجلسة ماتت مع الحذف (401)', meGone.status === 401, meGone.status + ' ' + JSON.stringify(meGone.json && meGone.json.error));
+  const again = await call('DELETE', '/v1/me', undefined, token);
+  check('حذف تاني بنفس الجلسة 401', again.status === 401, String(again.status));
+  console.log('\nالحساب ' + (del.json && del.json.user_id) + ' اتحذف نهائيًا: ' + JSON.stringify(del.json && del.json.removed));
+} else {
+  const logout = await call('POST', '/v1/auth/logout', undefined, token);
+  check('POST /v1/auth/logout 200', logout.status === 200 && logout.json && logout.json.revoked === true, String(logout.status));
+  const meAfter = await call('GET', '/v1/me', undefined, token);
+  check('الجلسة اتلغت بعد الخروج (401)', meAfter.status === 401 && meAfter.json && meAfter.json.error && meAfter.json.error.code === 'session_revoked', meAfter.status + ' ' + JSON.stringify(meAfter.json && meAfter.json.error));
+}
 
 console.log(out.join('\n'));
 console.log('\n' + pass + ' passed, ' + fail + ' failed');

@@ -452,13 +452,15 @@ async function rateLimit(env, bucket, client, max, windowSec) {
   const nowMs = Date.now();
   const since = new Date(nowMs - windowSec * 1000).toISOString().replace(/\.\d+Z$/, 'Z');
   let used = 0;
+  const stale = new Date(nowMs - 3600000).toISOString().replace(/\.\d+Z$/, 'Z');
   try {
     const res = await env.DB.batch([
+      env.DB.prepare('DELETE FROM auth_attempts WHERE at < ?').bind(stale),
       env.DB.prepare('DELETE FROM auth_attempts WHERE bucket = ? AND client = ? AND at < ?').bind(bucket, client, since),
       env.DB.prepare('SELECT COUNT(*) AS c FROM auth_attempts WHERE bucket = ? AND client = ?').bind(bucket, client),
     ]);
-    const last = Array.isArray(res) ? res[res.length - 1] : null;
-    const rows = last && last.results ? last.results : [];
+    const cnt = Array.isArray(res) ? res[2] : null;
+    const rows = cnt && cnt.results ? cnt.results : [];
     used = rows.length ? Number(rows[0].c) : 0;
   } catch (e) {
     console.error('ratelimit: ' + (e && e.message ? e.message : e));
@@ -474,12 +476,6 @@ async function rateLimit(env, bucket, client, max, windowSec) {
     await env.DB.prepare('INSERT INTO auth_attempts (bucket, client, at) VALUES (?,?,?)').bind(bucket, client, isoNow()).run();
   } catch (e) {
     console.error('ratelimit insert: ' + (e && e.message ? e.message : e));
-  }
-  if (Math.random() < 0.01) {
-    try {
-      await env.DB.prepare('DELETE FROM auth_attempts WHERE at < ?')
-        .bind(new Date(nowMs - 86400000).toISOString().replace(/\.\d+Z$/, 'Z')).run();
-    } catch (e) { /* تنظيف دوري اختياري */ }
   }
   return { allowed: true, used: used + 1, max };
 }
@@ -608,6 +604,60 @@ async function meRoute(request, env, cors) {
   if (auth.error) return apiError(auth.error.code, auth.error.message, auth.error.status, cors);
   const cnt = await env.DB.prepare('SELECT COUNT(*) AS c FROM favorites WHERE user_id = ?').bind(auth.user.id).first();
   return apiJson({ user: publicUser(auth.user), favorites_count: cnt ? Number(cnt.c) : 0 }, 200, cors);
+}
+
+// حذف الحساب نهائيًا: المستخدم وكل صفوفه (محفوظات، تفضيلات، جلسات) — حذف فعلي مش تعطيل.
+async function deleteMe(request, env, cors) {
+  const auth = await requireUser(env, request);
+  if (auth.error) return apiError(auth.error.code, auth.error.message, auth.error.status, cors);
+  const userId = auth.user.id;
+
+  const subRow = await env.DB.prepare('SELECT google_sub FROM users WHERE id = ?').bind(userId).first();
+  const sub = subRow && subRow.google_sub ? String(subRow.google_sub) : '';
+
+  const before = await env.DB.prepare(
+    `SELECT (SELECT COUNT(*) FROM favorites WHERE user_id = ?) AS favorites,
+            (SELECT COUNT(*) FROM notification_prefs WHERE user_id = ?) AS prefs,
+            (SELECT COUNT(*) FROM sessions WHERE user_id = ?) AS sessions`,
+  ).bind(userId, userId, userId).first();
+
+  // الأبناء الأول وبعدين المستخدم — بيشتغل سواء الـCASCADE مفعّل أو لأ.
+  const stmts = [
+    env.DB.prepare('DELETE FROM favorites WHERE user_id = ?').bind(userId),
+    env.DB.prepare('DELETE FROM notification_prefs WHERE user_id = ?').bind(userId),
+    env.DB.prepare('DELETE FROM sessions WHERE user_id = ?').bind(userId),
+    env.DB.prepare('DELETE FROM users WHERE id = ?').bind(userId),
+  ];
+  if (sub) stmts.push(env.DB.prepare("DELETE FROM auth_attempts WHERE bucket = 'google_sub' AND client = ?").bind(sub));
+  await env.DB.batch(stmts);
+
+  const after = await env.DB.prepare(
+    `SELECT (SELECT COUNT(*) FROM users WHERE id = ?) AS users,
+            (SELECT COUNT(*) FROM favorites WHERE user_id = ?) AS favorites,
+            (SELECT COUNT(*) FROM notification_prefs WHERE user_id = ?) AS prefs,
+            (SELECT COUNT(*) FROM sessions WHERE user_id = ?) AS sessions`,
+  ).bind(userId, userId, userId, userId).first();
+
+  const leftover = after
+    ? Number(after.users) + Number(after.favorites) + Number(after.prefs) + Number(after.sessions)
+    : 0;
+  if (leftover > 0) {
+    console.error('deleteMe: leftover rows ' + JSON.stringify(after));
+    return apiError('delete_incomplete', 'الحذف ما اكتملش. جرّب تاني، ولو تكرر بلّغ الدعم.', 500, cors);
+  }
+
+  const extra = { ...cors };
+  extra['Set-Cookie'] = `${SESSION_COOKIE}=; HttpOnly; Secure; SameSite=None; Path=/; Max-Age=0`;
+  return apiJson({
+    deleted: true,
+    user_id: userId,
+    removed: {
+      favorites: before ? Number(before.favorites) : 0,
+      prefs: before ? Number(before.prefs) : 0,
+      sessions: before ? Number(before.sessions) : 0,
+    },
+    at: isoNow(),
+  }, 200, extra);
 }
 
 async function favoritesList(request, env, cors) {
@@ -741,6 +791,7 @@ async function handleAuth(request, env, url) {
 
   if (path === '/v1/me') {
     if (method === 'GET') return meRoute(request, env, cors);
+    if (method === 'DELETE') return deleteMe(request, env, cors);
     return apiError('method_not_allowed', 'الطريقة مش مدعومة.', 405, cors);
   }
 
@@ -816,4 +867,4 @@ export default {
 };
 
 // للاختبارات فقط — الـruntime بيتجاهل التصديرات الإضافية دي.
-export const __test = { verifyGoogleIdToken, corsFor, isAuthPath, prefsResponse, cleanArticleId, rateLimit, nonceProblem, clientIp, authGoogle };
+export const __test = { verifyGoogleIdToken, corsFor, isAuthPath, prefsResponse, cleanArticleId, rateLimit, nonceProblem, clientIp, authGoogle, deleteMe };

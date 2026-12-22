@@ -108,6 +108,9 @@ Variables and Secrets ← Add ← نوع **Secret** ← الاسم `GOOGLE_CLIEN
 
   مع هيدر `Retry-After` بالثواني، و`429`.
 - الIP بيتقرأ من `CF-Connecting-IP`.
+- الاحتفاظ: أي صف في `auth_attempts` أقدم من ساعة بيتشال حتميًا مع أول محاولة دخول جديدة
+  (مفيش IP متخزن للأبد)، وصفوف المفتاح نفسه بتتشال مع كل فحص. حذف الحساب بيشيل كمان
+  صفوف `google_sub` بتاعته.
 - الواجهة: عند `429` تعرض "جرّب بعد شوية" وتستنى `retry_after`، ومتعملش retry تلقائي سريع.
 - طلبات `OPTIONS` (preflight) مش بتتحسب. متغير بصفر أو فاضي = الحد متوقف.
 - الحد بيتطبق على `/v1/auth/google` بس؛ باقي مسارات الحساب محمية بالجلسة.
@@ -176,6 +179,33 @@ Variables and Secrets ← Add ← نوع **Secret** ← الاسم `GOOGLE_CLIEN
   "favorites_count": 3
 }
 ```
+
+### `DELETE /v1/me`
+
+حذف الحساب نهائيًا (حذف فعلي، مش تعطيل). بيمسح المستخدم وكل صفوفه: المحفوظات، تفضيلات
+الإشعارات، وكل الجلسات على كل الأجهزة. الجلسة اللي بعتت الطلب بتتلغي في نفس اللحظة، وأي
+جلسة تانية لنفس المستخدم بترجع `401 unauthorized` بعد كده.
+
+**200**
+
+```json
+{
+  "deleted": true,
+  "user_id": "u_9f2c...",
+  "removed": { "favorites": 12, "prefs": 1, "sessions": 3 },
+  "at": "2026-12-22T10:15:00Z"
+}
+```
+
+- الكود بيمسح الأبناء صراحةً (محفوظات ← تفضيلات ← جلسات ← المستخدم) في عملية واحدة، وبيعيد
+  العدّ بعدها للتأكد إن مفيش أي صف فاضل. لو فيه صف فاضل بيرجع `500 delete_incomplete`
+  بدل ما يدّعي النجاح.
+- بيتمسح كمان عدّاد المحاولات الخاص بالحساب (`auth_attempts` bucket `google_sub`).
+- بيبعت `Set-Cookie` بيمسح كوكي الجلسة.
+- الحذف مبيرجعش: نفس حساب جوجل لو دخل تاني بيعمل حساب جديد من الصفر.
+
+**أخطاء:** `401 unauthorized` / `session_expired` / `session_revoked` لو الجلسة مش صالحة ·
+`500 delete_incomplete` لو الحذف ما اكتملش.
 
 ### `GET /v1/favorites`
 
@@ -263,6 +293,7 @@ Variables and Secrets ← Add ← نوع **Secret** ← الاسم `GOOGLE_CLIEN
 | `nonce_required` | 401 | مفيش nonce في الطلب ولا في التوكن |
 | `nonce_mismatch` | 401 | الـnonce مش مطابق |
 | `rate_limited` | 429 | تعدّيت حد المحاولات (شوف `retry_after` و`Retry-After`) |
+| `delete_incomplete` | 500 | حذف الحساب ما اكتملش (صفوف فاضلة) — إعادة المحاولة أو بلاغ للدعم |
 | `method_not_allowed` | 405 | طريقة غير مدعومة على المسار |
 | `not_found` | 404 | مسار غير موجود جوه `/v1/auth`, `/v1/me`, `/v1/favorites`, `/v1/prefs` |
 | `auth_not_configured` | 503 | `GOOGLE_CLIENT_ID` مش متظبط |
@@ -297,12 +328,31 @@ Variables and Secrets ← Add ← نوع **Secret** ← الاسم `GOOGLE_CLIEN
 | جدول | الأعمدة المهمة |
 |---|---|
 | `users` | `id` (u_…), `google_sub` (UNIQUE), `email`, `email_verified`, `name`, `picture`, `created_at`, `updated_at`, `last_login_at` |
-| `sessions` | `token_hash` (PK, SHA-256), `user_id` → users, `created_at`, `expires_at`, `last_seen_at`, `user_agent`, `revoked_at` |
+| `sessions` | `token_hash` (PK, SHA-256), `user_id` → users, `created_at`, `expires_at`, `last_seen_at`, `user_agent` (أول ٢٠٠ حرف، للأمان والتشخيص)، `revoked_at` |
 | `favorites` | PK (`user_id`, `article_id`), `created_at` — مربوطة بالمستخدم مش بالجهاز |
 | `notification_prefs` | `user_id` (PK), `enabled`, `prefs_json`, `updated_at` |
 | `auth_attempts` | `bucket` (`google_ip` / `google_sub`), `client`, `at` — عدّاد حد المحاولات |
 
 كل الجداول `ON DELETE CASCADE` على `user_id`.
+
+---
+
+## 5ب) حذف الحساب من برّه التطبيق (شرط Google Play)
+
+Google Play بيلزم إن أي تطبيق فيه حسابات يوفّر مسار حذف من غير ما المستخدم يدخل التطبيق.
+الصفحة موجودة في الريبو:
+
+- الملف: `delete-account.html`
+- الرابط بعد النشر: https://elsayedabosama1-cmyk.github.io/mirsad-news/delete-account.html
+
+بتشرح: الحذف من داخل التطبيق (الإعدادات ← الحساب ← حذف الحساب)، والمسار البديل بالبريد
+لمين مش قادر يدخل، وإيه اللي بيتمسح بالظبط وإيه اللي مش عندنا أصلًا.
+
+لازم كمان:
+
+1. رابط الصفحة يتحط في **Play Console ← App content ← Data deletion**.
+2. الصفحة تتشارك من سياسة الخصوصية أو من شاشة الحساب في التطبيق (الواجهة عندها الرابط).
+3. بريد الدعم `elsayed.app.support@gmail.com` يكون متابَع، لأن الطلبات بتيجي عليه.
 
 ---
 
@@ -319,7 +369,7 @@ Variables and Secrets ← Add ← نوع **Secret** ← الاسم `GOOGLE_CLIEN
 ## 7) الاختبارات
 
 ```bash
-node worker/test/auth.test.mjs   # ٣٥ اختبار: التوكن، CORS، الـnonce، وحد المحاولات — من غير أي سر حقيقي
+node worker/test/auth.test.mjs   # ٣٨ اختبار: التوكن، CORS، الـnonce، وحد المحاولات، وحماية مسار الحذف — من غير أي سر حقيقي
 ```
 
 ### اختبار الدخول بتوكن جوجل حقيقي
@@ -338,6 +388,7 @@ rm -f /tmp/signin.json
 ```
 
 خيارات: `--base <url>` (افتراضيًا الوركر المنشور)، `--keep` (يسيب المحفوظ اللي اتضاف)،
+`--delete-account` (بيحذف الحساب نهائيًا في آخر الاختبار ويتأكد إن الجلسة ماتت — مفيش رجوع)،
 `--prefs-keep` (ميرجّعش التفضيلات زي ما كانت). أو من متغيرات البيئة
 `GOOGLE_ID_TOKEN` و`GOOGLE_ID_NONCE`.
 
