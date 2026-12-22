@@ -302,18 +302,20 @@ class Repo(private val ctx: Context) {
     }
 
     suspend fun checkUpdate(): Update? {
-        val raw = Api.text("https://api.github.com/repos/elsayedabosama1-cmyk/mirsad/releases/tags/mirsad-apk")
-        val o = JSONObject(raw)
-        val assets = o.optJSONArray("assets") ?: return null
-        for (i in 0 until assets.length()) {
-            val a = assets.optJSONObject(i) ?: continue
-            val name = a.optString("name")
-            val m = Regex("""-(\d+)\.apk$""").find(name) ?: continue
-            val code = m.groupValues[1].toIntOrNull() ?: continue
-            val url = a.optString("browser_download_url")
-            if (url.isNotEmpty()) return Update(name, code, url)
-        }
-        return null
+        val manifest = JSONObject(
+            Api.text("https://elsayedabosama1-cmyk.github.io/policies/latest.json")
+        )
+        val app = manifest.optJSONObject("apps")?.optJSONObject("mirsad") ?: return null
+        val version = app.optString("version").trim()
+        val code = app.optInt("versionCode", 0)
+        val apk = app.optString("apk").trim()
+        if (version.isEmpty() || code <= 0 || apk.isEmpty()) return null
+
+        val parsedUrl = runCatching { URL(apk) }.getOrNull() ?: return null
+        if (parsedUrl.protocol != "https" || parsedUrl.host != "github.com") return null
+        if (!parsedUrl.path.contains("/releases/download/")) return null
+
+        return Update("مرصد $version", code, apk)
     }
 }
 
