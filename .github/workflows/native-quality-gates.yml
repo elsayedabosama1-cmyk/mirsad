@@ -110,8 +110,15 @@ jobs:
           "$APKSIGNER" verify --verbose --print-certs "$APK" | tee "$RUNNER_TEMP/mirsad-apksigner.txt"
           ACTUAL_FINGERPRINT="$(awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {print tolower($2); exit}' "$RUNNER_TEMP/mirsad-apksigner.txt" | tr -d ':[:space:]')"
           EXPECTED_FINGERPRINT="44c016ac638ba8b5ec7911770c21bfdd40cfaac43086ca88835b28b9d85ece67"
+          if [ -z "$ACTUAL_FINGERPRINT" ]; then
+            echo "::error::Could not extract the APK signer SHA-256 fingerprint from apksigner output."
+            echo "Available certificate summary:"
+            grep -E 'Signer #[0-9]+ certificate|certificate SHA-256 digest' "$RUNNER_TEMP/mirsad-apksigner.txt" || true
+            exit 1
+          fi
+          echo "APK signer certificate SHA-256: $ACTUAL_FINGERPRINT"
           if [ "$ACTUAL_FINGERPRINT" != "$EXPECTED_FINGERPRINT" ]; then
-            echo "::error::Release signing certificate fingerprint mismatch."
+            echo "::error::Release signing certificate fingerprint mismatch. Expected the configured original certificate; see the reported APK signer fingerprint above."
             exit 1
           fi
           echo "Verified release signing certificate fingerprint: $ACTUAL_FINGERPRINT"
