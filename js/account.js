@@ -36,7 +36,8 @@
   }
 
   var STYLE = '<style id="acctStyle">' +
-    '.acct-btn{display:inline-flex;align-items:center;gap:6px;border:0;background:transparent;color:inherit;font:inherit;cursor:pointer;padding:4px 6px;border-radius:10px}' +
+    '.acct-btn{display:inline-flex;align-items:center;gap:6px;border:0;background:#0e2147;color:#fff;font:inherit;cursor:pointer;padding:5px 10px;border-radius:999px;margin-inline-end:6px}' +
+    '.acct-btn.plain{background:transparent;padding:4px 4px}' +
     '.acct-btn .av{width:26px;height:26px;border-radius:50%;object-fit:cover;background:#c9a968;color:#0e2147;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px}' +
     '.acct-btn .nm{max-width:92px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;font-weight:700}' +
     '.acct-hero{display:flex;align-items:center;gap:12px;margin:6px 0 14px}' +
@@ -56,9 +57,9 @@
   function buttonHTML() {
     if (signed() && A.user) {
       var img = A.user.picture ? '<img class="av" src="' + e(A.user.picture) + '" alt="" referrerpolicy="no-referrer">' : '<span class="av">' + e(initials(A.user.name || A.user.email)) + '</span>';
-      return '<button class="acct-btn" onclick="acctSheet()" aria-label="حسابي">' + img + '<span class="nm">' + e(A.user.name || A.user.email) + '</span></button>';
+      return '<button class="acct-btn plain" onclick="acctSheet()" aria-label="حسابي" title="' + e(A.user.name || A.user.email) + '">' + img + '</button>';
     }
-    return '<button class="acct-btn" onclick="acctSheet()" aria-label="الدخول بجوجل" style="gap:8px"><span class="nm" style="font-weight:800">دخول</span><span class="av" style="background:#fff;border:1px solid #cbd5e1">' +
+    return '<button class="acct-btn" onclick="acctSheet()" aria-label="الدخول بجوجل"><span style="font-weight:800;font-size:13px">دخول</span><span class="av" style="background:#fff">' +
       '<svg width="15" height="15" viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M45 24c0-1.6-.1-2.7-.4-3.9H24v7.5h11.9c-.2 2-1.5 5-4.4 7l6.7 5.2C42.2 36 45 30.6 45 24z"/><path fill="#34A853" d="M24 46c6 0 11-2 14.6-5.4l-6.9-5.4C29.8 36.4 27.1 37.3 24 37.3c-5.9 0-10.9-3.9-12.7-9.3l-7.1 5.5C7.8 40.9 15.3 46 24 46z"/><path fill="#FBBC05" d="M11.3 28c-.5-1.4-.8-2.9-.8-4.5s.3-3.1.8-4.5l-7.1-5.5C2.8 16.4 2 20.1 2 23.5s.8 7.1 2.2 10z"/><path fill="#EA4335" d="M24 10.7c3.3 0 6.3 1.1 8.6 3.3l6.1-6.1C35 4.4 30 2 24 2 15.3 2 7.8 7.1 4.2 14.5l7.1 5.5C13.1 14.6 18.1 10.7 24 10.7z"/></svg></span></button>';
   }
 
