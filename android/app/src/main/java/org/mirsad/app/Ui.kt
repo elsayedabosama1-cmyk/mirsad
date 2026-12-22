@@ -218,7 +218,7 @@ fun BarRow(label: String, value: Int, max: Int, suffix: String = "") {
 /**
  * شريط الدهب: أرقام من قراءات محفوظة (data/gold-readings.json) بوقتها.
  * لو القراءة قديمة أكتر من ١٨ ساعة، مبنعرضش الرقم كأنه حالي — بنقول وقت آخر قراءة بس.
- * الدوسة بتفتح تطبيق مرصد الذهب.
+ * الدوسة بتفتح شاشة أسعار الذهب جوه التطبيق.
  */
 @Composable
 fun GoldStrip(gold: GoldData?, onClick: () -> Unit) {

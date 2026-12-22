@@ -68,6 +68,9 @@ data class NewsItem(
     val kw: List<String>,
     val gov: String,
     val brand: String,
+    val origin: String = "",
+    val atGuessed: Boolean = false,
+    val imported: Long = 0L,
 )
 
 data class NewsData(
@@ -81,6 +84,43 @@ data class Update(val name: String, val versionCode: Int, val url: String)
 // ---------- التحليل ----------
 
 object Parse {
+
+    /**
+     * data/gold.json — نفس الملف اللي الموقع بيقرا منه، فالرقم في التطبيق يبقى نفس رقم الموقع.
+     */
+    fun goldSite(raw: String): GoldData {
+        val o = JSONObject(raw)
+        val updatedAt = o.optString("updatedAt", "")
+        val checkedAt = o.optString("checkedAt", "")
+        val src = o.optString("price_source", "readings")
+        val confirmed = o.optBoolean("confirmed", false)
+        val rows = LinkedHashMap<String, Reading>()
+        val map = listOf(
+            "gold24" to "GOLD24K-EGP", "gold22" to "GOLD22K-EGP", "gold21" to "GOLD21K-EGP",
+            "gold18" to "GOLD18K-EGP", "gold14" to "GOLD14K-EGP", "goldPound" to "GOLDPOUND-EGP",
+        )
+        for ((key, id) in map) {
+            if (!o.has(key) || o.isNull(key)) continue
+            rows[id] = Reading(
+                id = id,
+                value = o.optDouble(key),
+                unit = o.optString("currency", "EGP"),
+                observedAt = updatedAt.ifEmpty { checkedAt },
+                sourceId = src,
+                reliability = if (confirmed) "confirmed" else "single",
+                note = "",
+            )
+        }
+        return GoldData(
+            generatedAt = updatedAt.ifEmpty { checkedAt },
+            rowsTotal = rows.size,
+            rows = rows,
+            checkDiff = null,
+            checkPct = null,
+            overLimit = false,
+            errors = emptyList(),
+        )
+    }
 
     fun gold(raw: String): GoldData {
         val o = JSONObject(raw)
@@ -187,6 +227,9 @@ object Parse {
                         kw = tags(n),
                         gov = n.optString("gov").trim(),
                         brand = n.optString("brand").trim(),
+                        origin = n.optString("origin").trim(),
+                        atGuessed = n.optInt("atGuessed", 0) == 1,
+                        imported = n.optLong("imported", 0L),
                     )
                 )
             }
@@ -294,7 +337,9 @@ class Repo(private val ctx: Context) {
                 JSONObject(raw).optJSONArray("news") != null && runCatching { Parse.news(raw); true }.getOrDefault(false)
             }.getOrDefault(false)
         }
-        val goldRaw = pull("gold-readings.json", SITE + "data/gold-readings.json", errors) { raw ->
+        val goldRaw = pull("gold.json", SITE + "data/gold.json", errors) { raw ->
+            runCatching { Parse.goldSite(raw).rows.containsKey("GOLD24K-EGP") }.getOrDefault(false)
+        } ?: pull("gold-readings.json", SITE + "data/gold-readings.json", errors) { raw ->
             runCatching { Parse.gold(raw).rows.containsKey("GOLD24K-EGP") }.getOrDefault(false)
         }
         val egxRaw = pull("egx.json", SITE + "data/egx.json", errors) { raw ->
@@ -302,7 +347,10 @@ class Repo(private val ctx: Context) {
         }
 
         val news = newsRaw?.let { runCatching { Parse.news(it) }.getOrNull() }
-        val gold = goldRaw?.let { runCatching { Parse.gold(it) }.getOrNull() }
+        val gold = goldRaw?.let { raw ->
+            runCatching { Parse.goldSite(raw) }.getOrNull()?.takeIf { it.rows.isNotEmpty() }
+                ?: runCatching { Parse.gold(raw) }.getOrNull()
+        }
         val egx = egxRaw?.let { runCatching { Parse.egx(it) }.getOrNull() }
 
         val now = System.currentTimeMillis()
@@ -310,7 +358,7 @@ class Repo(private val ctx: Context) {
             runCatching { ctx.store.edit { it[LAST_OK] = now } }
         }
         val lastOk = runCatching { ctx.store.data.first()[LAST_OK] }.getOrNull() ?: 0L
-        val newest = listOf("news.json", "gold-readings.json", "egx.json")
+        val newest = listOf("news.json", "gold.json", "gold-readings.json", "egx.json")
             .map { File(dir, it) }
             .filter { it.exists() }
             .maxOfOrNull { it.lastModified() } ?: 0L

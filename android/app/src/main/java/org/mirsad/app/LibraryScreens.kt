@@ -152,7 +152,7 @@ fun ArticleScreen(vm: AppVm, n: NewsItem, pop: () -> Unit, push: (Dest) -> Unit)
                             }
                         }
                         if (n.cat.contains("ذهب") || n.cat.contains("الدهب")) {
-                            OutlinedButton(onClick = { openGoldApp(ctx) }) {
+                            OutlinedButton(onClick = { push(Dest.Gold) }) {
                                 Text("أسعار الذهب", fontSize = 13.sp)
                             }
                         }
@@ -162,7 +162,8 @@ fun ArticleScreen(vm: AppVm, n: NewsItem, pop: () -> Unit, push: (Dest) -> Unit)
                         n.body, fontSize = 16.sp, lineHeight = 30.sp,
                         color = MaterialTheme.colorScheme.onBackground
                     )
-                    if (n.src.isNotEmpty()) {
+                    // نص الخبر المستورد بينتهي أصلاً بـ «المصدر: …»، فمنعرضوش مرتين.
+                    if (n.src.isNotEmpty() && !n.body.contains("المصدر:")) {
                         Spacer(Modifier.height(14.dp))
                         Text(
                             "المصدر: ${n.src}", fontSize = 13.sp, fontWeight = FontWeight.Bold,
@@ -174,6 +175,84 @@ fun ArticleScreen(vm: AppVm, n: NewsItem, pop: () -> Unit, push: (Dest) -> Unit)
             if (related.isNotEmpty()) {
                 item { SectionTitle("أخبار ذات صلة", "من قسم ${n.cat}") }
                 items(related) { r -> NewsCard(r, saved = vm.isSaved(r.id)) { push(Dest.Article(r)) } }
+            }
+        }
+    }
+}
+
+/** شاشة أسعار الذهب جوه التطبيق — بتقرا نفس ملف الموقع (data/gold.json). */
+@Composable
+fun GoldScreen(vm: AppVm, pop: () -> Unit) {
+    val g = vm.state.gold
+    val ctx = LocalContext.current
+    val rows = listOf(
+        "GOLD24K-EGP" to "عيار ٢٤",
+        "GOLD22K-EGP" to "عيار ٢٢",
+        "GOLD21K-EGP" to "عيار ٢١",
+        "GOLD18K-EGP" to "عيار ١٨",
+        "GOLD14K-EGP" to "عيار ١٤",
+        "GOLDPOUND-EGP" to "الجنيه الذهب",
+    )
+    val at = g?.let { Fmt.parseWhen(it.generatedAt) }
+    val fresh = at != null && (System.currentTimeMillis() - at) < 18L * 3_600_000L
+
+    Column(Modifier.fillMaxSize()) {
+        BackBar("أسعار الذهب", pop)
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
+            if (g == null) {
+                item { EmptyBlock("مفيش قراءة للدهب", "اتأكد من الاتصال بالنت وجرّب تحديث.") }
+            } else {
+                item {
+                    Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp)) {
+                        Text(
+                            if (at != null) "آخر قراءة ${Fmt.dayTime(at)}" else "وقت القراءة مش معروف",
+                            fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onBackground,
+                        )
+                        if (!fresh) {
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                "القراءة قديمة — الأرقام دي مش لحظية.",
+                                fontSize = 12.sp, color = MaterialTheme.colorScheme.error,
+                            )
+                        }
+                    }
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                }
+                items(rows) { (id, label) ->
+                    val r = g.rows[id]
+                    if (r != null) {
+                        Row(
+                            Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    label, fontSize = 14.sp,
+                                    color = MaterialTheme.colorScheme.onBackground,
+                                )
+                                val src = r.sourceId.ifEmpty { "readings" }
+                                Text(
+                                    "${r.unit} · ${src}",
+                                    fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            Text(
+                                Fmt.num(r.value, 0) + " جنيه",
+                                fontSize = 16.sp, fontWeight = FontWeight.ExtraBold,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                        }
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    }
+                }
+            }
+            item {
+                OutlinedButton(
+                    onClick = { openGoldApp(ctx) },
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth().padding(14.dp),
+                ) { Text("افتح تطبيق مرصد الذهب", fontSize = 13.sp) }
             }
         }
     }

@@ -105,11 +105,11 @@ fun ShortcutRow(push: (Dest) -> Unit) {
 @Composable
 fun HomeScreen(vm: AppVm, push: (Dest) -> Unit) {
     val s = vm.state
-    val items = s.news?.items ?: emptyList()
-    val urgent = items.firstOrNull { it.cat == "عاجل" }
-    val featured = items.firstOrNull { it.img.isNotEmpty() } ?: items.firstOrNull()
-    val kws = Stats.keywords(items, 12)
-    val coverage = Stats.topCoverage(items)
+    val news = s.news?.items ?: emptyList()
+    val urgent = pickUrgent(news)
+    val featured = pickFeatured(news)
+    val kws = Stats.keywords(news, 12)
+    val coverage = Stats.topCoverage(news)
     val maxCov = coverage.maxOfOrNull { it.second } ?: 0
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 20.dp)) {
@@ -121,21 +121,18 @@ fun HomeScreen(vm: AppVm, push: (Dest) -> Unit) {
             })
         }
         item { SearchBar { push(Dest.Search) } }
-        item {
-            val ctx = androidx.compose.ui.platform.LocalContext.current
-            GoldStrip(s.gold) { openGoldApp(ctx) }
-        }
+        item { GoldStrip(s.gold) { push(Dest.Gold) } }
         if (s.stale) item { OfflineBar(s.fetchedAt) { vm.load(true) } }
         item { UrgentStrip(urgent) { push(Dest.Article(it)) } }
 
-        if (s.loading && items.isEmpty()) {
+        if (s.loading && news.isEmpty()) {
             item {
                 Box(Modifier.fillMaxWidth().padding(40.dp), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator(strokeWidth = 3.dp, modifier = Modifier.size(28.dp))
                 }
             }
         }
-        if (!s.loading && items.isEmpty()) {
+        if (!s.loading && news.isEmpty()) {
             item { EmptyBlock("مفيش أخبار محفوظة", "اتأكد من الاتصال بالنت وجرّب تحديث.") }
         }
 
@@ -143,9 +140,9 @@ fun HomeScreen(vm: AppVm, push: (Dest) -> Unit) {
             item { SectionTitle("مميز") }
             item { NewsCard(featured, hero = true) { push(Dest.Article(featured)) } }
         }
-        if (items.size > 1) {
-            item { SectionTitle("آخر الأخبار", "كل الأخبار") { push(Dest.News) } }
-            items(items.drop(1).take(6)) { n ->
+        homeBlocks(news, s.news?.cats ?: emptyList()).forEach { (cat, block) ->
+            item { SectionTitle(cat, "كل الأخبار") { push(Dest.News) } }
+            items(block) { n ->
                 NewsCard(n, saved = vm.isSaved(n.id)) { push(Dest.Article(n)) }
             }
         }
@@ -182,9 +179,9 @@ fun HomeScreen(vm: AppVm, push: (Dest) -> Unit) {
                 Modifier.fillMaxWidth().padding(horizontal = 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                StatTile(items.size.toString(), "خبر محفوظ", Modifier.weight(1f))
-                StatTile(Stats.since(items, System.currentTimeMillis() - 86_400_000L).size.toString(), "آخر ٢٤ ساعة", Modifier.weight(1f))
-                StatTile(Stats.bySource(items).size.toString(), "مصدر", Modifier.weight(1f))
+                StatTile(news.size.toString(), "خبر محفوظ", Modifier.weight(1f))
+                StatTile(Stats.since(news, System.currentTimeMillis() - 86_400_000L).size.toString(), "آخر ٢٤ ساعة", Modifier.weight(1f))
+                StatTile(Stats.bySource(news).size.toString(), "مصدر", Modifier.weight(1f))
             }
         }
         item { SectionTitle("اختصارات") }

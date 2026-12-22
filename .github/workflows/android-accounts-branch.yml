@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - android-accounts
+      - android-fixes
     paths:
       - 'android/**'
       - '.github/workflows/android-accounts-branch.yml'

@@ -52,6 +52,7 @@ sealed class Dest {
     object Reports : Dest()
     object Forecast : Dest()
     object Account : Dest()
+    object Gold : Dest()
     object AccountAlerts : Dest()
 }
 
@@ -134,6 +135,7 @@ fun MirsadApp(vm: AppVm) {
                     is Dest.Reports -> ReportsScreen(vm, pop)
                     is Dest.Forecast -> ForecastScreen(pop)
                     is Dest.Account -> AccountScreen(vm, push, pop)
+                    is Dest.Gold -> GoldScreen(vm, pop)
                     is Dest.AccountAlerts -> AccountAlertsScreen(vm, pop)
                 }
             }
