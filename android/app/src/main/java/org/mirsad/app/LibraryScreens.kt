@@ -124,6 +124,9 @@ fun ArticleScreen(vm: AppVm, n: NewsItem, pop: () -> Unit, push: (Dest) -> Unit)
                         model = n.img, contentDescription = null, contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxWidth().height(215.dp)
                     )
+                } else {
+                    Text("صورة الخبر غير متاحة لدى المصدر", fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(14.dp))
                 }
             }
             item {
