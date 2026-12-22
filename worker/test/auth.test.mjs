@@ -158,6 +158,95 @@ check('legacy root response unchanged', res.status === 200 && body.ok === true &
 // 18) article id غير صالح
 check('bad article id rejected', worker.__test.cleanArticleId('a b/c') === '' && worker.__test.cleanArticleId('a1b2c3') === 'a1b2c3');
 
+
+// ---------- nonce ----------
+const nonceProblem = worker.__test.nonceProblem;
+const n1 = 'Zm9vYmFyYmF6cXV4MTIzNDU2';
+check('nonce match ok', nonceProblem({ nonce: n1 }, n1, true) === null);
+check('nonce mismatch rejected', (nonceProblem({ nonce: n1 }, 'Xm9vYmFyYmF6cXV4MTIzNDU2', true) || {}).code === 'nonce_mismatch');
+check('nonce missing in body rejected', (nonceProblem({ nonce: n1 }, '', true) || {}).code === 'nonce_mismatch');
+check('nonce missing in token rejected', (nonceProblem({}, n1, true) || {}).code === 'nonce_mismatch');
+check('nonce required when absent both', (nonceProblem({}, '', true) || {}).code === 'nonce_required');
+check('nonce optional when configured', nonceProblem({}, '', false) === null);
+check('nonce bad shape 400', (nonceProblem({ nonce: 'short' }, 'short', true) || {}).code === 'invalid_request');
+
+// ---------- rate limit (D1 مزيّف في الذاكرة) ----------
+function fakeDb() {
+  const rows = [];
+  async function dispatch(sql, args) {
+    if (/^DELETE FROM auth_attempts WHERE bucket = \? AND client = \? AND at < \?/.test(sql)) {
+      const [bucket, client, since] = args;
+      for (let i = rows.length - 1; i >= 0; i--) if (rows[i].bucket === bucket && rows[i].client === client && rows[i].at < since) rows.splice(i, 1);
+      return { results: [], meta: { changes: 1 } };
+    }
+    if (/^DELETE FROM auth_attempts WHERE at < \?/.test(sql)) {
+      for (let i = rows.length - 1; i >= 0; i--) if (rows[i].at < args[0]) rows.splice(i, 1);
+      return { results: [], meta: { changes: 1 } };
+    }
+    if (/^SELECT COUNT\(\*\) AS c FROM auth_attempts/.test(sql)) {
+      const [bucket, client] = args;
+      return { results: [{ c: rows.filter((r) => r.bucket === bucket && r.client === client).length }] };
+    }
+    if (/^SELECT MIN\(at\) AS m FROM auth_attempts/.test(sql)) {
+      const [bucket, client] = args;
+      const mine = rows.filter((r) => r.bucket === bucket && r.client === client).map((r) => r.at).sort();
+      return { results: [{ m: mine.length ? mine[0] : null }] };
+    }
+    if (/^INSERT INTO auth_attempts/.test(sql)) {
+      rows.push({ bucket: args[0], client: args[1], at: args[2] });
+      return { results: [], meta: { changes: 1 } };
+    }
+    throw new Error('fake db: unsupported sql ' + sql);
+  }
+  return {
+    rows,
+    prepare(sql) {
+      const mk = (a) => ({
+        sql, args: a,
+        first: async () => ((await dispatch(sql, a)).results || [])[0] || null,
+        run: async () => dispatch(sql, a),
+        all: async () => ({ results: (await dispatch(sql, a)).results || [] }),
+      });
+      const st = mk([]);
+      st.bind = (...a) => mk(a);
+      return st;
+    },
+    async batch(list) {
+      const out = [];
+      for (const s2 of list) out.push(await dispatch(s2.sql, s2.args));
+      return out;
+    },
+  };
+}
+
+const db = fakeDb();
+const rateLimit = worker.__test.rateLimit;
+const a1 = await rateLimit({ DB: db }, 'google_ip', '9.9.9.9', 3, 600);
+const a2 = await rateLimit({ DB: db }, 'google_ip', '9.9.9.9', 3, 600);
+const a3 = await rateLimit({ DB: db }, 'google_ip', '9.9.9.9', 3, 600);
+const a4 = await rateLimit({ DB: db }, 'google_ip', '9.9.9.9', 3, 600);
+check('rate limit allows first 3', a1.allowed && a2.allowed && a3.allowed);
+check('rate limit blocks 4th', a4.allowed === false && a4.retryAfter > 0 && a4.retryAfter <= 600, JSON.stringify(a4));
+check('rate limit is per client', (await rateLimit({ DB: db }, 'google_ip', '8.8.8.8', 3, 600)).allowed === true);
+check('rate limit buckets are separate', (await rateLimit({ DB: db }, 'google_sub', '9.9.9.9', 3, 3600)).allowed === true);
+db.rows.length = 0;
+db.rows.push({ bucket: 'google_ip', client: '7.7.7.7', at: new Date(Date.now() - 3600 * 1000).toISOString().replace(/\.\d+Z$/, 'Z') });
+check('expired window allows again', (await rateLimit({ DB: db }, 'google_ip', '7.7.7.7', 3, 600)).allowed === true);
+check('rate limit disabled when max is 0', (await rateLimit({ DB: db }, 'google_ip', '7.7.7.7', 0, 600)).allowed === true);
+
+// ---------- 429 من المسار نفسه ----------
+const db2 = fakeDb();
+for (let i = 0; i < 3; i++) db2.rows.push({ bucket: 'google_ip', client: '5.5.5.5', at: new Date().toISOString().replace(/\.\d+Z$/, 'Z') });
+res = await worker.default.fetch(new Request('https://w.example/v1/auth/google', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': '5.5.5.5', Origin: 'https://elsayedabosama1-cmyk.github.io' },
+  body: JSON.stringify({ id_token: 'a.b.c' }),
+}), { DB: db2, AUTH_RL_IP_MAX: '3' });
+body = await res.json();
+check('endpoint 429 when IP bucket full', res.status === 429 && body.error.code === 'rate_limited', res.status + ' ' + JSON.stringify(body));
+check('429 carries Retry-After', Number(res.headers.get('Retry-After')) > 0, String(res.headers.get('Retry-After')));
+check('429 keeps CORS', res.headers.get('Access-Control-Allow-Origin') === 'https://elsayedabosama1-cmyk.github.io');
+
 globalThis.fetch = realFetch;
 console.log(results.join('\n'));
 console.log(`\n${pass} passed, ${fail} failed`);

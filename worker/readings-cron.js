@@ -421,11 +421,112 @@ function wantsCookie(request, url) {
   return url.searchParams.get('cookie') === '1' || request.headers.get('X-Session-Mode') === 'cookie';
 }
 
+
+// ---------- حد المحاولات (rate limiting) على تسجيل الدخول ----------
+function clientIp(request) {
+  const cf = request.headers.get('CF-Connecting-IP');
+  if (cf) return cf.trim();
+  const xff = request.headers.get('X-Forwarded-For');
+  if (xff) return String(xff).split(',')[0].trim();
+  return '';
+}
+
+function safeEqualStr(a, b) {
+  a = String(a || ''); b = String(b || '');
+  if (a.length !== b.length || !a.length) return false;
+  let r = 0;
+  for (let i = 0; i < a.length; i++) r |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return r === 0;
+}
+
+function numEnv(env, name, fallback) {
+  const v = env ? env[name] : undefined;
+  if (v === undefined || v === null || v === '') return fallback;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : fallback;
+}
+
+// نافذة منزلقة مخزّنة في D1: {allowed:true} أو {allowed:false, retryAfter}
+async function rateLimit(env, bucket, client, max, windowSec) {
+  if (!env || !env.DB || !client || !max || max <= 0 || !windowSec || windowSec <= 0) return { allowed: true };
+  const nowMs = Date.now();
+  const since = new Date(nowMs - windowSec * 1000).toISOString().replace(/\.\d+Z$/, 'Z');
+  let used = 0;
+  try {
+    const res = await env.DB.batch([
+      env.DB.prepare('DELETE FROM auth_attempts WHERE bucket = ? AND client = ? AND at < ?').bind(bucket, client, since),
+      env.DB.prepare('SELECT COUNT(*) AS c FROM auth_attempts WHERE bucket = ? AND client = ?').bind(bucket, client),
+    ]);
+    const last = Array.isArray(res) ? res[res.length - 1] : null;
+    const rows = last && last.results ? last.results : [];
+    used = rows.length ? Number(rows[0].c) : 0;
+  } catch (e) {
+    console.error('ratelimit: ' + (e && e.message ? e.message : e));
+    return { allowed: true };
+  }
+  if (used >= max) {
+    const row = await env.DB.prepare('SELECT MIN(at) AS m FROM auth_attempts WHERE bucket = ? AND client = ?').bind(bucket, client).first();
+    const oldest = row && row.m ? Date.parse(row.m) : 0;
+    const retry = oldest ? Math.max(1, Math.ceil((oldest + windowSec * 1000 - nowMs) / 1000)) : windowSec;
+    return { allowed: false, retryAfter: Math.min(retry, windowSec), used, max };
+  }
+  try {
+    await env.DB.prepare('INSERT INTO auth_attempts (bucket, client, at) VALUES (?,?,?)').bind(bucket, client, isoNow()).run();
+  } catch (e) {
+    console.error('ratelimit insert: ' + (e && e.message ? e.message : e));
+  }
+  if (Math.random() < 0.01) {
+    try {
+      await env.DB.prepare('DELETE FROM auth_attempts WHERE at < ?')
+        .bind(new Date(nowMs - 86400000).toISOString().replace(/\.\d+Z$/, 'Z')).run();
+    } catch (e) { /* تنظيف دوري اختياري */ }
+  }
+  return { allowed: true, used: used + 1, max };
+}
+
+function rateLimited(result, cors) {
+  const retry = Math.max(1, Math.ceil(result.retryAfter || 60));
+  return apiJson({
+    error: {
+      code: 'rate_limited',
+      message: 'محاولات كتير من نفس المصدر. جرّب تاني بعد ' + retry + ' ثانية.',
+      retry_after: retry,
+    },
+  }, 429, { ...cors, 'Retry-After': String(retry) });
+}
+
+// ---------- nonce (منع إعادة استخدام توكن جوجل) ----------
+const NONCE_RE = /^[A-Za-z0-9_-]{16,128}$/;
+
+// بيرجع null لو تمام، أو {code, status, message}
+function nonceProblem(claims, provided, required) {
+  const claimNonce = claims && claims.nonce ? String(claims.nonce) : '';
+  const given = provided == null ? '' : String(provided).trim();
+  if (given && !NONCE_RE.test(given)) {
+    return { code: 'invalid_request', status: 400, message: 'nonce لازم يكون من 16 لـ128 حرف (A-Z a-z 0-9 - _).' };
+  }
+  if (!claimNonce && !given) {
+    return required
+      ? { code: 'nonce_required', status: 401, message: 'لازم تبعت nonce في الطلب، ونفس القيمة تكون جوه توكن جوجل.' }
+      : null;
+  }
+  if (!claimNonce || !given || !safeEqualStr(claimNonce, given)) {
+    return { code: 'nonce_mismatch', status: 401, message: 'nonce اللي في الطلب مش مطابق لللي في توكن جوجل.' };
+  }
+  return null;
+}
+
 async function authGoogle(request, env, url, cors) {
   const body = await readJsonBody(request, 8 * 1024);
   if (body.error === 'bad_json') return apiError('invalid_request', 'الجسم لازم يكون JSON.', 400, cors);
   if (body.error === 'too_large') return apiError('invalid_request', 'الجسم أكبر من اللازم.', 413, cors);
   const b = body.value || {};
+
+  // ١) حد المحاولات لكل IP — قبل أي تحقق أو كتابة
+  const ip = clientIp(request);
+  const ipLimit = await rateLimit(env, 'google_ip', ip, numEnv(env, 'AUTH_RL_IP_MAX', 30), numEnv(env, 'AUTH_RL_IP_WINDOW', 600));
+  if (!ipLimit.allowed) return rateLimited(ipLimit, cors);
+
   const idToken = b.id_token || b.credential || b.idToken;
   if (!idToken || typeof idToken !== 'string') {
     return apiError('invalid_request', 'ابعت id_token (أو credential) في الجسم.', 400, cors);
@@ -437,8 +538,19 @@ async function authGoogle(request, env, url, cors) {
   if (!v.ok) return apiError(v.code, v.message, v.status, cors);
 
   const c = v.claims;
-  const now = isoNow();
+
+  // ٢) فحص nonce: لازم يطابق اللي جوه التوكن
+  const nonceRequired = String(env.AUTH_NONCE_OPTIONAL || '') !== '1';
+  const nonceIssue = nonceProblem(c, b.nonce, nonceRequired);
+  if (nonceIssue) return apiError(nonceIssue.code, nonceIssue.message, nonceIssue.status, cors);
+
   const sub = String(c.sub);
+
+  // ٣) حد المحاولات لكل حساب جوجل
+  const subLimit = await rateLimit(env, 'google_sub', sub, numEnv(env, 'AUTH_RL_SUB_MAX', 20), numEnv(env, 'AUTH_RL_SUB_WINDOW', 3600));
+  if (!subLimit.allowed) return rateLimited(subLimit, cors);
+
+  const now = isoNow();
   const email = String(c.email || '').trim().toLowerCase().slice(0, 320);
   const name = String(c.name || '').trim().slice(0, 200);
   const picture = String(c.picture || '').trim().slice(0, 1000);
@@ -704,4 +816,4 @@ export default {
 };
 
 // للاختبارات فقط — الـruntime بيتجاهل التصديرات الإضافية دي.
-export const __test = { verifyGoogleIdToken, corsFor, isAuthPath, prefsResponse, cleanArticleId };
+export const __test = { verifyGoogleIdToken, corsFor, isAuthPath, prefsResponse, cleanArticleId, rateLimit, nonceProblem, clientIp, authGoogle };

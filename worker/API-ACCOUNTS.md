@@ -6,7 +6,7 @@
 
 - **Base URL:** `https://mirsad-readings.elsayedabosama1.workers.dev`
 - **قاعدة البيانات:** D1 `mirsad_readings` (`510fd986-8038-4aeb-b43c-c4fefbba7300`)
-- **ملف المخطط:** `worker/migrations/0001_accounts.sql` (مطبَّق على القاعدة)
+- **ملفات المخطط:** `worker/migrations/0001_accounts.sql` و`0002_auth_attempts.sql` (مطبَّقين على القاعدة)
 - **كود الوركر:** `worker/readings-cron.js`
 
 > **مهم:** تسجيل الدخول مقفول حاليًا عن قصد. كل `POST /v1/auth/google` بيرجع
@@ -16,9 +16,10 @@
 
 ## 1) مسار الدخول
 
-1. الواجهة (الموقع أو التطبيق) بتعرض زرار جوجل من **Google Identity Services (GIS)**،
-   وبتحصل على `credential` وهو **Google ID token** (JWT).
-2. الواجهة بتبعت التوكن لـ `POST /v1/auth/google` وبتستلم **session token**.
+1. الواجهة (الموقع أو التطبيق) بتولّد **nonce** عشوائي جديد (تفاصيل في القسم اللي تحت)،
+   وبتعرض زرار جوجل من **Google Identity Services (GIS)** ممرّرة الـnonce ده، وبتحصل على
+   `credential` وهو **Google ID token** (JWT).
+2. الواجهة بتبعت التوكن + نفس الـnonce لـ `POST /v1/auth/google` وبتستلم **session token**.
 3. كل طلب بعد كده على مسارات الحساب بيتبعت فيه
    `Authorization: Bearer <session token>`.
 4. الجلسة صالحة ٩٠ يوم من تاريخ الإنشاء، وممكن تُلغى في أي وقت
@@ -49,6 +50,64 @@ Variables and Secrets ← Add ← نوع **Secret** ← الاسم `GOOGLE_CLIEN
 
 ---
 
+## 1ب) الـnonce — إجباري في كل محاولة دخول
+
+جوجل بتدعم nonce في Google Identity Services: الواجهة بتولّده، جوجل بتحطه جوه التوكن،
+والسيرفر بيقارنه.
+
+1. **الواجهة تولّد** قيمة عشوائية جديدة لكل محاولة: ٣٢ بايت عشوائي بترميز base64url
+   (مثلًا `crypto.getRandomValues(new Uint8Array(32))` ثم base64url)، أو `crypto.randomUUID()`
+   مع طابع وقت. الطول من ١٦ لـ١٢٨ حرف، والحروف المسموحة `A-Z a-z 0-9 - _`.
+   خزّنها مؤقتًا (sessionStorage) لحد ما ترجع من جوجل.
+2. **تمرّرها لجوجل**:
+   - ويب: `google.accounts.id.initialize({ client_id, nonce, callback })`
+   - أندرويد: `GetGoogleIdOption.Builder().setNonce(nonce)` (Credential Manager)
+   جوجل بتحطها جوه التوكن في الحقل `nonce`.
+3. **تبعت نفس القيمة** في جسم `POST /v1/auth/google` في المفتاح `nonce`.
+
+السيرفر: التوكن بيتحقق منه الأول (توقيع/issuer/audience/صلاحية)، وبعدين الـnonce بيتقارن.
+
+| الحالة | الرد |
+|---|---|
+| الـnonce في الطلب = اللي في التوكن | تمام |
+| مش متطابقين | `401 nonce_mismatch` |
+| مفيش nonce في الطلب ولا في التوكن | `401 nonce_required` |
+| في واحد بس من الاتنين | `401 nonce_mismatch` |
+| صيغة غلط (أقل من ١٦ حرف أو حروف ممنوعة) | `400 invalid_request` |
+
+الـnonce مش سر ومش بيتبعت لجوجل لوحده: وظيفته يربط التوكن بمحاولة الدخول دي، فتوكن
+اتسرق أو اتعاد استخدامه من غير nonce نفس المحاولة بيترفض. **ولّد واحد جديد كل محاولة**،
+ومتعيدش استخدام نفس القيمة.
+
+استثناء: لو الواجهة مضطرة تشتغل من غير nonce (نسخة قديمة من Credential Manager مثلًا)،
+متغير الوركر `AUTH_NONCE_OPTIONAL=1` بيوقف الإجبار (وبيفضل يتحقق لو القيمة موجودة).
+
+---
+
+## 1ج) حد المحاولات (rate limiting)
+
+| المفتاح | الافتراضي | متغيرات التعديل |
+|---|---|---|
+| لكل عنوان IP | ٣٠ محاولة / ١٠ دقايق | `AUTH_RL_IP_MAX` / `AUTH_RL_IP_WINDOW` (ثواني) |
+| لكل حساب جوجل (`sub`) | ٢٠ محاولة / ساعة | `AUTH_RL_SUB_MAX` / `AUTH_RL_SUB_WINDOW` (ثواني) |
+
+- نافذة منزلقة مخزّنة في D1 (جدول `auth_attempts`)، وبتتحسب كل محاولة من نفس المصدر،
+  ناجحة أو فاشلة.
+- الحد بيرجع لوحده بعد ما النافذة تعدّي؛ مفيش قفل دائم.
+- الرد عند التجاوز:
+
+```json
+{ "error": { "code": "rate_limited", "message": "محاولات كتير من نفس المصدر. جرّب تاني بعد 590 ثانية.", "retry_after": 590 } }
+```
+
+  مع هيدر `Retry-After` بالثواني، و`429`.
+- الIP بيتقرأ من `CF-Connecting-IP`.
+- الواجهة: عند `429` تعرض "جرّب بعد شوية" وتستنى `retry_after`، ومتعملش retry تلقائي سريع.
+- طلبات `OPTIONS` (preflight) مش بتتحسب. متغير بصفر أو فاضي = الحد متوقف.
+- الحد بيتطبق على `/v1/auth/google` بس؛ باقي مسارات الحساب محمية بالجلسة.
+
+---
+
 ## 2) المسارات
 
 كل الردود JSON بـ `Content-Type: application/json; charset=utf-8` و`Cache-Control: no-store`.
@@ -58,10 +117,11 @@ Variables and Secrets ← Add ← نوع **Secret** ← الاسم `GOOGLE_CLIEN
 ### `POST /v1/auth/google`
 
 ```json
-{ "id_token": "<Google ID token>" }
+{ "id_token": "<Google ID token>", "nonce": "<نفس الـnonce اللي اتبعت لجوجل>" }
 ```
 
-بيتقبل كمان المفتاح `credential` (ده الاسم اللي GIS بيرجّعه) أو `idToken`.
+بيتقبل كمان المفتاح `credential` (ده الاسم اللي GIS بيرجّعه) أو `idToken`. و`nonce` إجباري
+إلا لو الوركر متظبط `AUTH_NONCE_OPTIONAL=1`.
 
 **200**
 
@@ -88,7 +148,8 @@ Variables and Secrets ← Add ← نوع **Secret** ← الاسم `GOOGLE_CLIEN
   أي طلب بعده بيتقبل الجلسة من الكوكي `mirsad_session` أو من هيدر Authorization (الاتنين شغالين).
 
 **أخطاء:** `400 invalid_request` · `401 invalid_token` · `401 token_expired` ·
-`403 email_not_verified` · `503 auth_not_configured` · `503 jwks_unavailable`
+`401 nonce_required` · `401 nonce_mismatch` · `403 email_not_verified` ·
+`429 rate_limited` · `503 auth_not_configured` · `503 jwks_unavailable`
 
 ### `POST /v1/auth/logout`
 
@@ -193,6 +254,9 @@ Variables and Secrets ← Add ← نوع **Secret** ← الاسم `GOOGLE_CLIEN
 | `token_expired` | 401 | Google ID token منتهي |
 | `invalid_token` | 401 | توقيع/issuer/audience غلط، أو خوارزمية غير مدعومة |
 | `email_not_verified` | 403 | إيميل حساب جوجل مش متأكد |
+| `nonce_required` | 401 | مفيش nonce في الطلب ولا في التوكن |
+| `nonce_mismatch` | 401 | الـnonce مش مطابق |
+| `rate_limited` | 429 | تعدّيت حد المحاولات (شوف `retry_after` و`Retry-After`) |
 | `method_not_allowed` | 405 | طريقة غير مدعومة على المسار |
 | `not_found` | 404 | مسار غير موجود جوه `/v1/auth`, `/v1/me`, `/v1/favorites`, `/v1/prefs` |
 | `auth_not_configured` | 503 | `GOOGLE_CLIENT_ID` مش متظبط |
@@ -230,6 +294,7 @@ Variables and Secrets ← Add ← نوع **Secret** ← الاسم `GOOGLE_CLIEN
 | `sessions` | `token_hash` (PK, SHA-256), `user_id` → users, `created_at`, `expires_at`, `last_seen_at`, `user_agent`, `revoked_at` |
 | `favorites` | PK (`user_id`, `article_id`), `created_at` — مربوطة بالمستخدم مش بالجهاز |
 | `notification_prefs` | `user_id` (PK), `enabled`, `prefs_json`, `updated_at` |
+| `auth_attempts` | `bucket` (`google_ip` / `google_sub`), `client`, `at` — عدّاد حد المحاولات |
 
 كل الجداول `ON DELETE CASCADE` على `user_id`.
 
@@ -248,8 +313,9 @@ Variables and Secrets ← Add ← نوع **Secret** ← الاسم `GOOGLE_CLIEN
 ## 7) الاختبارات
 
 ```bash
-node worker/test/auth.test.mjs   # ١٩ اختبار للتحقق من التوكن وCORS، من غير أي سر حقيقي
+node worker/test/auth.test.mjs   # ٣٥ اختبار: التوكن، CORS، الـnonce، وحد المحاولات — من غير أي سر حقيقي
 ```
 
-الاختبارات الحية (جلسات ومحفوظات وتفضيلات وعزل بين مستخدمين) بتتم على الوركر المنشور
-بجلسات مؤقتة بتتزرع في D1 وبتتمسح بعد الاختبار.
+الاختبارات الحية (٥٣ فحص: جلسات ومحفوظات وتفضيلات وعزل بين مستخدمين وCORS) بتتم على
+الوركر المنشور بجلسات مؤقتة بتتزرع في D1 وبتتمسح بعد الاختبار. مسار القراءات والكرون
+بيتأكد بعد كل نشر إنه لسه شغال.
