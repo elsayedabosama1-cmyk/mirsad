@@ -3,7 +3,7 @@
 // بيرجع آخر قراءة لكل أداة مع CORS لموقع مرصد.
 // المصادر: جولد بيليون (سوق، العيارات الخمسة) + دهب اليوم (تحقق) + gold-api (أونصة/فضة).
 
-const UA = 'Mozilla/5.0 (compatible; MirsadBot/1.0; +https://elsayedabosama1-cmyk.github.io/mirsad/)';
+const UA = 'Mozilla/5.0 (compatible; MirsadBot/1.0; +https://elsayedabosama1-cmyk.github.io/mirsad-news/)';
 const SITE = 'https://elsayedabosama1-cmyk.github.io';
 const KARATS = ['24', '22', '21', '18', '14'];
 const PURITY = { '24': 1.0, '22': 0.916, '21': 0.875, '18': 0.75, '14': 0.585 };
