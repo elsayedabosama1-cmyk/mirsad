@@ -395,12 +395,15 @@ class Reel:
             r = 9 if on else 7
             d.ellipse([cx - r, 1228 - r, cx + r, 1228 + r],
                       fill=(GOLD if on else (58, 70, 88)) + (255,))
-        fl = font(S_REG, 28)
-        leg = "التغير عن آخر رصد"
-        wl = tw(d, leg, fl)
-        cx = W // 2 - 12
-        ar(d, (cx, 1308), leg, fl, (110, 122, 140), alpha=210)
-        tri(d, cx + wl / 2 + 21, 1306, 20, (110, 122, 140), up=True, alpha=210)
+        # سطر «التغير عن آخر رصد» بيتكتب بس لما فيه فرق معروف. من غيره كان
+        # بيطلع سهم لفوق من غير رقم، وده يوحي باتجاه مش مقاس.
+        if self.deltas:
+            fl = font(S_REG, 28)
+            leg = "التغير عن آخر رصد"
+            wl = tw(d, leg, fl)
+            cx = W // 2 - 12
+            ar(d, (cx, 1308), leg, fl, (110, 122, 140), alpha=210)
+            tri(d, cx + wl / 2 + 21, 1306, 20, (110, 122, 140), up=True, alpha=210)
         key_here = ITEMS[i][0]
         if key_here in self.single_source:
             ar(d, (W // 2, 1372), "مصدر واحد: جولد بيليون", font(S_REG, 26),
