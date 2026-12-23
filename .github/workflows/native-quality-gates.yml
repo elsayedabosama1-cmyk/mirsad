@@ -1,0 +1,228 @@
+name: Native Android quality gates
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'android/**'
+      - '.github/workflows/native-quality-gates.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'android/**'
+      - '.github/workflows/native-quality-gates.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: native-quality-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android-quality:
+    name: Build and test native Android app
+    runs-on: ubuntu-latest
+    outputs:
+      apk_sha256: ${{ steps.release-metadata.outputs.sha256 }}
+    timeout-minutes: 30
+    env:
+      MIRSAD_DATA_DIR: ${{ github.workspace }}/data
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Verify required real data fixtures
+        run: |
+          test -s data/news.json
+          test -s data/gold-readings.json
+          test -s data/egx.json
+
+      - name: Verify Android security defaults
+        run: |
+          grep -q 'android:allowBackup="false"' android/app/src/main/AndroidManifest.xml
+          grep -q 'android:usesCleartextTraffic="false"' android/app/src/main/AndroidManifest.xml
+          grep -q 'android.permission.INTERNET' android/app/src/main/AndroidManifest.xml
+
+      - name: Check whitespace and patch integrity
+        run: git diff --check
+
+      - name: Verify dependency versions are pinned
+        run: |
+          if grep -R -nE 'latest\.(release|integration)|SNAPSHOT|:[0-9][^" ]*\+' android --include='*.gradle' --include='*.toml'; then
+            echo "::error::Dynamic or snapshot dependency version detected"
+            exit 1
+          fi
+
+      - name: Prepare release signing keystore
+        if: github.event_name != 'pull_request'
+        env:
+          MIRSAD_KEYSTORE_BASE64: ${{ secrets.MIRSAD_KEYSTORE_BASE64 }}
+          MIRSAD_KEYSTORE_PASSWORD: ${{ secrets.MIRSAD_KEYSTORE_PASSWORD }}
+          MIRSAD_KEY_ALIAS: ${{ secrets.MIRSAD_KEY_ALIAS }}
+          MIRSAD_KEY_PASSWORD: ${{ secrets.MIRSAD_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          : "${MIRSAD_KEYSTORE_BASE64:?Missing MIRSAD_KEYSTORE_BASE64 secret}"
+          : "${MIRSAD_KEYSTORE_PASSWORD:?Missing MIRSAD_KEYSTORE_PASSWORD secret}"
+          : "${MIRSAD_KEY_ALIAS:?Missing MIRSAD_KEY_ALIAS secret}"
+          : "${MIRSAD_KEY_PASSWORD:?Missing MIRSAD_KEY_PASSWORD secret}"
+          KEYSTORE_PATH="$RUNNER_TEMP/mirsad-release.p12"
+          printf '%s' "$MIRSAD_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
+          test -s "$KEYSTORE_PATH"
+          chmod 600 "$KEYSTORE_PATH"
+          echo "MIRSAD_KEYSTORE_FILE=$KEYSTORE_PATH" >> "$GITHUB_ENV"
+
+      - name: Build unsigned candidate and run unit tests (pull requests)
+        if: github.event_name == 'pull_request'
+        working-directory: android
+        run: |
+          gradle --no-daemon --stacktrace assembleDebug assembleRelease testDebugUnitTest lintDebug
+
+      - name: Build signed release APK and run unit tests (trusted events)
+        if: github.event_name != 'pull_request'
+        working-directory: android
+        env:
+          MIRSAD_KEYSTORE_PASSWORD: ${{ secrets.MIRSAD_KEYSTORE_PASSWORD }}
+          MIRSAD_KEY_ALIAS: ${{ secrets.MIRSAD_KEY_ALIAS }}
+          MIRSAD_KEY_PASSWORD: ${{ secrets.MIRSAD_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          gradle --no-daemon --stacktrace assembleDebug assembleRelease testDebugUnitTest lintDebug
+          APK="app/build/outputs/apk/release/app-release.apk"
+          test -s "$APK"
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          test -x "$APKSIGNER"
+          "$APKSIGNER" verify --verbose --print-certs "$APK" | tee "$RUNNER_TEMP/mirsad-apksigner.txt"
+          ACTUAL_FINGERPRINT="$(awk -F': ' '/certificate SHA-256 digest:/ {print tolower($NF); exit}' "$RUNNER_TEMP/mirsad-apksigner.txt" | tr -d ':[:space:]')"
+          EXPECTED_FINGERPRINT="44c016ac638ba8b5ec7911770c21bfdd40cfaac43086ca88835b28b9d85ece67"
+          if [ -z "$ACTUAL_FINGERPRINT" ]; then
+            echo "::error::Could not extract the APK signer SHA-256 fingerprint from apksigner output."
+            echo "Available certificate summary:"
+            grep -E 'Signer #[0-9]+ certificate|certificate SHA-256 digest' "$RUNNER_TEMP/mirsad-apksigner.txt" || true
+            exit 1
+          fi
+          echo "APK signer certificate SHA-256: $ACTUAL_FINGERPRINT"
+          if [ "$ACTUAL_FINGERPRINT" != "$EXPECTED_FINGERPRINT" ]; then
+            echo "::error::Release signing certificate fingerprint mismatch. Expected the configured original certificate; see the reported APK signer fingerprint above."
+            exit 1
+          fi
+          echo "Verified release signing certificate fingerprint: $ACTUAL_FINGERPRINT"
+
+      - name: Verify release APK version and calculate SHA-256
+        if: github.event_name != 'pull_request'
+        id: release-metadata
+        run: |
+          set -euo pipefail
+          APK="android/app/build/outputs/apk/release/app-release.apk"
+          AAPT="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -n 1)"
+          test -x "$AAPT"
+          BADGING="$("$AAPT" dump badging "$APK")"
+          printf '%s\n' "$BADGING" | grep -F "package: name='org.mirsad.app' versionCode='9' versionName='2.0.0'"
+          SHA256="$(sha256sum "$APK" | awk '{print $1}')"
+          echo "Verified release APK SHA-256: $SHA256"
+          echo "sha256=$SHA256" >> "$GITHUB_OUTPUT"
+
+      - name: Verify pull-request APK outputs
+        if: github.event_name == 'pull_request'
+        run: |
+          test -s android/app/build/outputs/apk/debug/app-debug.apk
+          test -s android/app/build/outputs/apk/release/app-release-unsigned.apk
+
+      - name: Upload signed Android APKs (trusted events)
+        if: success() && github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: mirsad-native-android-signed-${{ github.sha }}
+          path: |
+            android/app/build/outputs/apk/debug/app-debug.apk
+            android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 3
+
+      - name: Upload unsigned Android candidates (pull requests)
+        if: success() && github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: mirsad-native-android-unsigned-${{ github.sha }}
+          path: |
+            android/app/build/outputs/apk/debug/app-debug.apk
+            android/app/build/outputs/apk/release/app-release-unsigned.apk
+          if-no-files-found: error
+          retention-days: 3
+
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mirsad-native-test-reports-${{ github.sha }}
+          path: android/app/build/reports/tests/testDebugUnitTest/
+          if-no-files-found: warn
+          retention-days: 3
+
+  publish-release:
+    name: Publish verified Mirsad Android 2.0.0
+    if: github.event_name == 'push' && contains(github.event.head_commit.message, '[publish-mirsad-2.0.0]')
+    needs: android-quality
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download verified signed APK artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: mirsad-native-android-signed-${{ github.sha }}
+          path: release-assets
+
+      - name: Prepare release asset
+        run: |
+          set -euo pipefail
+          APK="$(find release-assets -type f -name app-release.apk -print -quit)"
+          test -n "$APK"
+          cp "$APK" release-assets/mirsad-2.0.0-9.apk
+          test -s release-assets/mirsad-2.0.0-9.apk
+
+      - name: Create GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: mirsad-v2.0.0-build9
+          name: مِرصد 2.0.0
+          body: |
+            إصدار Android: 2.0.0
+            Version code: 9
+            SHA-256: ${{ needs.android-quality.outputs.apk_sha256 }}
+            تم التحقق من توقيع APK ومطابقته للشهادة الأصلية في بوابة البناء.
+          files: release-assets/mirsad-2.0.0-9.apk
+          fail_on_unmatched_files: true
+          make_latest: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  dependency-review:
+    name: Review third-party dependency vulnerabilities
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Report dependency graph availability
+        if: env.GITHUB_DEPENDENCY_GRAPH_ENABLED != 'true'
+        run: echo "::warning::GitHub Dependency Graph is disabled for this repository; automated vulnerability review is unavailable. Enable Dependency Graph to activate the dependency-review gate."
+
+      - name: Review dependency changes
+        if: env.GITHUB_DEPENDENCY_GRAPH_ENABLED == 'true'
+        uses: actions/dependency-review-action@v4
+        with:
+          fail-on-severity: high
