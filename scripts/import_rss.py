@@ -177,7 +177,7 @@ def entries(root):
         _d = text(it, A + 'summary')
         _c = text(it, A + 'content')
         desc = _c if len(clean(_c, 4000)) > len(clean(_d, 4000)) else _d
-        yield (text(it, A + 'title'), link, desc, ts(text(it, A + 'updated', A + 'published')), img_of(it, desc), '')
+        yield (text(it, A + 'title'), link, desc, ts(text(it, A + 'published', A + 'updated')), img_of(it, desc), '')
 
 now = int(time.time() * 1000)
 sources = load('data/sources.json', {'sources': []}).get('sources', [])
@@ -282,7 +282,7 @@ for s in sources:
         summ = clean(desc, 800)
         if summ.startswith(title[:40]):
             summ = ''
-        body = (summ + '\n\n' if summ else '') + 'المصدر: ' + sname
+        body = summ
         common = {'h': [], 't': title, 'b': body, 'cat': s.get('cat') or 'أخبار مصر',
                   'src': sname, 'au': '', 'gov': '', 'kw': '', 'vid': link if s.get('video') else '',
                   'srcUrl': link, 'note': '', 'brand': '', 'an': None,
@@ -601,7 +601,7 @@ if lead_candidates:
         lead_results = list(pool.map(lambda x: page_lead(lead_target(x), x.get('t') or ''), lead_candidates))
     for n, lead in zip(lead_candidates, lead_results):
         if lead:
-            n['b'] = lead + '\n\n' + 'المصدر: ' + (n.get('src') or '')
+            n['b'] = lead
             n['leadTried'] = 1
             lead_filled += 1
         elif n.get('realUrl') or 'news.google.com' not in (n.get('srcUrl') or ''):
