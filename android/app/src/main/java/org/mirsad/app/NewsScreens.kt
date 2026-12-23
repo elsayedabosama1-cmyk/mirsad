@@ -50,7 +50,7 @@ fun NewsScreen(vm: AppVm, initialCat: String?, push: (Dest) -> Unit) {
                 Icon(Icons.Filled.Search, contentDescription = "بحث", tint = Color.White)
             }
         })
-        if (s.stale) OfflineBar(s.fetchedAt) { vm.load(true) }
+        if (s.stale) OfflineBar(s.fetchedAt, issueLabel(s.issues)) { vm.load(true) }
         LazyRow(
             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
