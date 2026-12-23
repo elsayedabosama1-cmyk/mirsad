@@ -1,0 +1,41 @@
+name: Prune old artifacts (one-off)
+
+on:
+  workflow_dispatch:
+    inputs:
+      days:
+        description: 'delete artifacts older than this many days'
+        required: true
+        default: '3'
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  prune:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Delete old artifacts
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          DAYS="${{ inputs.days }}"
+          CUT="$(date -u -d "-${DAYS} days" +%s)"
+          gh api --paginate "repos/$GITHUB_REPOSITORY/actions/artifacts?per_page=100" \
+            --jq '.artifacts[] | [.id, .created_at, .size_in_bytes] | @tsv' > /tmp/all.tsv || true
+          echo "candidates: $(wc -l < /tmp/all.tsv)"
+          total=0
+          freed=0
+          while IFS=$'\t' read -r id created size; do
+            ts="$(date -u -d "$created" +%s)"
+            if [ "$ts" -lt "$CUT" ]; then
+              if gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$id" >/dev/null 2>&1; then
+                total=$((total + 1))
+                freed=$((freed + size))
+              fi
+            fi
+          done < /tmp/all.tsv
+          echo "deleted $total artifacts, freed $((freed / 1000000)) MB"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?per_page=1" --jq '"remaining artifacts: \(.total_count)"'
