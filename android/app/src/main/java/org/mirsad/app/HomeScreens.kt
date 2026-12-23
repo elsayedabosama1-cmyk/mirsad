@@ -63,7 +63,7 @@ fun UrgentStrip(item: NewsItem?, onClick: (NewsItem) -> Unit) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
-            "عاجل", color = MaterialTheme.colorScheme.onSecondary,
+            "آخر الأخبار", color = MaterialTheme.colorScheme.onSecondary,
             fontWeight = FontWeight.ExtraBold, fontSize = 13.sp
         )
         Spacer(Modifier.width(10.dp))
@@ -106,8 +106,20 @@ fun ShortcutRow(push: (Dest) -> Unit) {
 fun HomeScreen(vm: AppVm, push: (Dest) -> Unit) {
     val s = vm.state
     val items = s.news?.items ?: emptyList()
-    val urgent = items.firstOrNull { it.cat == "عاجل" }
-    val featured = items.firstOrNull { it.img.isNotEmpty() } ?: items.firstOrNull()
+    val nowMs = System.currentTimeMillis()
+    val globalCats = setOf("أخبار عالمية", "شؤون دولية", "شؤون إسرائيلية")
+    val dated = items.filter { it.at > 0L }.sortedByDescending { it.at }
+    val recent = dated.filter { it.at >= nowMs - 24L * 60L * 60L * 1000L }.ifEmpty { dated }
+    val urgent = recent.firstOrNull { it.origin != "rss" || it.by != "auto" }
+        ?: recent.firstOrNull { it.cat !in globalCats }
+        ?: recent.firstOrNull()
+    val egyptianCategories = setOf("أخبار مصر", "محافظة الغربية", "المحلة الكبرى", "المحليات", "سياسة وبرلمان", "اقتصاد وأعمال", "حوادث وقضايا", "صحة", "تعليم", "رياضة")
+    val egyptianItems = items.filter { it.cat in egyptianCategories }.sortedByDescending { it.at }
+    val homeItems = egyptianItems + items.filterNot { it.cat in egyptianCategories }
+    val featured = egyptianItems.firstOrNull { it.img.isNotEmpty() }
+        ?: egyptianItems.firstOrNull()
+        ?: homeItems.firstOrNull { it.img.isNotEmpty() }
+        ?: homeItems.firstOrNull()
     val kws = Stats.keywords(items, 12)
     val coverage = Stats.topCoverage(items)
     val maxCov = coverage.maxOfOrNull { it.second } ?: 0
@@ -122,8 +134,7 @@ fun HomeScreen(vm: AppVm, push: (Dest) -> Unit) {
         }
         item { SearchBar { push(Dest.Search) } }
         item {
-            val ctx = androidx.compose.ui.platform.LocalContext.current
-            GoldStrip(s.gold) { openGoldApp(ctx) }
+            GoldStrip(s.gold) { push(Dest.Gold) }
         }
         if (s.stale) item { OfflineBar(s.fetchedAt) { vm.load(true) } }
         item { UrgentStrip(urgent) { push(Dest.Article(it)) } }
@@ -145,7 +156,7 @@ fun HomeScreen(vm: AppVm, push: (Dest) -> Unit) {
         }
         if (items.size > 1) {
             item { SectionTitle("آخر الأخبار", "كل الأخبار") { push(Dest.News) } }
-            items(items.drop(1).take(6)) { n ->
+            items(homeItems.filter { it.id != featured?.id }.take(6)) { n ->
                 NewsCard(n, saved = vm.isSaved(n.id)) { push(Dest.Article(n)) }
             }
         }
@@ -189,5 +200,34 @@ fun HomeScreen(vm: AppVm, push: (Dest) -> Unit) {
         }
         item { SectionTitle("اختصارات") }
         item { ShortcutRow(push) }
+    }
+}
+
+@Composable
+fun GoldScreen(vm: AppVm, pop: () -> Unit) {
+    val gold = vm.state.gold
+    Column(Modifier.fillMaxSize()) {
+        BackBar("مرصد الذهب", pop)
+        if (gold == null || gold.rows.isEmpty()) {
+            EmptyBlock("بيانات الذهب غير متاحة", "حدّث البيانات أو حاول مرة أخرى عند توفر الاتصال.")
+        } else {
+            val order = listOf("GOLD24K-EGP", "GOLD22K-EGP", "GOLD21K-EGP", "GOLD18K-EGP", "GOLD14K-EGP", "GOLDPOUND-EGP", "USD-EGP")
+            val labels = mapOf("GOLD24K-EGP" to "ذهب عيار 24", "GOLD22K-EGP" to "ذهب عيار 22", "GOLD21K-EGP" to "ذهب عيار 21", "GOLD18K-EGP" to "ذهب عيار 18", "GOLD14K-EGP" to "ذهب عيار 14", "GOLDPOUND-EGP" to "الجنيه الذهب", "USD-EGP" to "الدولار")
+            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 20.dp)) {
+                item { Text("آخر تحديث: ${gold.generatedAt.ifBlank { "غير محدد" }}", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(14.dp)) }
+                items(gold.rows.values.sortedBy { order.indexOf(it.id).let { i -> if (i < 0) Int.MAX_VALUE else i } }) { reading ->
+                    Card(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 5.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                        Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(labels[reading.id] ?: reading.id, fontWeight = FontWeight.Bold)
+                                Text("${Fmt.whenIso(reading.observedAt)} · ${reading.sourceId}", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                if (reading.note.isNotBlank()) Text(reading.note, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            Text(reading.value?.let { Fmt.num(it, 2) } ?: "—", fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.primary)
+                        }
+                    }
+                }
+            }
+        }
     }
 }
