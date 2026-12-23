@@ -1,100 +1,100 @@
 {
-  "updated": 1798011240000,
-  "updatedAt": "2026-12-23T09:34:00+02:00",
+  "updated": 1798036560000,
+  "updatedAt": "2026-12-23T16:36:00+02:00",
   "currency": "EGP",
-  "gold21": 5625,
-  "gold24": 6429,
-  "usd": 53.87,
-  "egx30": 50609.29,
-  "egx70": 16502.96,
-  "egx100": 22094.79,
-  "gold18": 4821,
-  "goldPound": 45000,
-  "gold22": 5893,
-  "gold14": 3750,
+  "gold21": 5600,
+  "gold24": 6400,
+  "usd": 53.96,
+  "egx30": 50806.14,
+  "egx70": 16555.21,
+  "egx100": 22149.72,
+  "gold18": 4800,
+  "goldPound": 44800,
+  "gold22": 5867,
+  "gold14": 3733,
   "details": {
     "gold": {
       "karat24": {
-        "value": 6429,
-        "readAt": "2026-12-23T09:30:28+02:00",
+        "value": 6400,
+        "readAt": "2026-12-23T16:30:28+02:00",
         "source": "data/gold.json",
         "note": "سعر البيع للعميل، جنيه للجرام، بدون مصنعية"
       },
       "karat22": {
-        "value": 5893,
-        "readAt": "2026-12-23T09:30:28+02:00",
+        "value": 5867,
+        "readAt": "2026-12-23T16:30:28+02:00",
         "source": "data/gold.json",
         "note": "سعر البيع للعميل، جنيه للجرام، بدون مصنعية"
       },
       "karat21": {
-        "value": 5625,
-        "readAt": "2026-12-23T09:30:28+02:00",
+        "value": 5600,
+        "readAt": "2026-12-23T16:30:28+02:00",
         "source": "data/gold.json",
         "note": "سعر البيع للعميل، جنيه للجرام، بدون مصنعية"
       },
       "karat18": {
-        "value": 4821,
-        "readAt": "2026-12-23T09:30:28+02:00",
+        "value": 4800,
+        "readAt": "2026-12-23T16:30:28+02:00",
         "source": "data/gold.json",
         "note": "سعر البيع للعميل، جنيه للجرام، بدون مصنعية"
       },
       "karat14": {
-        "value": 3750,
-        "readAt": "2026-12-23T09:30:28+02:00",
+        "value": 3733,
+        "readAt": "2026-12-23T16:30:28+02:00",
         "source": "data/gold.json",
         "note": "سعر البيع للعميل، جنيه للجرام، بدون مصنعية"
       },
       "pound": {
-        "value": 45000,
-        "readAt": "2026-12-23T09:30:28+02:00",
+        "value": 44800,
+        "readAt": "2026-12-23T16:30:28+02:00",
         "source": "data/gold.json",
         "note": "الجنيه الذهب، جنيه مصري"
       }
     },
     "goldPipeline": {
       "confirmed": true,
-      "goldAsOf": "2026-12-23T09:30:28+02:00",
+      "goldAsOf": "2026-12-23T16:30:28+02:00",
       "source": "https://elsayedabosama1-cmyk.github.io/mirsad-news/data/gold.json",
       "rule": "المكتوب هو آخر صف محفوظ في نقطة القراءات (نفس اللي صفحة السوق بتقرا منه) — ولو الصف أقدم من ٤٥ دقيقة قراءة جديدة من جولد بيليون. الفرق مع الذهب اليوم متخزن في gaps. الرقم مؤكد لما الفرق لحد CONFIRM_TOLERANCE_PCT (٠.٥٪) — فرق محلات طبيعي. الفرق الأكبر — لما المصدر التاني يكون قراءته قريبة في الوقت (لحد ١٠ دقايق) — confirmed=false ومعه unconfirmed_reason والفرق في mismatches. لو المصدر التاني نفسه واقف، المقارنة بتتسجل في stale_check والرقم بيفضل مؤكد من المصدر الأساسي، والتقرير بيقول إن المصدر واقف. الكتابة بتتوقف بس لو المصدر الأساسي نفسه فشل.",
       "gaps": [
         {
           "field": "karat 24",
           "bullion": {
-            "sell": 6429,
+            "sell": 6400,
             "buy": null
           },
           "dahabalyoum": {
-            "sell": 6429,
-            "buy": 6406
+            "sell": 6411,
+            "buy": 6388
           },
-          "gap_egp": 0,
-          "gap_pct": 0.0
+          "gap_egp": -11,
+          "gap_pct": 0.172
         },
         {
           "field": "karat 21",
           "bullion": {
-            "sell": 5625,
+            "sell": 5600,
             "buy": null
           },
           "dahabalyoum": {
-            "sell": 5625,
-            "buy": 5605
+            "sell": 5610,
+            "buy": 5590
           },
-          "gap_egp": 0,
-          "gap_pct": 0.0
+          "gap_egp": -10,
+          "gap_pct": 0.179
         },
         {
           "field": "karat 18",
           "bullion": {
-            "sell": 4821,
+            "sell": 4800,
             "buy": null
           },
           "dahabalyoum": {
-            "sell": 4822,
-            "buy": 4805
+            "sell": 4808,
+            "buy": 4791
           },
-          "gap_egp": -1,
-          "gap_pct": 0.021
+          "gap_egp": -8,
+          "gap_pct": 0.167
         }
       ],
       "mismatches": [],
@@ -103,7 +103,7 @@
           "field": "karat 22",
           "source": "bullion",
           "value": {
-            "sell": 5893,
+            "sell": 5867,
             "buy": null
           }
         },
@@ -111,7 +111,7 @@
           "field": "karat 14",
           "source": "bullion",
           "value": {
-            "sell": 3750,
+            "sell": 3733,
             "buy": null
           }
         },
@@ -119,7 +119,7 @@
           "field": "pound",
           "source": "bullion",
           "value": {
-            "sell": 45000,
+            "sell": 44800,
             "buy": null
           }
         }
@@ -129,114 +129,113 @@
         "readings": {
           "url": "https://mirsad-readings.elsayedabosama1.workers.dev/v1/readings/latest",
           "ok": true,
-          "observed_at": "2026-12-23T09:30:28+02:00",
-          "age_minutes": 0.3
+          "observed_at": "2026-12-23T16:30:28+02:00",
+          "age_minutes": 0.4
         },
         "bullion": {
           "url": "https://goldbullioneg.com/wp-json/gbs/prices",
-          "readAt": "2026-12-23T09:30:46+02:00",
+          "readAt": "2026-12-23T16:30:51+02:00",
           "ok": true
         },
         "dahabalyoum": {
           "url": "https://dahabalyoum.com/wp-json/pm/v1/prices/current?country=EG",
           "via": "api",
-          "updated": "2026-12-23T08:47:17",
+          "updated": "2026-12-23T16:48:04",
           "ok": true
         }
       },
       "staleCheck": [],
-      "note": "القيم والـconfirmed منقولة من data/gold.json زي ما هي (هو المرجع الوحيد للذهب). الفرق مع الذهب اليوم النهاردة صفر على 24 و21 و0.02% على 18، فمؤكد."
+      "note": "القيم والـconfirmed منقولة من data/gold.json زي ما هي (المرجع الوحيد للذهب). الفرق مع الذهب اليوم 0.17-0.18%، تحت السقف، فمؤكد."
     },
     "ounce": {
-      "usd": 3602.550049,
-      "readAt": "2026-12-23T09:30:46+02:00",
+      "usd": 3579.199951,
+      "readAt": "2026-12-23T16:30:51+02:00",
       "source": "data/gold.json"
     },
     "usd": {
-      "value": 53.87,
-      "buy": 53.77,
-      "readAt": "2026-12-23T08:10:00+02:00",
-      "source": "https://www.mubasher.info/news/21594419/",
-      "note": "بداية تعاملات الأربعاء 23 ديسمبر: الأهلي ومصر والتجاري الدولي والبركة والإسكندرية وفيصل 53.77 شراء و53.87 بيع، القاهرة وأبوظبي الإسلامي 53.89/53.99، قناة السويس والتعمير 53.75/53.85، كريدي أجريكول 53.73/53.83",
+      "value": 53.96,
+      "buy": 53.86,
+      "readAt": "2026-12-23T15:56:00+02:00",
+      "source": "https://www.benokinvest.com/archives/199790",
+      "note": "ختام تعاملات الأربعاء: متوسط البنوك 53.8589 شراء و53.9589 بيع، ارتفاع 9 قروش عن أمس (53.7694/53.8694)",
       "secondSource": {
-        "url": "https://www.youm7.com/story/2026/12/23/%D8%AA%D8%B9%D8%B1%D9%81-%D8%B9%D9%84%D9%89-%D8%B3%D8%B9%D8%B1-%D8%A7%D9%84%D8%AF%D9%88%D9%84%D8%A7%D8%B1-%D9%85%D9%82%D8%A7%D8%A8%D9%84-%D8%A7%D9%84%D8%AC%D9%86%D9%8A%D9%87-%D9%81%D9%89-%D8%A7%D9%84%D8%A8%D9%86%D9%88%D9%83-%D8%A7%D9%84%D9%8A%D9%88%D9%85-%D8%A7%D9%84%D8%A3%D8%B1%D8%A8%D8%B9%D8%A7%D8%A1/7665039",
+        "url": "https://hapijournal.com/2026/12/23/%D8%A7%D9%84%D8%AF%D9%88%D9%84%D8%A7%D8%B1-%D9%8A%D8%B1%D8%AA%D9%81%D8%B9-9-%D9%82%D8%B1%D9%88%D8%B4-%D9%84%D9%8A%D8%B3%D8%AC%D9%84-%D9%85%D8%AA%D9%88%D8%B3%D8%B7-%D8%A7%D9%84%D8%A8%D9%8A%D8%B9-53-96/",
         "value": {
-          "buy": 53.77,
-          "sell": 53.87
+          "sell": 53.96
         },
-        "note": "اليوم السابع 6 ص: نفس أرقام الأهلي والتجاري الدولي"
+        "note": "حابي 3:36 م: متوسط البيع 53.96 جنيه"
       },
       "cbe": {
-        "buy": 53.7525,
-        "sell": 53.8891,
-        "asOf": "2026-12-22",
+        "buy": 53.8472,
+        "sell": 53.9863,
+        "asOf": "2026-12-23",
         "source": "https://www.cbe.org.eg/ar/economic-research/statistics/cbe-exchange-rates",
-        "note": "صفحة المركزي لسه بتاريخ 22/12/2026، مفيش رقم جديد منشور لليوم"
+        "note": "صفحة المركزي اتحدثت لتاريخ 23/12/2026"
       }
     },
     "egx30": {
-      "value": 50609.29,
+      "value": 50806.14,
       "changePct": 0.39,
-      "prevClose": 50414.01,
-      "asOf": "2026-12-22",
-      "session": "جلسة الثلاثاء 22 ديسمبر 2026",
+      "prevClose": 50609.29,
+      "asOf": "2026-12-23",
+      "session": "جلسة الأربعاء 23 ديسمبر 2026",
       "live": false,
-      "readAt": "2026-12-22T15:09:56+02:00",
+      "readAt": "2026-12-23T15:07:07+02:00",
       "source": "https://www.egx.com.eg/WebService.asmx/getIndexChartData?index=EGX30&period=0&gtk=0",
-      "note": "من data/egx.json. إقفال جلسة الثلاثاء 22 ديسمبر 2026."
+      "note": "من data/egx.json. إقفال جلسة الأربعاء 23 ديسمبر 2026."
     },
     "egx70": {
-      "value": 16502.96,
-      "changePct": 1.23,
-      "prevClose": 16302.42,
-      "asOf": "2026-12-22",
-      "session": "جلسة الثلاثاء 22 ديسمبر 2026",
+      "value": 16555.21,
+      "changePct": 0.32,
+      "prevClose": 16502.96,
+      "asOf": "2026-12-23",
+      "session": "جلسة الأربعاء 23 ديسمبر 2026",
       "live": false,
-      "readAt": "2026-12-22T15:10:03+02:00",
+      "readAt": "2026-12-23T15:07:40+02:00",
       "source": "https://www.egx.com.eg/WebService.asmx/getIndexChartData?index=EGX70_EWI&period=0&gtk=0",
-      "note": "من data/egx.json. إقفال جلسة الثلاثاء 22 ديسمبر 2026."
+      "note": "من data/egx.json. إقفال جلسة الأربعاء 23 ديسمبر 2026."
     },
     "egx100": {
-      "value": 22094.79,
-      "changePct": 0.94,
-      "prevClose": 21889.37,
-      "asOf": "2026-12-22",
-      "session": "جلسة الثلاثاء 22 ديسمبر 2026",
+      "value": 22149.72,
+      "changePct": 0.25,
+      "prevClose": 22094.79,
+      "asOf": "2026-12-23",
+      "session": "جلسة الأربعاء 23 ديسمبر 2026",
       "live": false,
-      "readAt": "2026-12-22T15:10:10+02:00",
+      "readAt": "2026-12-23T15:08:13+02:00",
       "source": "https://www.egx.com.eg/WebService.asmx/getIndexChartData?index=EGX100_EWI&period=0&gtk=0",
-      "note": "من data/egx.json. إقفال جلسة الثلاثاء 22 ديسمبر 2026."
+      "note": "من data/egx.json. إقفال جلسة الأربعاء 23 ديسمبر 2026."
     },
     "egxExtra": {
-      "marketCapTrillion": 4.011,
-      "marketCapChangeBn": 21.4,
-      "turnoverBn": 5.5,
-      "sharesBn": 3.6,
-      "tradesK": 130.6,
+      "marketCapTrillion": 4.02,
+      "marketCapChangeBn": 9,
+      "turnoverBn": 4.7,
+      "sharesBn": 2.2,
+      "tradesK": 127.8,
       "breadth": {
-        "up": 137,
-        "down": 66,
-        "flat": 23,
+        "up": 88,
+        "down": 116,
+        "flat": 22,
         "traded": 226
       },
-      "session": "جلسة الثلاثاء 22 ديسمبر 2026",
-      "source": "https://www.mubasher.info/news/21594348/",
-      "note": "من خبر ختام جلسة الثلاثاء على مباشر"
+      "session": "جلسة الأربعاء 23 ديسمبر 2026",
+      "source": "https://www.mubasher.info/news/21594576/",
+      "note": "من خبر ختام جلسة الأربعاء على مباشر"
     },
     "goldDollar": {
       "usd": 53.7634,
-      "readAt": "2026-12-23T09:30:46+02:00",
+      "readAt": "2026-12-23T16:30:51+02:00",
       "source": "data/gold.json"
     }
   },
   "egxSource": "https://raw.githubusercontent.com/elsayedabosama1-cmyk/mirsad-news/main/data/egx.json",
-  "egxNote": "مفاتيح egx* بتتكتب من data/egx.json بس، من غير حساب. الأرقام الحالية إقفال جلسة الثلاثاء 22 ديسمبر 2026 (آخر جلسة مقفولة؛ جلسة الأربعاء بتفتح 10 ص).",
+  "egxNote": "مفاتيح egx* بتتكتب من data/egx.json بس، من غير حساب. الأرقام الحالية إقفال جلسة الأربعاء 23 ديسمبر 2026.",
   "repoNote": "الريبو اسمه mirsad-news (كان mirsad)، واللينكات الحية elsayedabosama1-cmyk.github.io/mirsad-news/data/…",
   "notes": [
     "كل الأرقام بالجنيه المصري.",
-    "الذهب (القيم وconfirmed) منقولة من data/gold.json زي ما هي؛ الفرق مع الذهب اليوم صفر على 24 و21 فمؤكد.",
-    "أرقام البورصة من data/egx.json، إقفال الثلاثاء 22 ديسمبر. جلسة الأربعاء لسه مفتحتش.",
-    "الدولار: بداية تعاملات الأربعاء، والمركزي لسه بتاريخ 22/12.",
+    "الذهب (القيم وconfirmed) منقولة من data/gold.json زي ما هي؛ الفرق مع الذهب اليوم 0.17-0.18% فمؤكد.",
+    "أرقام البورصة من data/egx.json، إقفال الأربعاء 23 ديسمبر.",
+    "الدولار: ختام تعاملات الأربعاء، والمركزي اتحدث لتاريخ 23/12.",
     "مفيش أرقام مخترعة أو محسوبة: أي رقم مش متاح بيتكتب null."
   ]
 }
