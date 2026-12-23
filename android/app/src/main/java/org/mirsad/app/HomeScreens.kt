@@ -20,15 +20,24 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
+// رسالة واحدة لكل سبب فشل بدل «مفيش اتصال» في كل الحالات.
+fun issueLabel(issues: List<FetchIssue>): String = when {
+    issues.isEmpty() -> "مفيش اتصال"
+    issues.contains(FetchIssue.NO_NETWORK) -> "مفيش نت"
+    issues.contains(FetchIssue.TIMEOUT) -> "السيرفر مش بيرد"
+    issues.contains(FetchIssue.DATA) -> "البيانات مش مقروءة"
+    else -> "السيرفر مش بيرد"
+}
+
 @Composable
-fun OfflineBar(fetchedAt: Long, onRetry: () -> Unit) {
+fun OfflineBar(fetchedAt: Long, label: String, onRetry: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.secondaryContainer)
             .padding(horizontal = 14.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
-            "آخر تحديث ${Fmt.stamp(fetchedAt)} · مفيش اتصال",
+            if (fetchedAt > 0L) "آخر تحديث ${Fmt.stamp(fetchedAt)} · $label — بتشوف نسخة محفوظة" else label,
             color = MaterialTheme.colorScheme.onSecondaryContainer, fontSize = 12.sp,
             modifier = Modifier.weight(1f)
         )
@@ -136,7 +145,7 @@ fun HomeScreen(vm: AppVm, push: (Dest) -> Unit) {
         item {
             GoldStrip(s.gold) { push(Dest.Gold) }
         }
-        if (s.stale) item { OfflineBar(s.fetchedAt) { vm.load(true) } }
+        if (s.stale) item { OfflineBar(s.fetchedAt, issueLabel(s.issues)) { vm.load(true) } }
         item { UrgentStrip(urgent) { push(Dest.Article(it)) } }
 
         if (s.loading && items.isEmpty()) {
@@ -147,7 +156,14 @@ fun HomeScreen(vm: AppVm, push: (Dest) -> Unit) {
             }
         }
         if (!s.loading && items.isEmpty()) {
-            item { EmptyBlock("مفيش أخبار محفوظة", "اتأكد من الاتصال بالنت وجرّب تحديث.") }
+            item {
+                val why = issueLabel(s.issues)
+                EmptyBlock(
+                    if (s.issues.isEmpty()) "مفيش أخبار محفوظة" else "مفيش أخبار متاحة — $why",
+                    if (s.issues.isEmpty()) "اتأكد من الاتصال بالنت وجرّب تحديث."
+                    else "جرّب تحديث تاني بعد شوية. لو المشكلة مستمرة، ده مش من التطبيق."
+                )
+            }
         }
 
         if (featured != null) {

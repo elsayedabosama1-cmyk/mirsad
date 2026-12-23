@@ -258,17 +258,43 @@ object Parse {
 
 // ---------- الشبكة والتخزين ----------
 
+// سبب فشل تحميل البيانات — بيتعرض للمستخدم برسالة مختلفة لكل حالة.
+enum class FetchIssue { NO_NETWORK, TIMEOUT, SERVER, DATA }
+
+fun issueOf(e: Throwable): FetchIssue = when (e) {
+    is java.net.UnknownHostException -> FetchIssue.NO_NETWORK
+    is java.net.ConnectException -> FetchIssue.NO_NETWORK
+    is java.net.SocketTimeoutException -> FetchIssue.TIMEOUT
+    is java.io.IOException -> FetchIssue.SERVER
+    else -> FetchIssue.DATA
+}
+
 object Api {
+    private const val MAX_BYTES = 12 * 1024 * 1024
+
     suspend fun text(url: String): String = withContext(Dispatchers.IO) {
         val c = URL(url).openConnection() as HttpURLConnection
-        c.connectTimeout = 15000
-        c.readTimeout = 20000
+        // ملف الأخبار بقى حوالي ١ ميجا، فالمهلة القديمة (١٥/٢٠ ثانية) كانت بتقطع على شبكة موبايل.
+        c.connectTimeout = 20000
+        c.readTimeout = 45000
         c.setRequestProperty("Cache-Control", "no-store")
         c.setRequestProperty("Accept", "application/json")
         try {
             val code = c.responseCode
-            if (code !in 200..299) throw RuntimeException("HTTP $code")
-            c.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+            if (code !in 200..299) throw java.io.IOException("HTTP $code")
+            val bytes = java.io.ByteArrayOutputStream()
+            c.inputStream.use { input ->
+                val buf = ByteArray(16 * 1024)
+                var total = 0
+                while (true) {
+                    val n = input.read(buf)
+                    if (n < 0) break
+                    total += n
+                    if (total > MAX_BYTES) throw java.io.IOException("response too large")
+                    bytes.write(buf, 0, n)
+                }
+            }
+            bytes.toString("UTF-8")
         } finally {
             c.disconnect()
         }
@@ -301,6 +327,7 @@ class Repo(private val ctx: Context) {
         val fetchedAt: Long,
         val stale: Boolean,
         val errors: List<String>,
+        val issues: List<FetchIssue> = emptyList(),
     )
 
     private val dir = File(ctx.filesDir, "cache").apply { mkdirs() }
@@ -309,6 +336,7 @@ class Repo(private val ctx: Context) {
         name: String,
         url: String,
         errors: MutableList<String>,
+        issues: MutableList<FetchIssue>,
         validate: (String) -> Boolean,
     ): String? = withContext(Dispatchers.IO) {
         val target = File(dir, name)
@@ -330,6 +358,7 @@ class Repo(private val ctx: Context) {
             body
         } catch (e: Exception) {
             errors.add(name)
+            issues.add(issueOf(e))
             val cached = runCatching { target.takeIf { it.isFile }?.readText() }.getOrNull()
             cached?.takeIf { runCatching { validate(it) }.getOrDefault(false) }
         }
@@ -337,15 +366,16 @@ class Repo(private val ctx: Context) {
 
     suspend fun load(): Snapshot {
         val errors = ArrayList<String>()
-        val newsRaw = pull("news.json", SITE + "data/news.json", errors) { raw ->
+        val issues = ArrayList<FetchIssue>()
+        val newsRaw = pull("news.json", SITE + "data/news.json", errors, issues) { raw ->
             runCatching {
                 JSONObject(raw).optJSONArray("news") != null && runCatching { Parse.news(raw); true }.getOrDefault(false)
             }.getOrDefault(false)
         }
-        val goldRaw = pull("gold.json", SITE + "data/gold.json", errors) { raw ->
+        val goldRaw = pull("gold.json", SITE + "data/gold.json", errors, issues) { raw ->
             runCatching { Parse.gold(raw).rows.containsKey("GOLD24K-EGP") }.getOrDefault(false)
         }
-        val egxRaw = pull("egx.json", SITE + "data/egx.json", errors) { raw ->
+        val egxRaw = pull("egx.json", SITE + "data/egx.json", errors, issues) { raw ->
             runCatching { Parse.egx(raw).indices.size == 3 }.getOrDefault(false)
         }
 
@@ -363,7 +393,7 @@ class Repo(private val ctx: Context) {
             .filter { it.exists() }
             .maxOfOrNull { it.lastModified() } ?: 0L
         val fetchedAt = maxOf(lastOk, newest)
-        return Snapshot(news, gold, egx, fetchedAt, errors.isNotEmpty(), errors)
+        return Snapshot(news, gold, egx, fetchedAt, errors.isNotEmpty(), errors, issues)
     }
 
     suspend fun checkUpdate(): Update? {

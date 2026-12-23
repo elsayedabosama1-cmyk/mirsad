@@ -227,7 +227,7 @@ const $=s=>document.querySelector(s),now=()=>Date.now();
 const titleText=s=>String(s==null?'':s).replace(/[□�‍︎️]|[\uD83C-\uD83E][\uDC00-\uDFFF]/g,'').replace(/[ \t]{2,}/g,' ').trim();
 const titleHTML=s=>esc(titleText(s));
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const REPO='elsayedabosama1-cmyk/mirsad',BR='main',FILE='data/news.json',RAW='https://raw.githubusercontent.com/'+REPO+'/'+BR+'/',API='https://api.github.com/repos/'+REPO+'/contents/';
+const REPO='elsayedabosama1-cmyk/mirsad-news',BR='main',FILE='data/news.json',RAW='https://elsayedabosama1-cmyk.github.io/mirsad-news/',API='https://api.github.com/repos/'+REPO+'/contents/';
 let FBP={};
 let D,NEWS=[],X={texts:{},folders:[],pages:[],plan:[],home:{},brands:[],market:[]},S={view:'home',fpath:[],afp:[],cat:'الكل',gov:'',q:'',admin:0,tab:'list',edit:null,img:''},tki=0,WK='',JWT='',USR=null,SINCE=0,VC=-1;
 let QUEUE=[];const QURL='https://media-command-center.elsayedabosama1.workers.dev';

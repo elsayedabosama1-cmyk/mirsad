@@ -23,6 +23,7 @@ data class UiState(
     val fetchedAt: Long = 0L,
     val stale: Boolean = false,
     val errors: List<String> = emptyList(),
+    val issues: List<FetchIssue> = emptyList(),
 )
 
 data class Prefs(
@@ -117,7 +118,7 @@ class AppVm @JvmOverloads constructor(app: Application, private val autoLoad: Bo
             val snap = repo.load()
             state = state.copy(
                 loading = false, news = snap.news, gold = snap.gold, fetchedAt = snap.fetchedAt,
-                stale = snap.stale, errors = snap.errors,
+                stale = snap.stale, errors = snap.errors, issues = snap.issues,
             )
         }
     }
