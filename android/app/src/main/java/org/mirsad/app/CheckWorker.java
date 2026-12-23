@@ -19,7 +19,7 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 
 public class CheckWorker extends Worker {
-    static final String URL_DATA = "https://raw.githubusercontent.com/elsayedabosama1-cmyk/mirsad/main/data/news.json";
+    static final String URL_DATA = "https://elsayedabosama1-cmyk.github.io/mirsad-news/data/news.json";
     static final String CH = "news";
 
     public CheckWorker(@NonNull Context c, @NonNull WorkerParameters p) { super(c, p); }
@@ -46,13 +46,19 @@ public class CheckWorker extends Worker {
     public Result doWork() {
         try {
             HttpURLConnection c = (HttpURLConnection) new URL(URL_DATA + "?t=" + System.currentTimeMillis()).openConnection();
-            c.setConnectTimeout(15000);
-            c.setReadTimeout(20000);
+            // ملف الأخبار حوالي ١ ميجا؛ المهل القديمة كانت بتقطع على شبكة موبايل.
+            c.setConnectTimeout(20000);
+            c.setReadTimeout(45000);
             InputStream in = c.getInputStream();
             ByteArrayOutputStream bo = new ByteArrayOutputStream();
             byte[] buf = new byte[8192];
             int n;
-            while ((n = in.read(buf)) > 0) bo.write(buf, 0, n);
+            int total = 0;
+            while ((n = in.read(buf)) > 0) {
+                total += n;
+                if (total > 12 * 1024 * 1024) throw new java.io.IOException("response too large");
+                bo.write(buf, 0, n);
+            }
             in.close();
             JSONObject db = new JSONObject(bo.toString("UTF-8"));
             JSONArray arr = db.getJSONArray("news");
