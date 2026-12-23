@@ -1,0 +1,144 @@
+name: Apply quality fixes (one-off)
+
+# One-off helper. mode=push builds the rebased branch, mode=merge merges it into main.
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'push or merge'
+        required: true
+        default: 'push'
+      expected_sha:
+        description: 'branch head sha the quality gates passed on (merge mode only)'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+concurrency:
+  group: apply-quality-fixes
+  cancel-in-progress: false
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Build the fixes branch
+        if: inputs.mode == 'push'
+        run: |
+          set -euo pipefail
+          git fetch origin fix/mirsad-quality-issues-2.0.1
+          git checkout origin/fix/mirsad-quality-issues-2.0.1 -- \
+            android/app/src/main/java/org/mirsad/app/Data.kt \
+            android/app/src/main/java/org/mirsad/app/HomeScreens.kt \
+            android/app/src/main/java/org/mirsad/app/LibraryScreens.kt \
+            android/app/src/main/java/org/mirsad/app/MainActivity.kt \
+            android/app/src/main/java/org/mirsad/app/Ui.kt \
+            android/app/src/test/java/org/mirsad/app/ParsingTest.kt
+          rm -f /tmp/patch.b64
+          echo 'IyEvdXNyL2Jpbi9lbnYgcHl0aG9uMwoiIiJBcHBseSB0aGUgTWlyc2FkIDIuMC4xIHF1YWxpdHkg' >> /tmp/patch.b64
+          echo 'Zml4ZXMgb24gdG9wIG9mIG1haW4uCgpSdW5zIGFmdGVyIHRoZSBzaXggS290bGluL3Rlc3QgZmls' >> /tmp/patch.b64
+          echo 'ZXMgaGF2ZSBiZWVuIGNvcGllZCBmcm9tIHRoZSBmaXggYnJhbmNoLgpFdmVyeSBlZGl0IG11c3Qg' >> /tmp/patch.b64
+          echo 'bWF0Y2ggZXhhY3RseSBvbmNlOyBhbnkgbWlzbWF0Y2ggYWJvcnRzIHdpdGggYSBub24temVybyBl' >> /tmp/patch.b64
+          echo 'eGl0CnNvIGEgaGFsZi1hcHBsaWVkIHRyZWUgY2FuIG5ldmVyIGJlIGNvbW1pdHRlZC4KIiIiCmlt' >> /tmp/patch.b64
+          echo 'cG9ydCBwYXRobGliCmltcG9ydCBzeXMKCmZhaWx1cmVzID0gW10KCgpkZWYgZWRpdChwYXRoLCBw' >> /tmp/patch.b64
+          echo 'YWlycyk6CiAgICBwID0gcGF0aGxpYi5QYXRoKHBhdGgpCiAgICBpZiBub3QgcC5leGlzdHMoKToK' >> /tmp/patch.b64
+          echo 'ICAgICAgICBmYWlsdXJlcy5hcHBlbmQoZiJtaXNzaW5nIGZpbGUge3BhdGh9IikKICAgICAgICBy' >> /tmp/patch.b64
+          echo 'ZXR1cm4KICAgIHMgPSBwLnJlYWRfdGV4dChlbmNvZGluZz0idXRmLTgiKQogICAgZm9yIHBhaXIg' >> /tmp/patch.b64
+          echo 'aW4gcGFpcnM6CiAgICAgICAgb2xkLCBuZXcgPSBwYWlyWzBdLCBwYWlyWzFdCiAgICAgICAgd2Fu' >> /tmp/patch.b64
+          echo 'dCA9IHBhaXJbMl0gaWYgbGVuKHBhaXIpID4gMiBlbHNlIDEKICAgICAgICBuID0gcy5jb3VudChv' >> /tmp/patch.b64
+          echo 'bGQpCiAgICAgICAgaWYgKHdhbnQgPT0gIioiIGFuZCBuIDwgMSkgb3IgKHdhbnQgIT0gIioiIGFu' >> /tmp/patch.b64
+          echo 'ZCBuICE9IHdhbnQpOgogICAgICAgICAgICBmYWlsdXJlcy5hcHBlbmQoZiJ7cGF0aH06IHtufSBt' >> /tmp/patch.b64
+          echo 'YXRjaGVzIGZvciB7b2xkWzo3MF0hcn0gKHdhbnRlZCB7d2FudH0pIikKICAgICAgICAgICAgY29u' >> /tmp/patch.b64
+          echo 'dGludWUKICAgICAgICBzID0gcy5yZXBsYWNlKG9sZCwgbmV3KQogICAgcC53cml0ZV90ZXh0KHMs' >> /tmp/patch.b64
+          echo 'IGVuY29kaW5nPSJ1dGYtOCIpCiAgICBwcmludCgicGF0Y2hlZCIsIHBhdGgpCgoKIyAxKSBpbXBv' >> /tmp/patch.b64
+          echo 'cnQ6IHJlYWwgcHVibGljYXRpb24gZGF0ZSBmaXJzdCwgYW5kIHN0b3AgYXBwZW5kaW5nIGEgc291' >> /tmp/patch.b64
+          echo 'cmNlIGxpbmUgdG8gdGhlIGJvZHkKZWRpdCgic2NyaXB0cy9pbXBvcnRfcnNzLnB5IiwgWwogICAg' >> /tmp/patch.b64
+          echo 'KCJ0cyh0ZXh0KGl0LCBBICsgJ3VwZGF0ZWQnLCBBICsgJ3B1Ymxpc2hlZCcpKSIsCiAgICAgInRz' >> /tmp/patch.b64
+          echo 'KHRleHQoaXQsIEEgKyAncHVibGlzaGVkJywgQSArICd1cGRhdGVkJykpIiksCiAgICAoImJvZHkg' >> /tmp/patch.b64
+          echo 'PSAoc3VtbSArICdcXG5cXG4nIGlmIHN1bW0gZWxzZSAnJykgKyAn2KfZhNmF2LXYr9ixOiAnICsg' >> /tmp/patch.b64
+          echo 'c25hbWUiLAogICAgICJib2R5ID0gc3VtbSIpLAogICAgKCJuWydiJ10gPSBsZWFkICsgJ1xcblxc' >> /tmp/patch.b64
+          echo 'bicgKyAn2KfZhNmF2LXYr9ixOiAnICsgKG4uZ2V0KCdzcmMnKSBvciAnJykiLAogICAgICJuWydi' >> /tmp/patch.b64
+          echo 'J10gPSBsZWFkIiksCl0pCgojIDIpIHdlYjogc3RyaXAgYSB0cmFpbGluZyBzb3VyY2UgbGluZSBm' >> /tmp/patch.b64
+          echo 'cm9tIHRoZSByZW5kZXJlZCBib2R5IChvbGQgcmVjb3JkcyBzdGlsbCBjYXJyeSBpdCkKZWRpdCgi' >> /tmp/patch.b64
+          echo 'aW5kZXguaHRtbCIsIFsKICAgICgiY29uc3QgdG9Mb2NhbD10PT5uZXcgRGF0ZSh0LW5ldyBEYXRl' >> /tmp/patch.b64
+          echo 'KHQpLmdldFRpbWV6b25lT2Zmc2V0KCkqNmU0KS50b0lTT1N0cmluZygpLnNsaWNlKDAsMTYpOyIs' >> /tmp/patch.b64
+          echo 'CiAgICAgImNvbnN0IHRvTG9jYWw9dD0+bmV3IERhdGUodC1uZXcgRGF0ZSh0KS5nZXRUaW1lem9u' >> /tmp/patch.b64
+          echo 'ZU9mZnNldCgpKjZlNCkudG9JU09TdHJpbmcoKS5zbGljZSgwLDE2KTtcbiIKICAgICAiY29uc3Qg' >> /tmp/patch.b64
+          echo 'YXJ0aWNsZUJvZHk9bj0+U3RyaW5nKG4mJm4uYnx8JycpLnJlcGxhY2UoL1xcbipcXHMq2KfZhNmF' >> /tmp/patch.b64
+          echo '2LXYr9ixXFxzKls677yaXVxccypbXlxcbl0qXFxzKiQvaSwnJykudHJpbSgpOyIpLAogICAgKCc8' >> /tmp/patch.b64
+          echo 'cCBjbGFzcz0iYm9keSI+JHtlc2Mobi5iKS5yZXBsYWNlKC9cXG4vZyxcJzxicj5cJyl9PC9wPics' >> /tmp/patch.b64
+          echo 'CiAgICAgJzxwIGNsYXNzPSJib2R5Ij4ke2VzYyhhcnRpY2xlQm9keShuKSkucmVwbGFjZSgvXFxu' >> /tmp/patch.b64
+          echo 'L2csXCc8YnI+XCcpfTwvcD4nKSwKXSkKCiMgMykgdmVyc2lvbiBidW1wIDIuMC4wICg5KSAtPiAy' >> /tmp/patch.b64
+          echo 'LjAuMSAoMTApCmVkaXQoImFuZHJvaWQvYXBwL2J1aWxkLmdyYWRsZSIsIFsKICAgICgidmVyc2lv' >> /tmp/patch.b64
+          echo 'bkNvZGUgOSIsICJ2ZXJzaW9uQ29kZSAxMCIpLAogICAgKCJ2ZXJzaW9uTmFtZSAnMi4wLjAnIiwg' >> /tmp/patch.b64
+          echo 'InZlcnNpb25OYW1lICcyLjAuMSciKSwKXSkKZWRpdCgiLmdpdGh1Yi93b3JrZmxvd3MvbmF0aXZl' >> /tmp/patch.b64
+          echo 'LXF1YWxpdHktZ2F0ZXMueW1sIiwgWwogICAgKCJ2ZXJzaW9uQ29kZT0nOScgdmVyc2lvbk5hbWU9' >> /tmp/patch.b64
+          echo 'JzIuMC4wJyIsICJ2ZXJzaW9uQ29kZT0nMTAnIHZlcnNpb25OYW1lPScyLjAuMSciKSwKICAgICgi' >> /tmp/patch.b64
+          echo 'bWlyc2FkLTIuMC4wLTkuYXBrIiwgIm1pcnNhZC0yLjAuMS0xMC5hcGsiLCAiKiIpLAogICAgKCJb' >> /tmp/patch.b64
+          echo 'cHVibGlzaC1taXJzYWQtMi4wLjBdIiwgIltwdWJsaXNoLW1pcnNhZC0yLjAuMV0iKSwKXSkKCiMg' >> /tmp/patch.b64
+          echo 'NCkgTmV3c0l0ZW0gY2FycmllcyBvcmlnaW4vYnkgc28gdGhlIHN0cmlwIGNhbiBwcmVmZXIgTWly' >> /tmp/patch.b64
+          echo 'c2FkJ3Mgb3duIHN0b3JpZXMKZWRpdCgiYW5kcm9pZC9hcHAvc3JjL21haW4vamF2YS9vcmcvbWly' >> /tmp/patch.b64
+          echo 'c2FkL2FwcC9EYXRhLmt0IiwgWwogICAgKCIgICAgdmFsIGdvdjogU3RyaW5nLFxuICAgIHZhbCBi' >> /tmp/patch.b64
+          echo 'cmFuZDogU3RyaW5nLFxuKSIsCiAgICAgIiAgICB2YWwgZ292OiBTdHJpbmcsXG4gICAgdmFsIGJy' >> /tmp/patch.b64
+          echo 'YW5kOiBTdHJpbmcsXG4gICAgdmFsIG9yaWdpbjogU3RyaW5nID0gXCJcIixcbiAgICB2YWwgYnk6' >> /tmp/patch.b64
+          echo 'IFN0cmluZyA9IFwiXCIsXG4pIiksCiAgICAoIiAgICAgICAgICAgICAgICAgICAgICAgIGJyYW5k' >> /tmp/patch.b64
+          echo 'ID0gbi5vcHRTdHJpbmcoXCJicmFuZFwiKS50cmltKCksXG4gICAgICAgICAgICAgICAgICAgICki' >> /tmp/patch.b64
+          echo 'LAogICAgICIgICAgICAgICAgICAgICAgICAgICAgICBicmFuZCA9IG4ub3B0U3RyaW5nKFwiYnJh' >> /tmp/patch.b64
+          echo 'bmRcIikudHJpbSgpLFxuIgogICAgICIgICAgICAgICAgICAgICAgICAgICAgICBvcmlnaW4gPSBu' >> /tmp/patch.b64
+          echo 'Lm9wdFN0cmluZyhcIm9yaWdpblwiKS50cmltKCksXG4iCiAgICAgIiAgICAgICAgICAgICAgICAg' >> /tmp/patch.b64
+          echo 'ICAgICAgIGJ5ID0gbi5vcHRTdHJpbmcoXCJieVwiKS50cmltKCksXG4gICAgICAgICAgICAgICAg' >> /tmp/patch.b64
+          echo 'ICAgICkiKSwKXSkKCiMgNSkgdXJnZW50IHN0cmlwOiBvd25lciBkZWNpc2lvbiBvZiAyMiBEZWMg' >> /tmp/patch.b64
+          echo 'MTY6NDIgLSBsYXRlc3Qgc2l0ZSBuZXdzLAojICAgIG9yaWdpbmFsIHN0b3JpZXMgYmVmb3JlIGds' >> /tmp/patch.b64
+          echo 'b2JhbCBvbmVzLCBubyAi2LnYp9is2YQiIGNhdGVnb3J5IHdpbmRvdy4KZWRpdCgiYW5kcm9pZC9h' >> /tmp/patch.b64
+          echo 'cHAvc3JjL21haW4vamF2YS9vcmcvbWlyc2FkL2FwcC9Ib21lU2NyZWVucy5rdCIsIFsKICAgICgn' >> /tmp/patch.b64
+          echo 'ICAgICAgICAgICAgIti52KfYrNmEIiwgY29sb3IgPSBNYXRlcmlhbFRoZW1lLmNvbG9yU2NoZW1l' >> /tmp/patch.b64
+          echo 'Lm9uU2Vjb25kYXJ5LCcsCiAgICAgJyAgICAgICAgICAgICLYotiu2LEg2KfZhNij2K7YqNin2LEi' >> /tmp/patch.b64
+          echo 'LCBjb2xvciA9IE1hdGVyaWFsVGhlbWUuY29sb3JTY2hlbWUub25TZWNvbmRhcnksJyksCiAgICAo' >> /tmp/patch.b64
+          echo 'JyAgICB2YWwgdXJnZW50ID0gaXRlbXMuZmlyc3RPck51bGwgeyBpdC5jYXQgPT0gIti52KfYrNmE' >> /tmp/patch.b64
+          echo 'IiAmJiBpdC5hdCA+IDBMICYmIGl0LmF0ID49IFN5c3RlbS5jdXJyZW50VGltZU1pbGxpcygpIC0g' >> /tmp/patch.b64
+          echo 'MjRMICogNjBMICogNjBMICogMTAwMEwgfScsCiAgICAgJyAgICB2YWwgbm93TXMgPSBTeXN0ZW0u' >> /tmp/patch.b64
+          echo 'Y3VycmVudFRpbWVNaWxsaXMoKVxuJwogICAgICcgICAgdmFsIGdsb2JhbENhdHMgPSBzZXRPZigi' >> /tmp/patch.b64
+          echo '2KPYrtio2KfYsSDYudin2YTZhdmK2KkiLCAi2LTYpNmI2YYg2K/ZiNmE2YrYqSIsICLYtNik2YjZ' >> /tmp/patch.b64
+          echo 'hiDYpdiz2LHYp9im2YrZhNmK2KkiKVxuJwogICAgICcgICAgdmFsIGRhdGVkID0gaXRlbXMuZmls' >> /tmp/patch.b64
+          echo 'dGVyIHsgaXQuYXQgPiAwTCB9LnNvcnRlZEJ5RGVzY2VuZGluZyB7IGl0LmF0IH1cbicKICAgICAn' >> /tmp/patch.b64
+          echo 'ICAgIHZhbCByZWNlbnQgPSBkYXRlZC5maWx0ZXIgeyBpdC5hdCA+PSBub3dNcyAtIDI0TCAqIDYw' >> /tmp/patch.b64
+          echo 'TCAqIDYwTCAqIDEwMDBMIH0uaWZFbXB0eSB7IGRhdGVkIH1cbicKICAgICAnICAgIHZhbCB1cmdl' >> /tmp/patch.b64
+          echo 'bnQgPSByZWNlbnQuZmlyc3RPck51bGwgeyBpdC5vcmlnaW4gIT0gInJzcyIgfHwgaXQuYnkgIT0g' >> /tmp/patch.b64
+          echo 'ImF1dG8iIH1cbicKICAgICAnICAgICAgICA/OiByZWNlbnQuZmlyc3RPck51bGwgeyBpdC5jYXQg' >> /tmp/patch.b64
+          echo 'IWluIGdsb2JhbENhdHMgfVxuJwogICAgICcgICAgICAgID86IHJlY2VudC5maXJzdE9yTnVsbCgp' >> /tmp/patch.b64
+          echo 'JyksCl0pCgppZiBmYWlsdXJlczoKICAgIHByaW50KCJQQVRDSCBGQUlMRUQ6IiwgZmlsZT1zeXMu' >> /tmp/patch.b64
+          echo 'c3RkZXJyKQogICAgZm9yIGYgaW4gZmFpbHVyZXM6CiAgICAgICAgcHJpbnQoIiAtIiwgZiwgZmls' >> /tmp/patch.b64
+          echo 'ZT1zeXMuc3RkZXJyKQogICAgc3lzLmV4aXQoMSkKcHJpbnQoInBhdGNoIGFwcGxpZWQgY2xlYW5s' >> /tmp/patch.b64
+          echo 'eSIpCg==' >> /tmp/patch.b64
+          base64 -d /tmp/patch.b64 > /tmp/patch.py
+          python3 /tmp/patch.py
+          git config user.name "Mirsad release bot"
+          git config user.email "actions@users.noreply.github.com"
+          git checkout -B quality-fixes-2.0.1
+          git add -A
+          git commit -m "Mirsad 2.0.1: app fixes for defects 1,3,6,7 + RSS dates, source line, images"
+          git push --force origin HEAD:refs/heads/quality-fixes-2.0.1
+          git log --oneline -1
+
+      - name: Merge into main
+        if: inputs.mode == 'merge'
+        run: |
+          set -euo pipefail
+          git fetch origin quality-fixes-2.0.1 main
+          BRANCH_SHA="$(git rev-parse origin/quality-fixes-2.0.1)"
+          WANT="${{ inputs.expected_sha }}"
+          if [ -n "$WANT" ] && [ "$BRANCH_SHA" != "$WANT" ]; then
+            echo "::error::branch head $BRANCH_SHA does not match the gated sha $WANT"
+            exit 1
+          fi
+          git checkout main
+          git reset --hard origin/main
+          git merge --no-ff origin/quality-fixes-2.0.1 -m "Mirsad 2.0.1: merge quality fixes (defects 1,3,6,7)"
+          git push origin HEAD:main
+          git log --oneline -3
