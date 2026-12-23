@@ -1,16 +1,16 @@
 {
-  "updated": 1798041628000,
-  "updatedAt": "2026-12-23T18:00:28+02:00",
-  "checkedAt": "2026-12-23T18:00:53+02:00",
+  "updated": 1798043428000,
+  "updatedAt": "2026-12-23T18:30:28+02:00",
+  "checkedAt": "2026-12-23T18:31:06+02:00",
   "price_source": "readings",
   "currency": "EGP",
-  "gold24": 6394,
-  "gold22": 5861,
-  "gold21": 5595,
-  "gold18": 4796,
-  "gold14": 3730,
-  "goldPound": 44760,
-  "ounceUsd": 3582.429932,
+  "gold24": 6400,
+  "gold22": 5867,
+  "gold21": 5600,
+  "gold18": 4800,
+  "gold14": 3733,
+  "goldPound": 44800,
+  "ounceUsd": 3587.310059,
   "usdGoldDollar": 53.7634,
   "confirmed": true,
   "unconfirmed_reason": null,
@@ -22,7 +22,7 @@
       "field": "karat 22",
       "source": "bullion",
       "value": {
-        "sell": 5861,
+        "sell": 5867,
         "buy": null
       }
     },
@@ -30,7 +30,7 @@
       "field": "karat 14",
       "source": "bullion",
       "value": {
-        "sell": 3730,
+        "sell": 3733,
         "buy": null
       }
     },
@@ -38,7 +38,7 @@
       "field": "pound",
       "source": "bullion",
       "value": {
-        "sell": 44760,
+        "sell": 44800,
         "buy": null
       }
     }
@@ -47,82 +47,82 @@
     {
       "field": "karat 24",
       "bullion": {
-        "sell": 6394,
+        "sell": 6400,
         "buy": null
       },
       "dahabalyoum": {
         "sell": 6394,
         "buy": 6371
       },
-      "gap_egp": 0,
-      "gap_pct": 0.0
+      "gap_egp": 6,
+      "gap_pct": 0.094
     },
     {
       "field": "karat 21",
       "bullion": {
-        "sell": 5595,
+        "sell": 5600,
         "buy": null
       },
       "dahabalyoum": {
         "sell": 5595,
         "buy": 5575
       },
-      "gap_egp": 0,
-      "gap_pct": 0.0
+      "gap_egp": 5,
+      "gap_pct": 0.089
     },
     {
       "field": "karat 18",
       "bullion": {
-        "sell": 4796,
+        "sell": 4800,
         "buy": null
       },
       "dahabalyoum": {
         "sell": 4796,
         "buy": 4778
       },
-      "gap_egp": 0,
-      "gap_pct": 0.0
+      "gap_egp": 4,
+      "gap_pct": 0.083
     }
   ],
   "source_lag": [
     {
       "field": "karat 24",
       "bullion": {
-        "sell": 6394,
+        "sell": 6400,
         "buy": null
       },
       "dahabalyoum": {
         "sell": 6394,
         "buy": 6371
       },
-      "gap_egp": 0,
-      "gap_pct": 0.0
+      "gap_egp": 6,
+      "gap_pct": 0.094
     },
     {
       "field": "karat 21",
       "bullion": {
-        "sell": 5595,
+        "sell": 5600,
         "buy": null
       },
       "dahabalyoum": {
         "sell": 5595,
         "buy": 5575
       },
-      "gap_egp": 0,
-      "gap_pct": 0.0
+      "gap_egp": 5,
+      "gap_pct": 0.089
     },
     {
       "field": "karat 18",
       "bullion": {
-        "sell": 4796,
+        "sell": 4800,
         "buy": null
       },
       "dahabalyoum": {
         "sell": 4796,
         "buy": 4778
       },
-      "gap_egp": 0,
-      "gap_pct": 0.0
+      "gap_egp": 4,
+      "gap_pct": 0.083
     }
   ],
   "sources": {
@@ -130,12 +130,12 @@
     "readings": {
       "url": "https://mirsad-readings.elsayedabosama1.workers.dev/v1/readings/latest",
       "ok": true,
-      "observed_at": "2026-12-23T18:00:28+02:00",
-      "age_minutes": 0.4
+      "observed_at": "2026-12-23T18:30:28+02:00",
+      "age_minutes": 0.6
     },
     "bullion": {
       "url": "https://goldbullioneg.com/wp-json/gbs/prices",
-      "readAt": "2026-12-23T18:00:53+02:00",
+      "readAt": "2026-12-23T18:31:06+02:00",
       "ok": true
     },
     "dahabalyoum": {
@@ -147,33 +147,33 @@
   },
   "details": {
     "24": {
-      "sell": 6394,
+      "sell": 6400,
       "buy": null,
       "confirmed": true
     },
     "22": {
-      "sell": 5861,
+      "sell": 5867,
       "buy": null,
       "confirmed": false
     },
     "21": {
-      "sell": 5595,
+      "sell": 5600,
       "buy": null,
       "confirmed": true
     },
     "18": {
-      "sell": 4796,
+      "sell": 4800,
       "buy": null,
       "confirmed": true
     },
     "14": {
-      "sell": 3730,
+      "sell": 3733,
       "buy": null,
       "confirmed": false
     }
   },
   "pound": {
-    "sell": 44760,
+    "sell": 44800,
     "buy": null,
     "confirmed": false
   },
