@@ -214,7 +214,14 @@ fun GoldScreen(vm: AppVm, pop: () -> Unit) {
             val order = listOf("GOLD24K-EGP", "GOLD22K-EGP", "GOLD21K-EGP", "GOLD18K-EGP", "GOLD14K-EGP", "GOLDPOUND-EGP", "USD-EGP")
             val labels = mapOf("GOLD24K-EGP" to "ذهب عيار 24", "GOLD22K-EGP" to "ذهب عيار 22", "GOLD21K-EGP" to "ذهب عيار 21", "GOLD18K-EGP" to "ذهب عيار 18", "GOLD14K-EGP" to "ذهب عيار 14", "GOLDPOUND-EGP" to "الجنيه الذهب", "USD-EGP" to "الدولار")
             LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 20.dp)) {
-                item { Text("آخر تحديث: ${gold.generatedAt.ifBlank { "غير محدد" }}", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(14.dp)) }
+                item {
+                    Column(Modifier.padding(14.dp)) {
+                        Text("آخر قراءة: ${Fmt.whenIso(gold.generatedAt).ifBlank { "غير محدد" }}", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        if (vm.state.stale) {
+                            Text("البيانات محفوظة من آخر تحديث ناجح — مش قراءة لحظية", fontSize = 11.sp, color = MaterialTheme.colorScheme.error)
+                        }
+                    }
+                }
                 items(gold.rows.values.sortedBy { order.indexOf(it.id).let { i -> if (i < 0) Int.MAX_VALUE else i } }) { reading ->
                     Card(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 5.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                         Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {

@@ -104,17 +104,53 @@ object Parse {
                 )
             }
         }
+        // data/gold.json — نفس الملف اللي صفحة السوق على الموقع بتقرا منه،
+        // فالأرقام في التطبيق والموقع بتبقى واحدة بالظبط.
+        if (rows.isEmpty() && o.has("gold24")) {
+            val at = o.optString("updatedAt")
+            val src = o.optString("price_source").ifBlank { "readings" }
+            fun add(id: String, key: String, unit: String) {
+                if (!o.has(key) || o.isNull(key)) return
+                val v = o.optDouble(key, Double.NaN)
+                if (v.isNaN()) return
+                rows[id] = Reading(id, v, unit, at, src, "quoted", "")
+            }
+            add("GOLD24K-EGP", "gold24", "EGP")
+            add("GOLD22K-EGP", "gold22", "EGP")
+            add("GOLD21K-EGP", "gold21", "EGP")
+            add("GOLD18K-EGP", "gold18", "EGP")
+            add("GOLD14K-EGP", "gold14", "EGP")
+            add("GOLDPOUND-EGP", "goldPound", "EGP")
+            add("USD-EGP", "usdGoldDollar", "EGP")
+        }
         val check = o.optJSONObject("check")
         val errs = ArrayList<String>()
         val ea = o.optJSONArray("errors")
         if (ea != null) for (i in 0 until ea.length()) errs.add(ea.optString(i))
+        var diff: Double? = if (check == null || check.isNull("diff")) null else check.optDouble("diff")
+        var pct: Double? = if (check == null || check.isNull("pct")) null else check.optDouble("pct")
+        var over = check != null && check.optBoolean("over_limit", false)
+        val gaps = o.optJSONArray("gaps")
+        if (gaps != null) {
+            for (i in 0 until gaps.length()) {
+                val g = gaps.optJSONObject(i) ?: continue
+                val d = g.optDouble("gap_egp", Double.NaN)
+                if (d.isNaN()) continue
+                val cur = diff
+                if (cur == null || d > cur) {
+                    diff = d
+                    pct = g.optDouble("gap_pct", pct ?: 0.0)
+                }
+            }
+        }
+        if (o.has("confirmed")) over = !o.optBoolean("confirmed", true)
         return GoldData(
-            generatedAt = o.optString("generated_at"),
+            generatedAt = o.optString("updatedAt").ifBlank { o.optString("generated_at") },
             rowsTotal = o.optInt("rows_total", rows.size),
             rows = rows,
-            checkDiff = if (check == null || check.isNull("diff")) null else check.optDouble("diff"),
-            checkPct = if (check == null || check.isNull("pct")) null else check.optDouble("pct"),
-            overLimit = check != null && check.optBoolean("over_limit", false),
+            checkDiff = diff,
+            checkPct = pct,
+            overLimit = over,
             errors = errs,
         )
     }
@@ -306,7 +342,7 @@ class Repo(private val ctx: Context) {
                 JSONObject(raw).optJSONArray("news") != null && runCatching { Parse.news(raw); true }.getOrDefault(false)
             }.getOrDefault(false)
         }
-        val goldRaw = pull("gold-readings.json", SITE + "data/gold-readings.json", errors) { raw ->
+        val goldRaw = pull("gold.json", SITE + "data/gold.json", errors) { raw ->
             runCatching { Parse.gold(raw).rows.containsKey("GOLD24K-EGP") }.getOrDefault(false)
         }
         val egxRaw = pull("egx.json", SITE + "data/egx.json", errors) { raw ->
@@ -322,7 +358,7 @@ class Repo(private val ctx: Context) {
             runCatching { ctx.store.edit { it[LAST_OK] = now } }
         }
         val lastOk = runCatching { ctx.store.data.first()[LAST_OK] }.getOrNull() ?: 0L
-        val newest = listOf("news.json", "gold-readings.json", "egx.json")
+        val newest = listOf("news.json", "gold.json", "egx.json")
             .map { File(dir, it) }
             .filter { it.exists() }
             .maxOfOrNull { it.lastModified() } ?: 0L
