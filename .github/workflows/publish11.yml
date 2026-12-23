@@ -1,0 +1,32 @@
+name: Publish build 11 asset (one-off)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download the signed APK by artifact id
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          curl -sSL -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            -o /tmp/apk.zip \
+            "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts/17676489834/zip"
+          unzip -o -q /tmp/apk.zip -d out
+          APK="$(find out -type f -name app-release.apk -print -quit)"
+          test -n "$APK"
+          cp "$APK" mirsad-2.0.0-11.apk
+          sha256sum mirsad-2.0.0-11.apk | tee sha256.txt
+          gh release create mirsad-v2.0.0-build11 mirsad-2.0.0-11.apk \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "مِرصد 2.0.0 (build 11) — الذهب من نفس مصدر الموقع" \
+            --notes "بناء من main عند الدمج 27e6da3b: التطبيق بيقرا data/gold.json زي صفحة السوق، مع وقت آخر قراءة وتنبيه إن البيانات محفوظة لو المصدر مش متاح."
