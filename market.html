@@ -64,6 +64,7 @@ const BASE = new URL('.', location.href);
 const EGX = new URL('data/egx.json', BASE).href;
 const LOCAL = new URL('data/gold-readings.json', BASE).href;
 const READINGS_API = 'https://mirsad-readings.elsayedabosama1.workers.dev/v1/readings/latest';
+const GOLDFILE = new URL('data/gold.json', BASE).href;   // نفس ملف الذهب اللي الرئيسية والتطبيق بيقروا منه
 const N = new Intl.NumberFormat('en-US', {maximumFractionDigits: 2});
 const $ = s => document.querySelector(s);
 const num = v => (v === undefined || v === null) ? '—' : N.format(v);
@@ -92,38 +93,39 @@ async function j(u){ const r = await fetch(u + (u.includes('?')?'&':'?') + 't=' 
   if(!loc){ try{ loc = await j(LOCAL); locSrc='file'; }catch(e){ errs.push('القراءات المحلية: '+e.message); } }
   try{ egx = await j(EGX); }catch(e){ errs.push('egx: '+e.message); }
 
-  // الذهب المحلي من القراءات المحفوظة
-  if(loc && loc.latest){
-    const by = {}; loc.latest.forEach(r => by[r.instrument_id] = r);
-    const k24 = by['GOLD24K-EGP'];
+  // الذهب المحلي من data/gold.json — نفس الملف اللي الرئيسية والتطبيق بيقروا منه،
+  // فالرقم واحد في كل حاجة بتعرض سعر. العملات والأونصة تحت لسه من نقطة القراءات.
+  let gold = null;
+  try{ gold = await j(GOLDFILE); }catch(e){ errs.push('gold.json: '+e.message); }
+  if(gold && gold.details){
+    const d = gold.details, fs = gold.field_sources || {};
+    const gT = Date.parse(String(gold.checkedAt || gold.updatedAt || '').replace(' ','T'));
+    const gStale = isNaN(gT) || (Date.now() - gT)/3600000 > 2;
+    const whenG = when(gold.updatedAt);
+    const label = {'24':'عيار 24 — سعر السوق','22':'عيار 22','21':'عيار 21','18':'عيار 18','14':'عيار 14'};
     const out = [];
-    if(k24){
-      out.push(staleG(k24) ? staleCard('عيار 24 — سعر السوق', k24, 'جنيه/جرام')
-        : card('عيار 24 — سعر السوق', num(k24.value), 'جنيه/جرام',
-          `قراءة المصدر <b>${when(k24.observed_at)}</b> · ${k24.source_id}`,
-          '<span class="tag quoted">مقروء</span>'));
-    }
-    [['GOLD22K-EGP','عيار 22'],['GOLD21K-EGP','عيار 21'],['GOLD18K-EGP','عيار 18'],['GOLD14K-EGP','عيار 14']].forEach(([id,label])=>{
-      const r = by[id]; if(!r) return;
-      const q = r.reliability === 'quoted';
-      if(staleG(r)) { out.push(staleCard(label, r, 'جنيه/جرام')); return; }
-      out.push(card(label, num(r.value), 'جنيه/جرام',
-        r.note || (q ? `قراءة المصدر <b>${when(r.observed_at)}</b> · ${r.source_id}` : 'محسوبة من عيار ٢٤'),
-        q ? '<span class="tag quoted">مقروء</span>' : '<span class="tag derived">محسوبة من عيار ٢٤</span>'));
+    ['24','22','21','18','14'].forEach(k => {
+      const x = d[k]; if(!x || x.sell == null) return;
+      if(gStale){ out.push(card(label[k], '—', 'جنيه/جرام', `<b style="color:#b3261e">قديم — آخر قراءة ${whenG}</b>`, '<span class="tag stale">قديم</span>')); return; }
+      const src = fs[k] === 'dahabalyoum' ? 'الذهب اليوم'
+        : (fs[k] === 'bullion' ? 'جولد بيليون'
+        : (gold.price_source === 'dahabalyoum' ? 'الذهب اليوم' : 'جولد بيليون'));
+      out.push(card(label[k], num(x.sell), 'جنيه/جرام',
+        `المصدر <b>${src}</b> · قراءة ${whenG}`,
+        x.confirmed === true ? '<span class="tag quoted">مؤكد من مصدرين</span>' : '<span class="tag derived">مصدر واحد</span>'));
     });
-    const p = by['GOLDPOUND-EGP'];
-    if(p) out.push(staleG(p) ? staleCard('جنيه الذهب', p, 'جنيه')
-      : card('جنيه الذهب', num(p.value), 'جنيه', p.note || '٨ جرام × عيار ٢١',
-        '<span class="tag derived">محسوبة</span>'));
-    $('#goldCards').innerHTML = out.join('') || '<div class="card wide">مفيش قراءات محفوظة</div>';
-    $('#goldBadge').textContent = k24 ? (staleG(k24) ? 'قديم — آخر قراءة ' + when(k24.observed_at) : when(k24.observed_at)) : '—';
-    if(loc.check){
-      const c = loc.check;
-      const cls = c.over_limit ? 'note' : 'ok';
-      $('#checkBox').innerHTML = `<div class="${cls}">${c.label || 'تحقق المصدر الثاني'}: ${num(c.diff)} جنيه (${num(c.pct)}%) مقابل عيار ٢٤${c.check_at?' وقت '+when(c.check_at):''} — ${c.over_limit?'فوق حد التسامح (٢٥ جنيه / ١٪)':'داخل حد التسامح'} · إجمالي الصفوف المحفوظة ${num(loc.rows_total)}</div>`;
-    }
+    const pound = (gold.pound && gold.pound.sell != null) ? gold.pound.sell : gold.goldPound;
+    if(pound != null) out.push(card('جنيه الذهب', num(pound), 'جنيه',
+      `المصدر <b>جولد بيليون</b> · قراءة ${whenG}`, '<span class="tag derived">محسوبة</span>'));
+    $('#goldCards').innerHTML = out.join('') || '<div class="card wide">مفيش أرقام ذهب في gold.json</div>';
+    $('#goldBadge').textContent = whenG;
+    const bits = [];
+    if(gold.check === 'primary_unavailable') bits.push('الأرقام من جولد بيليون — الذهب اليوم واقف' + (gold.primary_age_minutes ? ' من ' + Math.round(gold.primary_age_minutes) + ' دقيقة' : ''));
+    if((gold.mismatches||[]).length) bits.push('المصدرين مختلفين على ' + gold.mismatches.length + ' عيار');
+    if((gold.errors||[]).length) bits.push('خطأ قراءة: ' + gold.errors.join('; '));
+    $('#checkBox').innerHTML = `<div class="${gold.confirmed === true ? 'ok' : 'note'}">${bits.length ? bits.join(' · ') : 'الأسعار مؤكدة من المصدرين'} · آخر فحص ${when(gold.checkedAt)}</div>`;
   } else {
-    $('#goldCards').innerHTML = '<div class="card wide">تعذّر تحميل القراءات المحفوظة</div>';
+    $('#goldCards').innerHTML = '<div class="card wide">تعذّر تحميل أسعار الذهب</div>';
   }
 
   // العملات والأونصة من نفس ملف القراءات (السيرفر بيجيبها، مفيش CORS)
