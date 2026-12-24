@@ -19,7 +19,7 @@ jobs:
     # data/publish_policy.json (مكان واحد للإطفاء). أي عنصر مش مؤهل بيتحجز للمراجعة.
     # صفحات فيسبوك خارج النطاق دايمًا. سجل التدقيق في مخزن خاص (D1 أو بره الريبو).
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
       - name: 'Guard: site-only auto-publish, review gate, Israel-affairs hold'
         # بيفشل الـworkflow لو النشر التلقائي خرج عن الموقع والتطبيق، أو اتشال
         # حجز الشأن الإسرائيلي، أو اتفتحت بوابة المراجعة من غير قرار موثّق
@@ -41,7 +41,7 @@ jobs:
       - name: 'Review queue: استرجاع الطابور الخاص من الكاش'
         # الطابور بقى بره المستودع العام: بيتجمّع في ملف مستبعد (data/review.json)
         # وبيتحفظ في كاش الـActions، فبقى داخلي مش على الإنترنت.
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830  # v4
         with:
           path: data/review.json
           key: mirsad-review-queue-${{ github.run_id }}
@@ -78,7 +78,7 @@ jobs:
       - name: 'Review queue artifact'
         # نسخة قابلة للتنزيل للمالك (بتحتاج تسجيل دخول)، من غير ما تتحفظ في مستودع عام
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4
         with:
           name: review-queue-${{ github.run_id }}
           path: data/review.json
