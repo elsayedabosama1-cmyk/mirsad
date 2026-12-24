@@ -51,6 +51,9 @@ CONFIRM_TOLERANCE_PCT = 0.5
 SECONDARY_MAX_LAG_MIN = 10
 # أقصى عمر مقبول للمصدر الأساسي (الذهب اليوم) قبل ما نعتبره واقف ونرجع لجولد بيليون.
 PRIMARY_MAX_AGE_MIN = 45
+# أقصى عمر لـcheckedAt قبل ما نكتب الملف من غير تغيير في الأرقام (يخلي طابع
+# الفحص حديث من غير كوميت كل نص ساعة).
+CHECKED_AT_MAX_AGE_MIN = 45
 
 # نقطة القراءات: نفس المصدر اللي market.html بيقرا منه. بناخد آخر صف محفوظ
 # منها بدل قراءة مستقلة، عشان رقم الذهب على الرئيسية والسوق يبقى واحد.
@@ -487,7 +490,12 @@ def main():
                     payload = json.dumps(doc, ensure_ascii=False, indent=2) + '\n'
                     print('نفس الأرقام — تحديث وقت الصف والفحص عشان يطابق صفحة السوق')
                 else:
-                    if not is_new_day(old_doc.get('checkedAt')):
+                    # الأرقام زي ما هي، بس checkedAt لازم يفضل حديث: صفحة السوق
+                    # بتعتبر أي قراءة أقدم من ساعتين «قديم». فبنكتب لما الفحص
+                    # يبقى أقدم من CHECKED_AT_MAX_AGE_MIN (٤٥ دقيقة) — كوميت
+                    # واحد في الساعة على الأكثر وقت السوق الواقف، مش كل نص ساعة.
+                    old_age = _stamp_age(old_doc.get('checkedAt'), dt.datetime.now(TZ))
+                    if not is_new_day(old_doc.get('checkedAt')) and (old_age is None or old_age <= CHECKED_AT_MAX_AGE_MIN):
                         print('مفيش تغيير في الأرقام — مفيش كتابة')
                         return 0
                     if isinstance(old_doc.get('updated'), int):
