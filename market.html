@@ -63,7 +63,8 @@ const API = 'https://mersad-api.elsayedabosama4.workers.dev/v1/prices/latest';
 const BASE = new URL('.', location.href);
 const EGX = new URL('data/egx.json', BASE).href;
 const LOCAL = new URL('data/gold-readings.json', BASE).href;
-const READINGS_API = 'https://mirsad-readings.elsayedabosama1.workers.dev/v1/readings/latest';
+// القراءات من الملف الثابت اللي gold-readings.yml بيولّده كل نص ساعة (عبر dispatch من mirsad-cron).
+// الزائر مبيلمسش D1 خالص: صفر استعلام على قاعدة القراءات في وقت الزيارة.
 const GOLDFILE = new URL('data/gold.json', BASE).href;   // نفس ملف الذهب اللي الرئيسية والتطبيق بيقروا منه
 const N = new Intl.NumberFormat('en-US', {maximumFractionDigits: 2});
 const $ = s => document.querySelector(s);
@@ -89,12 +90,12 @@ async function j(u){ const r = await fetch(u + (u.includes('?')?'&':'?') + 't=' 
   let loc=null, api=null, egx=null, locSrc='none';
   // حارس الطزاجة: أي قراءة أقدم من ساعتين مبتتعرضش كأنها سعر لحظي
   const ageH = r => { const t = Date.parse(String(r.observed_at||'').replace(' ','T')); return isNaN(t) ? null : (Date.now()-t)/3600000; };
-  const staleG = r => { if(locSrc === 'file') return true; const h = ageH(r); return h === null || h > 2; };
+  // الطزاجة بتتحسب من عمر القراءة نفسها (observed_at) مش من مصدرها — الملف الثابت هو المصدر الأساسي.
+  const staleG = r => { const h = ageH(r); return h === null || h > 2; };
   const staleCard = (label, r, unit) => card(label, '—', unit,
     `<b style="color:#b3261e">قديم — آخر قراءة ${when(r.observed_at)}</b>`,
     '<span class="tag stale">قديم</span>');
-  try{ const a = await j(READINGS_API); if(a && a.latest && a.latest.length){ loc = a; locSrc='api'; } }catch(e){ errs.push('API القراءات: '+e.message); }
-  if(!loc){ try{ loc = await j(LOCAL); locSrc='file'; }catch(e){ errs.push('القراءات المحلية: '+e.message); } }
+  try{ loc = await j(LOCAL); locSrc='file'; }catch(e){ errs.push('القراءات المحلية: '+e.message); }
   try{ egx = await j(EGX); }catch(e){ errs.push('egx: '+e.message); }
 
   // الذهب المحلي من data/gold.json — نفس الملف اللي الرئيسية والتطبيق بيقروا منه،

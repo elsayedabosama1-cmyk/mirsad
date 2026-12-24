@@ -9,6 +9,9 @@ var BR = "main";
 var WFS = [
   { file: "import-news.yml", fromHour: 0, toHour: 23 },
   { file: "gold.yml", fromHour: 7, toHour: 19 },
+  // قراءات الأسعار: الموقع بيقرا data/gold-readings.json، فلو الملف ما اتولّدش الأسعار بتقدم.
+  // جدولة GitHub للـworkflow ده بتتخنق (٤ مرات في اليوم بدل ٩٦)، فالكرون الموثوق بيشغّله هنا.
+  { file: "gold-readings.yml", fromHour: 0, toHour: 23 },
   // ريل الذهب: ٧:٣٠ UTC = ٩:٣٠ القاهرة، مرة واحدة في اليوم.
   { file: "gold-reel.yml", fromHour: 7, toHour: 7, atMinute: 30, oncePerDay: true }
 ];

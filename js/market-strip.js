@@ -4,7 +4,6 @@
   if (window.__mktStrip) return;
   window.__mktStrip = 1;
   var DATA = 'data/gold-readings.json';
-  var API = 'https://mirsad-readings.elsayedabosama1.workers.dev/v1/readings/latest';
   var FORCED_STALE = false;
   var PAGE = 'market.html';
   var D = null;
@@ -76,21 +75,17 @@
     w.setAttribute('data-sig', inner);
     pg.parentNode.insertBefore(w, pg);
   }
+  // مصدر واحد: الملف الثابت اللي gold-readings.yml بيولّده. مفيش طلب على D1 من الزائر،
+  // والطزاجة بتتحسب من observed_at جوه draw() — لو الملف وقف، الشريط بيقول «قديم» مش بيفشل.
   function load() {
-    fetch(API + '?t=' + Date.now(), { cache: 'no-store' })
+    fetch(DATA + '?t=' + Date.now(), { cache: 'no-store' })
       .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
       .then(function (d) {
-        if (d && d.latest && d.latest.length) { D = d; FORCED_STALE = false; }
-        else { throw new Error('empty'); }
+        if (!d || !d.latest || !d.latest.length) throw new Error('empty');
+        D = d; FORCED_STALE = false;
         draw(); setTimeout(draw, 1200);
       })
-      .catch(function () {
-        // مسار رجوع: الملف الثابت، وكل حاجة بتتعرض معلمة «قديم»
-        fetch(DATA + '?t=' + Date.now(), { cache: 'no-store' })
-          .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
-          .then(function (d) { D = d; FORCED_STALE = true; draw(); setTimeout(draw, 1200); })
-          .catch(function () { });
-      });
+      .catch(function () { });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', load);
   else load();

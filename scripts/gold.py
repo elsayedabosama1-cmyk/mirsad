@@ -7,7 +7,7 @@ gold.py — مصدر أسعار الذهب المحلي لمنصة مِرصد.
   1) جولد بيليون: https://goldbullioneg.com/wp-json/gbs/prices  (JSON رسمي للصفحة)
   2) الذهب اليوم: https://dahabalyoum.com/prices/gold/eg/  (صفحة مصر، تحديث كل ساعة)
 
-القاعدة: الرقم المكتوب هو نفس آخر صف محفوظ في نقطة القراءات (READINGS_API) — نفس
+القاعدة: الرقم المكتوب هو نفس آخر صف محفوظ في data/gold-readings.json — نفس
 الصف اللي صفحة السوق بتقرا منه، فالرقم واحد على الصفحتين بالبناء مش بالتصادف. لو الصف
 أقدم من READINGS_MAX_AGE_MIN دقيقة، ساعتها بس بنقرا جولد بيليون قراءة جديدة.
 الكتابة بتحصل دايمًا — اختلاف المصدرين مش سبب لوقف الكتابة. الفرق مع الذهب اليوم بيتحسب ويتخزن في gaps، وقرار التأكيد على
@@ -60,7 +60,8 @@ CHECKED_AT_MAX_AGE_MIN = 45
 
 # نقطة القراءات: نفس المصدر اللي market.html بيقرا منه. بناخد آخر صف محفوظ
 # منها بدل قراءة مستقلة، عشان رقم الذهب على الرئيسية والسوق يبقى واحد.
-READINGS_API = 'https://mirsad-readings.elsayedabosama1.workers.dev/v1/readings/latest'
+# القراءات من الملف الثابت في نفس المستودع (بيتولّد من gold-readings.yml) — صفر طلبات على D1.
+READINGS_FILE = 'data/gold-readings.json'
 # لو آخر صف أقدم من كده، بنقرا المصدر قراءة جديدة (الصفوف بتتحدث كل نص ساعة).
 READINGS_MAX_AGE_MIN = 45
 GOLD_IDS = {'24': 'GOLD24K-EGP', '22': 'GOLD22K-EGP', '21': 'GOLD21K-EGP',
@@ -259,7 +260,7 @@ def readings_row():
 
     بيرجع (doc, وقت الرصد) أو (None, None) لو الصفوف ناقصة أو الوقت مش مفهوم.
     """
-    data = json.loads(fetch(READINGS_API))
+    data = json.load(open(READINGS_FILE, encoding='utf-8'))
     rows = {}
     for r in (data or {}).get('latest') or []:
         if isinstance(r, dict) and r.get('instrument_id'):
