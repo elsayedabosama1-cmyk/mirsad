@@ -87,19 +87,28 @@ async function audit(env, user, act, ip) {
 }
 const deny = async (env, user, msg, act, ip) => { await audit(env, user, act || ('مرفوض: ' + msg), ip); return ERR(msg, 403); };
 
-// حدّ محاولات الدخول عبر KV. هذا حدّ تشغيلي best-effort؛ KV ليست مخزنًا ذريًا للعدادات المتزامنة.
-async function loginRateAllowed(env, key, limit, windowSeconds) {
-  const storageKey = 'rl:login:' + key;
-  const now = Date.now();
-  const current = JSON.parse(await env.USERS.get(storageKey) || 'null');
-  if (!current || current.resetAt <= now) {
-    await env.USERS.put(storageKey, JSON.stringify({ count: 1, resetAt: now + windowSeconds * 1000 }), { expirationTtl: windowSeconds });
-    return true;
+// حدّ محاولات الدخول على D1 (قاعدة mirsad-auth، جدول login_attempts).
+// كل محاولة بتزيد العدّاد في جملة SQL واحدة ذرية — مفيش قراءة-تعديل-كتابة،
+// فمحاولات متوازية مابتضيّعش (ده اللي كان بيحصل على KV).
+async function loginRateHit(env, key, limit, windowSeconds) {
+  const now = Date.now(), resetAt = now + windowSeconds * 1000;
+  const row = await env.AUTH_DB.prepare(
+    `INSERT INTO login_attempts (key, n, expires_at) VALUES (?1, 1, ?2)
+     ON CONFLICT(key) DO UPDATE SET
+       n = CASE WHEN login_attempts.expires_at <= ?3 THEN 1 ELSE login_attempts.n + 1 END,
+       expires_at = CASE WHEN login_attempts.expires_at <= ?3 THEN excluded.expires_at ELSE login_attempts.expires_at END
+     RETURNING n, expires_at`
+  ).bind(key, resetAt, now).first();
+  const n = row ? Number(row.n) : 0;
+  // تنظيف كسول: نسبة صغيرة من الطلبات بتمسح الصفوف المنتهية بدل ما الجدول يكبر.
+  if (Math.random() < 0.01) {
+    try { await env.AUTH_DB.prepare('DELETE FROM login_attempts WHERE expires_at <= ?1').bind(now).run(); } catch (e) { /* مش حرج */ }
   }
-  if (current.count >= limit) return false;
-  current.count += 1;
-  await env.USERS.put(storageKey, JSON.stringify(current), { expirationTtl: Math.max(1, Math.ceil((current.resetAt - now) / 1000)) });
-  return true;
+  return { allowed: n <= limit, n };
+}
+
+async function loginRateReset(env, key) {
+  try { await env.AUTH_DB.prepare('DELETE FROM login_attempts WHERE key = ?1').bind(key).run(); } catch (e) { /* مش حرج */ }
 }
 
 async function hasOtherActiveChairman(env, excludedEmail) {
@@ -243,9 +252,13 @@ async function route(req, env) {
     if (path === '/login' && req.method === 'POST') {
       const { email, password } = await req.json().catch(() => ({}));
       const normalizedEmail = String(email || '').trim().toLowerCase();
-      const ipAllowed = await loginRateAllowed(env, 'ip:' + (ip || 'unknown'), 20, 300);
-      const emailAllowed = await loginRateAllowed(env, 'email:' + normalizedEmail, 8, 900);
-      if (!ipAllowed || !emailAllowed) {
+      if (!env.AUTH_DB) {
+        // مفيش ربط AUTH_DB: الحد مش شغال، فبنرفض بدل ما نعدّي من غير حماية.
+        return ERR('خدمة حد المحاولات مش مضبوطة على السيرفر', 503);
+      }
+      const ipHit = await loginRateHit(env, 'ip:' + (ip || 'unknown'), 20, 300);
+      const emailHit = await loginRateHit(env, 'email:' + normalizedEmail, 8, 900);
+      if (!ipHit.allowed || !emailHit.allowed) {
         await audit(env, { email: normalizedEmail }, 'رفض تسجيل الدخول: تجاوز حد المحاولات', ip);
         return ERR('محاولات دخول كثيرة. انتظر قليلًا ثم أعد المحاولة.', 429);
       }
@@ -263,6 +276,7 @@ async function route(req, env) {
       }
       if (u.fails) { u.fails = 0; await env.USERS.put(ukey(email), JSON.stringify(u)) }
       const token = await signJWT({ email: u.email, iat: Math.floor(Date.now() / 1000), exp: Math.floor(Date.now() / 1000) + 12 * 3600 }, env.JWT_SECRET);
+      await loginRateReset(env, 'email:' + normalizedEmail);
       await audit(env, u, 'تسجيل دخول', ip); return J({ token, user: pub(u) });
     }
     if (path === '/bootstrap' && req.method === 'POST') {
