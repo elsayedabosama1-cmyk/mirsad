@@ -68,6 +68,10 @@ const GOLDFILE = new URL('data/gold.json', BASE).href;   // نفس ملف الذ
 const N = new Intl.NumberFormat('en-US', {maximumFractionDigits: 2});
 const $ = s => document.querySelector(s);
 const num = v => (v === undefined || v === null) ? '—' : N.format(v);
+// أي نص جاي من البيانات (مصدر، ملاحظة، رسالة خطأ) بيتعمله ترميز قبل ما يدخل HTML.
+const esc = v => String(v === undefined || v === null ? '' : v)
+  .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+  .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 function when(iso){
   if(!iso) return '—';
   const d = new Date(String(iso).replace(' ', 'T'));
@@ -75,8 +79,8 @@ function when(iso){
   return d.toLocaleString('en-GB',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit',hour12:false});
 }
 function card(k, v, unit, meta, tag){
-  return `<div class="card"><div class="k"><span>${k}</span>${tag||''}</div>
-    <div class="v">${v}${unit?`<small>${unit}</small>`:''}</div>
+  return `<div class="card"><div class="k"><span>${esc(k)}</span>${tag||''}</div>
+    <div class="v">${esc(v)}${unit?`<small>${esc(unit)}</small>`:''}</div>
     ${meta?`<div class="m">${meta}</div>`:''}</div>`;
 }
 async function j(u){ const r = await fetch(u + (u.includes('?')?'&':'?') + 't=' + Date.now(), {cache:'no-store'}); if(!r.ok) throw new Error(u+' '+r.status); return r.json(); }
@@ -106,24 +110,24 @@ async function j(u){ const r = await fetch(u + (u.includes('?')?'&':'?') + 't=' 
     const out = [];
     ['24','22','21','18','14'].forEach(k => {
       const x = d[k]; if(!x || x.sell == null) return;
-      if(gStale){ out.push(card(label[k], '—', 'جنيه/جرام', `<b style="color:#b3261e">قديم — آخر قراءة ${whenG}</b>`, '<span class="tag stale">قديم</span>')); return; }
+      if(gStale){ out.push(card(label[k], '—', 'جنيه/جرام', `<b style="color:#b3261e">قديم — آخر قراءة ${esc(whenG)}</b>`, '<span class="tag stale">قديم</span>')); return; }
       const src = fs[k] === 'dahabalyoum' ? 'الذهب اليوم'
         : (fs[k] === 'bullion' ? 'جولد بيليون'
         : (gold.price_source === 'dahabalyoum' ? 'الذهب اليوم' : 'جولد بيليون'));
       out.push(card(label[k], num(x.sell), 'جنيه/جرام',
-        `المصدر <b>${src}</b> · قراءة ${whenG}`,
+        `المصدر <b>${esc(src)}</b> · قراءة ${esc(whenG)}`,
         x.confirmed === true ? '<span class="tag quoted">مؤكد من مصدرين</span>' : '<span class="tag derived">مصدر واحد</span>'));
     });
     const pound = (gold.pound && gold.pound.sell != null) ? gold.pound.sell : gold.goldPound;
     if(pound != null) out.push(card('جنيه الذهب', num(pound), 'جنيه',
-      `المصدر <b>جولد بيليون</b> · قراءة ${whenG}`, '<span class="tag derived">محسوبة</span>'));
+      `المصدر <b>جولد بيليون</b> · قراءة ${esc(whenG)}`, '<span class="tag derived">محسوبة</span>'));
     $('#goldCards').innerHTML = out.join('') || '<div class="card wide">مفيش أرقام ذهب في gold.json</div>';
     $('#goldBadge').textContent = whenG;
     const bits = [];
     if(gold.check === 'primary_unavailable') bits.push('الأرقام من جولد بيليون — الذهب اليوم واقف' + (gold.primary_age_minutes ? ' من ' + Math.round(gold.primary_age_minutes) + ' دقيقة' : ''));
     if((gold.mismatches||[]).length) bits.push('المصدرين مختلفين على ' + gold.mismatches.length + ' عيار');
-    if((gold.errors||[]).length) bits.push('خطأ قراءة: ' + gold.errors.join('; '));
-    $('#checkBox').innerHTML = `<div class="${gold.confirmed === true ? 'ok' : 'note'}">${bits.length ? bits.join(' · ') : 'الأسعار مؤكدة من المصدرين'} · آخر فحص ${when(gold.checkedAt)}</div>`;
+    if((gold.errors||[]).length) bits.push('خطأ قراءة: ' + esc(gold.errors.join('; ')));
+    $('#checkBox').innerHTML = `<div class="${gold.confirmed === true ? 'ok' : 'note'}">${bits.length ? bits.join(' · ') : 'الأسعار مؤكدة من المصدرين'} · آخر فحص ${esc(when(gold.checkedAt))}</div>`;
   } else {
     $('#goldCards').innerHTML = '<div class="card wide">تعذّر تحميل أسعار الذهب</div>';
   }
@@ -137,18 +141,18 @@ async function j(u){ const r = await fetch(u + (u.includes('?')?'&':'?') + 't=' 
     $('#fxCards').innerHTML = fx.map(([c,r]) => {
       const h = ageH(r), stale = h !== null && h > 24;
       return card(names[c], num(r.value), 'جنيه',
-        stale ? `آخر تحديث رسمي <b>${when(r.observed_at)}</b> · ${r.source_id} — الرقم الرسمي متأخر، مش سعر اللحظة`
-              : `رسمي بتاريخ <b>${when(r.observed_at)}</b> · ${r.source_id}`,
+        stale ? `آخر تحديث رسمي <b>${esc(when(r.observed_at))}</b> · ${esc(r.source_id)} — الرقم الرسمي متأخر، مش سعر اللحظة`
+              : `رسمي بتاريخ <b>${esc(when(r.observed_at))}</b> · ${esc(r.source_id)}`,
         stale ? '<span class="tag stale">قديم</span>' : '<span class="tag official">رسمي</span>');
     }).join('') || '<div class="card wide">مفيش عملات</div>';
     const usd = by['USD-EGP'];
     $('#fxBadge').textContent = usd ? 'آخر تحديث ' + when(usd.observed_at) : '—';
     const oz = [];
     if(by['XAU-USD-OZ']) oz.push(card('أونصة الذهب', num(by['XAU-USD-OZ'].value), 'دولار',
-      `قراءة <b>${when(by['XAU-USD-OZ'].observed_at)}</b> · ${by['XAU-USD-OZ'].source_id}`,
+      `قراءة <b>${esc(when(by['XAU-USD-OZ'].observed_at))}</b> · ${esc(by['XAU-USD-OZ'].source_id)}`,
       '<span class="tag quoted">مقروء</span>'));
     if(by['XAU-EGP-OZ']) oz.push(card('أونصة الذهب', num(by['XAU-EGP-OZ'].value), 'جنيه',
-      `قراءة <b>${when(by['XAU-EGP-OZ'].observed_at)}</b> · ${by['XAU-EGP-OZ'].source_id}`,
+      `قراءة <b>${esc(when(by['XAU-EGP-OZ'].observed_at))}</b> · ${esc(by['XAU-EGP-OZ'].source_id)}`,
       '<span class="tag quoted">مقروء</span>'));
     $('#ozCards').innerHTML = oz.join('') || '<div class="card wide">مفيش أونصة</div>';
   } else {
@@ -174,7 +178,7 @@ async function j(u){ const r = await fetch(u + (u.includes('?')?'&':'?') + 't=' 
   const stamp = [];
   if(loc && loc.generated_at) stamp.push('القراءات: ' + when(loc.generated_at));
   $('#stamp').textContent = stamp.join(' · ') || 'تعذّر التحميل';
-  if(errs.length) $('#checkBox').innerHTML += `<div class="note" style="margin-top:10px">${errs.join(' · ')}</div>`;
+  if(errs.length) $('#checkBox').innerHTML += `<div class="note" style="margin-top:10px">${esc(errs.join(' · '))}</div>`;
 })();
 </script>
 </body>
