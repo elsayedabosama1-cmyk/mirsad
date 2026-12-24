@@ -480,6 +480,8 @@ def main():
                 old_doc = {}
             same = all(old_doc.get(k) == doc.get(k) for k in
                        ('gold24', 'gold21', 'gold18', 'goldPound', 'confirmed'))
+            # ملف قديم لسه فيه عيارات اتشالت (٢٢ و١٤) بيتكتب مرة عشان يتنضف.
+            same = same and not any(k in old_doc for k in ('gold22', 'gold14'))
             if same:
                 # الأرقام زي ما هي. updatedAt بتفضل على آخر مرة الأرقام اتغيرت،
                 # وبنكتب الملف مرة واحدة بس في اليوم عشان checkedAt يبقى من
