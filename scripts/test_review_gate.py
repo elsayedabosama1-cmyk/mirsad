@@ -98,11 +98,14 @@ def _ref(email):
     return hashlib.sha256(email.strip().lower().encode('utf-8')).hexdigest()[:12]
 
 
-def run(script, root, *args, audit=None):
+def run(script, root, *args, audit=None, approvers=None):
     env = {k: v for k, v in os.environ.items()
-           if k not in ('PUBLISHING_ENABLED', 'MIRSAD_AUDIT_PATH', 'MIRSAD_POLICY_PATH')}
+           if k not in ('PUBLISHING_ENABLED', 'MIRSAD_AUDIT_PATH', 'MIRSAD_POLICY_PATH',
+                        'MIRSAD_APPROVERS_PATH')}
     env['MIRSAD_AUDIT_PATH'] = audit or str(root / 'audit' / 'publish_audit.jsonl')
     env['MIRSAD_ALLOW_FILE_SOURCES'] = '1'   # خلاصة الاختبار محلية (file://) — للاختبارات بس
+    if approvers is not None:
+        env['MIRSAD_APPROVERS_PATH'] = str(approvers)
     return subprocess.run([sys.executable, str(script)] + list(args), cwd=str(root),
                           env=env, capture_output=True, text=True)
 
@@ -257,6 +260,50 @@ def main():
     check('التدقيق ملف JSONL سليم ومتسلسل',
           [x['at'] for x in rows] == sorted(x['at'] for x in rows) and len(rows) >= 4,
           'rows=%d' % len(rows))
+
+    # ===== 8) هوية الموافق: قائمة الموافقين المعتمدين =====
+    def write_approvers(root, rows):
+        p = Path(root) / 'data' / 'approvers.json'
+        p.write_text(json.dumps({'version': 1, 'approvers': rows}, ensure_ascii=False), encoding='utf-8')
+        return str(p)
+
+    r2 = make_repo(allow_auto=False, pol=policy())
+    run(IMPORT, r2)
+    i2 = news_of(r2)[0]['id']
+    ap2 = write_approvers(r2, [{'ref': _ref('chief@mirsad.news'), 'name': 'رئيس التحرير',
+                                'role': 'editor_in_chief'}])
+    proc = run(APPROVE, r2, '--approve', i2, '--actor-email', 'chief@mirsad.news',
+               '--actor-name', 'رئيس التحرير', '--actor-role', 'chairman', '--reason', REASON,
+               approvers=ap2)
+    check('دور مخالف للقائمة مرفوض (الدور من الملف مش الـCLI)', proc.returncode == 2,
+          (proc.stdout + proc.stderr)[-200:])
+    proc = run(APPROVE, r2, '--approve', i2, '--actor-email', 'stranger@example.com',
+               '--actor-name', 'حد تاني', '--actor-role', 'editor_in_chief', '--reason', REASON,
+               approvers=ap2)
+    check('إيميل مش في قائمة الموافقين مرفوض', proc.returncode == 2,
+          (proc.stdout + proc.stderr)[-200:])
+    check('العنصر فضل قيد المراجعة بعد المحاولتين المرفوضتين',
+          all(x.get('st') == 'review' for x in news_of(r2)))
+    proc = run(APPROVE, r2, '--approve', i2, '--actor-email', 'chief@mirsad.news',
+               '--actor-name', 'رئيس التحرير', '--actor-role', 'editor_in_chief',
+               '--reason', REASON, approvers=ap2)
+    check('الاعتماد من موافق معتمد نجح', proc.returncode == 0, (proc.stdout + proc.stderr)[-300:])
+    rows2 = [x for x in audit_of(r2) if x['action'] == 'approved']
+    check('التدقيق سجّل إن هوية الموافق اتحققت',
+          bool(rows2) and rows2[0]['actor'].get('verified') is True,
+          json.dumps(rows2[:1], ensure_ascii=False))
+    check('سجل التدقيق في الحالتين مفيهوش أي إيميل', '@' not in json.dumps(rows2, ensure_ascii=False))
+
+    r3 = make_repo(allow_auto=False, pol=policy())
+    run(IMPORT, r3)
+    i3 = news_of(r3)[0]['id']
+    missing = str(Path(r3) / 'data' / 'approvers.json')
+    proc = run(APPROVE, r3, '--approve', i3, *APPROVER, '--reason', REASON, approvers=missing)
+    rows3 = [x for x in audit_of(r3) if x['action'] == 'approved']
+    check('غياب قائمة الموافقين ميكسرش النشر', proc.returncode == 0, (proc.stdout + proc.stderr)[-300:])
+    check('غياب القائمة بيتسجل verified=false في التدقيق',
+          bool(rows3) and rows3[0]['actor'].get('verified') is False,
+          json.dumps(rows3[:1], ensure_ascii=False))
 
     print()
     if FAILS:

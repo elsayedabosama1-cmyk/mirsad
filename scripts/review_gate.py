@@ -194,6 +194,7 @@ def append_audit(action, item, actor, reason='', news_id='', destinations=None, 
             'ref': actor_ref(actor.get('email')),
             'name': str(actor.get('name') or ''),
             'role': str(actor.get('role') or ''),
+            'verified': bool(actor.get('identityVerified')),
         },
         'reason': str(reason or '')[:500],
         'destinations': list(destinations if destinations is not None else SITE_DESTINATIONS),
@@ -220,7 +221,24 @@ def append_audit(action, item, actor, reason='', news_id='', destinations=None, 
 
 
 # ===== قرارات الاعتماد =====
-def validate_approver(actor):
+APPROVERS_PATH = os.environ.get('MIRSAD_APPROVERS_PATH', 'data/approvers.json')
+
+
+def load_approvers(path=None):
+    """قائمة الموافقين المعتمدين: مرجع مجزّأ + اسم + دور. مفيش أي بريد فيها.
+
+    بترجع None لو الملف مش موجود (يعني التحقق المتشدد مش مفعّل)، أو قائمة.
+    """
+    p = path or APPROVERS_PATH
+    if not os.path.exists(p):
+        return None
+    doc = load(p, {})
+    rows = doc.get('approvers') if isinstance(doc, dict) else doc
+    return rows if isinstance(rows, list) else []
+
+
+def validate_approver(actor, approvers=None):
+    """يتحقق من شكل القرار، ولو فيه قائمة موافقين بيتحقق من الهوية والدور منها."""
     a = {k: str((actor or {}).get(k) or '').strip() for k in ('email', 'name', 'role')}
     if not a['email'] or '@' not in a['email']:
         raise GateError('الموافقة محتاجة إيميل المحرر اللي وافق')
@@ -229,6 +247,22 @@ def validate_approver(actor):
     if a['role'] not in APPROVER_ROLES:
         raise GateError('الدور "' + (a['role'] or 'فاضي') + '" مش من صلاحيات الاعتماد ('
                         + ' / '.join(APPROVER_ROLES.values()) + ')')
+    rows = load_approvers() if approvers is None else approvers
+    if rows is None:
+        # مفيش قائمة موافقين: القرار بيمشي زي الأول، بس التدقيق بيسجّل إن الهوية
+        # ما اتحققتش من قائمة معتمدة.
+        a['identityVerified'] = False
+        return a
+    ref = actor_ref(a['email'])
+    match = next((r for r in rows if str((r or {}).get('ref') or '') == ref), None)
+    if match is None:
+        raise GateError('الإيميل ده مش في قائمة الموافقين المعتمدين (data/approvers.json)')
+    want_role = str(match.get('role') or '').strip()
+    if want_role and want_role != a['role']:
+        raise GateError('دور الإيميل ده في القائمة "' + want_role + '" مش "' + a['role'] + '"')
+    if not a['name'] and match.get('name'):
+        a['name'] = str(match['name']).strip()
+    a['identityVerified'] = True
     return a
 
 
