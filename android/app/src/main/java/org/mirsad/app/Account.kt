@@ -492,12 +492,33 @@ fun AppVm.pushFavorite(id: String, add: Boolean) {
     }
 }
 
+/**
+ * مصدر واحد للفلترة: نفس ملف SharedPreferences اللي CheckWorker بيقرا منه.
+ * قبل كده كان التطبيق بيحفظ الأقسام على السيرفر بس، وCheckWorker بيقرا مفتاح
+ * "topics" محدش بيكتبه أبدًا — فالقائمة كانت دايمًا فاضية، وCheckWorker بيعتبرها
+ * "كل الأقسام" وينبّه على أقسام المستخدم ما اختارهاش.
+ * قائمة فاضية = كل الأقسام (القاعدة دي مكتوبة صريح في CheckWorker كمان).
+ */
+fun AppVm.storeNotifTopics(sections: List<String>) {
+    val ctx = getApplication<Application>()
+    val clean = sections.map { it.trim() }.filter { it.isNotEmpty() }
+    viewModelScope.launch(Dispatchers.IO) {
+        runCatching {
+            ctx.getSharedPreferences("notif", Context.MODE_PRIVATE).edit()
+                .putString("topics", clean.joinToString("|"))
+                .apply()
+        }
+    }
+}
+
 fun AppVm.loadAccountPrefs() {
     val tok = runCatching { store() }.getOrNull()?.token ?: return
     viewModelScope.launch {
         try {
             val (enabled, sections) = withContext(Dispatchers.IO) { AccountApi.prefs(tok) }
             updateAccount { it.copy(enabled = enabled, sections = sections, prefsLoaded = true) }
+            // تفضيلات اتغيّرت من جهاز تاني؟ بنحدّث المحلي على طول.
+            storeNotifTopics(sections)
             if (prefs.notif != enabled) setNotif(enabled)
         } catch (e: Throwable) {
             updateAccount { it.copy(prefsLoaded = true) }
@@ -517,6 +538,7 @@ fun AppVm.saveAccountPrefs(enabled: Boolean, sections: List<String>) {
                     prefsLoaded = true, note = "اتحفظت على حسابك",
                 )
             }
+            storeNotifTopics(sections)
             if (prefs.notif != enabled) setNotif(enabled)
         } catch (e: Throwable) {
             updateAccount { it.copy(busy = false, error = friendly(e)) }
