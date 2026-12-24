@@ -233,6 +233,8 @@ fun GoldScreen(vm: AppVm, pop: () -> Unit) {
                 item {
                     Column(Modifier.padding(14.dp)) {
                         Text("آخر قراءة: ${Fmt.whenIso(gold.generatedAt).ifBlank { "غير محدد" }}", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        // إسناد إلزامي (CC BY 4.0): تأكيد أسعار الذهب جاي من جراماتي.
+                        Text("تأكيد الأسعار: جراماتي (gramaty.app)", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         if (vm.state.stale) {
                             Text("البيانات محفوظة من آخر تحديث ناجح — مش قراءة لحظية", fontSize = 11.sp, color = MaterialTheme.colorScheme.error)
                         }

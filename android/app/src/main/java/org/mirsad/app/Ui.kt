@@ -234,6 +234,11 @@ fun GoldStrip(gold: GoldData?, onClick: () -> Unit) {
                         "قراءة ${Fmt.whenIso(k24.observedAt)} · ${k24.sourceId}",
                         fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                    // إسناد إلزامي (CC BY 4.0): تأكيد أسعار الذهب جاي من جراماتي.
+                    Text(
+                        "تأكيد الأسعار: جراماتي",
+                        fontSize = 9.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 } else {
                     Text(
                         "آخر قراءة ${Fmt.whenIso(k24.observedAt)} — مفيش قراءة حديثة",
