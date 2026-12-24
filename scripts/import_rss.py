@@ -56,6 +56,9 @@ def _ip_is_public(ip):
                 or a.is_reserved or a.is_unspecified)
 
 
+# فجوة معروفة (مقبولة): DNS rebinding — الاسم ممكن يتحل لعنوان عام وقت الفحص
+# وبعدين يتغير قبل الاتصال. سدّها الكامل يحتاج نربط الاتصال بالـIP اللي اتفحص
+# (custom connection/HTTPConnection) وده خارج نطاق الإصلاح الحالي.
 def assert_public_url(u):
     """يرمي UnsafeURL لو الرابط مش http(s) عام. بيفحص كل IP بيرجع من DNS."""
     import socket
