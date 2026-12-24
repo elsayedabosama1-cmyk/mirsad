@@ -66,6 +66,7 @@ def run_case(*, mode='auto', allow_auto=None, publishing=None, titles=None, pol=
 
     env = {k: v for k, v in os.environ.items() if k not in ('PUBLISHING_ENABLED', 'MIRSAD_AUDIT_PATH')}
     env['MIRSAD_AUDIT_PATH'] = str(root / 'audit' / 'publish_audit.jsonl')
+    env['MIRSAD_ALLOW_FILE_SOURCES'] = '1'   # خلاصة الاختبار محلية (file://) — للاختبارات بس
     if publishing is not None:
         env['PUBLISHING_ENABLED'] = publishing
 
