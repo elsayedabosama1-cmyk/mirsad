@@ -281,6 +281,14 @@ async function route(req, env) {
     }
     if (path === '/bootstrap' && req.method === 'POST') {
       const b = await req.json().catch(() => ({}));
+      // حد معدّل قبل أي سجل تدقيق: محاولات بمفتاح غلط كانت بتكتب سجل KV لكل
+      // محاولة بمدة سنة، فأي حد خارجي يقدر ينفخ مساحة KV بالتكرار.
+      if (!env.AUTH_DB) return ERR('خدمة حد المحاولات مش مضبوطة على السيرفر', 503);
+      const bootIp = await loginRateHit(env, 'boot:ip:' + (ip || 'unknown'), 5, 900);
+      const bootAll = await loginRateHit(env, 'boot:all', 30, 900);
+      if (!bootIp.allowed || !bootAll.allowed) {
+        return ERR('محاولات إعداد كثيرة. انتظر ربع ساعة ثم أعد المحاولة.', 429);
+      }
       if (!env.BOOTSTRAP_KEY || !safeEq(b.key, env.BOOTSTRAP_KEY)) { await audit(env, { email: String(b.email || '').trim().toLowerCase() }, 'مرفوض: مفتاح إعداد غلط', ip); return ERR('مفتاح الإعداد غلط', 403); }
       const list = await env.USERS.list({ prefix: 'u:' });
       for (const k of list.keys) { const u = JSON.parse(await env.USERS.get(k.name)); if (u.role === 'chairman') return ERR('حساب رئيس المجلس موجود بالفعل', 409) }
