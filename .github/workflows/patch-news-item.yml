@@ -31,18 +31,29 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Validate inputs
+        env:
+          NOTE_ID: ${{ inputs.note_id }}
+        run: |
+          # note_id بيتبني منه رسالة commit، فممنوع أي حاجة غير حروف/أرقام/-/_
+          case "$NOTE_ID" in
+            ''|*[!A-Za-z0-9_-]*) echo "::error::note_id غير صالح (مسموح: حروف وأرقام و- و_)"; exit 1;;
+          esac
+          [ ${#NOTE_ID} -le 64 ] || { echo "::error::note_id أطول من 64"; exit 1; }
       - name: Patch item
         env:
           NOTE_ID: ${{ inputs.note_id }}
           ADD_TEXT: ${{ inputs.text }}
         run: python3 scripts/patch_news_item.py
       - name: Commit
+        env:
+          NOTE_ID: ${{ inputs.note_id }}
         run: |
           git config user.name "mirsad-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/news.json
           if git diff --cached --quiet; then echo "مفيش تغيير"; exit 0; fi
-          git commit -q -m "تعديل نص خبر ${{ inputs.note_id }}"
+          git commit -q -m "تعديل نص خبر $NOTE_ID"
           for i in 1 2 3; do git push -q origin HEAD:main && exit 0; git fetch -q origin main && git reset -q --hard origin/main && python3 scripts/patch_news_item.py && git add data/news.json && git commit -q -m "تعديل نص خبر" || true; sleep 5; done
           exit 1
       - name: Generate article pages

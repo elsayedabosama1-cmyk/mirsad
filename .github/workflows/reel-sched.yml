@@ -34,11 +34,22 @@ jobs:
           python3 scripts/publish_reel_sched.py
       - name: delete the video from the branch
         if: success()
+        env:
+          FILE: ${{ inputs.file }}
         run: |
+          # الملف بيتبني منه أمر git rm، فممنوع يخرج عن مجلد reel أو يحتوي رموز shell
+          case "$FILE" in
+            reel/*) ;;
+            *) echo "::error::مسار الريل لازم يبدأ بـ reel/"; exit 1;;
+          esac
+          case "$FILE" in
+            *[!A-Za-z0-9._/-]*) echo "::error::مسار الريل فيه رموز غير مسموحة"; exit 1;;
+            *..*) echo "::error::مسار الريل فيه .."; exit 1;;
+          esac
           git config user.name mirsad-bot
           git config user.email mirsad-bot@users.noreply.github.com
           git pull -q --rebase origin main || true
-          git rm -q -f "${{ inputs.file }}" 2>/dev/null || true
+          git rm -q -f -- "$FILE" 2>/dev/null || true
           git rm -q -f reel/caption.txt 2>/dev/null || true
           git commit -m "chore: امسح ملف الريل والكابشن بعد النشر" || true
           git push || true
