@@ -1,245 +1,204 @@
 {
-  "updated": 1798098720000,
-  "updatedAt": "2026-12-24T09:52:00+02:00",
+  "updated": 1798124040000,
+  "updatedAt": "2026-12-24T16:54:00+02:00",
   "currency": "EGP",
-  "gold21": 5625,
-  "gold24": 6429,
-  "usd": 53.95,
-  "egx30": 50806.14,
-  "egx70": 16555.21,
-  "egx100": 22149.72,
-  "gold18": 4821,
-  "goldPound": 45000,
-  "gold22": 5893,
-  "gold14": 3750,
+  "gold21": 5605,
+  "gold24": 6406,
+  "usd": 53.93,
+  "egx30": 50760.76,
+  "egx70": 16673.32,
+  "egx100": 22305.17,
+  "gold18": 4804,
+  "goldPound": 44840,
+  "gold22": 5872,
+  "gold14": 3737,
   "details": {
     "gold": {
       "karat24": {
-        "value": 6429,
-        "readAt": "2026-12-24T09:00:45+02:00",
+        "value": 6406,
+        "readAt": "2026-12-24T16:42:48+02:00",
         "source": "data/gold.json",
         "note": "سعر البيع للعميل، جنيه للجرام، بدون مصنعية"
       },
       "karat22": {
-        "value": 5893,
-        "readAt": "2026-12-24T09:00:45+02:00",
-        "source": "data/gold.json",
-        "note": "سعر البيع للعميل، جنيه للجرام، بدون مصنعية"
+        "value": 5872,
+        "buy": 5851,
+        "readAt": "2026-12-24T16:54:00+02:00",
+        "source": "goldbullioneg.com (قراءة مباشرة)",
+        "note": "سعر البيع للعميل، جنيه للجرام، بدون مصنعية — gold.json رجع عيار ٢٢ بـnull النهاردة، فالرقم من جولد بيليون مباشرة."
       },
       "karat21": {
-        "value": 5625,
-        "readAt": "2026-12-24T09:00:45+02:00",
+        "value": 5605,
+        "readAt": "2026-12-24T16:42:48+02:00",
         "source": "data/gold.json",
         "note": "سعر البيع للعميل، جنيه للجرام، بدون مصنعية"
       },
       "karat18": {
-        "value": 4821,
-        "readAt": "2026-12-24T09:00:45+02:00",
+        "value": 4804,
+        "readAt": "2026-12-24T16:42:48+02:00",
         "source": "data/gold.json",
         "note": "سعر البيع للعميل، جنيه للجرام، بدون مصنعية"
       },
       "karat14": {
-        "value": 3750,
-        "readAt": "2026-12-24T09:00:45+02:00",
-        "source": "data/gold.json",
-        "note": "سعر البيع للعميل، جنيه للجرام، بدون مصنعية"
+        "value": 3737,
+        "buy": 3723,
+        "readAt": "2026-12-24T16:54:00+02:00",
+        "source": "goldbullioneg.com (قراءة مباشرة)",
+        "note": "سعر البيع للعميل، جنيه للجرام، بدون مصنعية — gold.json رجع عيار ١٤ بـnull النهاردة، فالرقم من جولد بيليون مباشرة."
       },
       "pound": {
-        "value": 45000,
-        "readAt": "2026-12-24T09:00:45+02:00",
+        "value": 44840,
+        "readAt": "2026-12-24T16:42:48+02:00",
         "source": "data/gold.json",
         "note": "الجنيه الذهب، جنيه مصري"
       }
     },
     "goldPipeline": {
-      "confirmed": true,
-      "goldAsOf": "2026-12-24T09:00:45+02:00",
+      "confirmed": false,
+      "goldAsOf": "2026-12-24T16:42:48+02:00",
       "goldPriceSource": "bullion-live",
-      "goldCheck": "stale_secondary",
-      "goldSecondaryAgeMinutes": 613.4,
+      "goldCheck": "primary_unavailable",
       "source": "https://elsayedabosama1-cmyk.github.io/mirsad-news/data/gold.json",
-      "rule": "المكتوب هو آخر صف محفوظ في نقطة القراءات (نفس اللي صفحة السوق بتقرا منه) — ولو الصف أقدم من ٤٥ دقيقة قراءة جديدة من جولد بيليون. الفرق مع الذهب اليوم متخزن في gaps. الرقم مؤكد لما الفرق لحد CONFIRM_TOLERANCE_PCT (٠.٥٪) — فرق محلات طبيعي. الفرق الأكبر — لما المصدر التاني يكون قراءته قريبة في الوقت (لحد ١٠ دقايق) — confirmed=false ومعه unconfirmed_reason والفرق في mismatches. لو المصدر التاني نفسه واقف، المقارنة بتتسجل في stale_check والرقم بيفضل مؤكد من المصدر الأساسي، والتقرير بيقول إن المصدر واقف. الكتابة بتتوقف بس لو المصدر الأساسي نفسه فشل.",
-      "gaps": [
-        {
-          "field": "karat 24",
-          "bullion": {
-            "sell": 6429,
-            "buy": 6406
-          },
-          "dahabalyoum": {
-            "sell": 6417,
-            "buy": 6394
-          },
-          "gap_egp": 12,
-          "gap_pct": 0.187
-        },
-        {
-          "field": "karat 21",
-          "bullion": {
-            "sell": 5625,
-            "buy": 5605
-          },
-          "dahabalyoum": {
-            "sell": 5615,
-            "buy": 5595
-          },
-          "gap_egp": 10,
-          "gap_pct": 0.178
-        },
-        {
-          "field": "karat 18",
-          "bullion": {
-            "sell": 4821,
-            "buy": 4804
-          },
-          "dahabalyoum": {
-            "sell": 4813,
-            "buy": 4796
-          },
-          "gap_egp": 8,
-          "gap_pct": 0.166
-        }
-      ],
+      "rule": "المصدر الأساسي هو الذهب اليوم لعيارات ٢٤ و٢١ و١٨، وجولد بيليون مصدر الجنيه دايمًا والاحتياطي لكل العيارات. لو الذهب اليوم واقف (أقدم من PRIMARY_MAX_AGE_MIN) أو مش مقروء: الأرقام من جولد بيليون وconfirmed=false مع سبب في unconfirmed_reason. لما المصدرين متاحين، الفرق لحد CONFIRM_TOLERANCE_PCT (٠.٥٪) فرق محلات طبيعي فـconfirmed=true، والأكبر confirmed=false والفرق في mismatches. ممنوع متوسط. field_sources بيقول مصدر كل عيار.",
+      "gaps": [],
       "mismatches": [],
       "singleSource": [
         {
-          "field": "karat 22",
+          "field": "karat 24",
           "source": "bullion",
           "value": {
-            "sell": 5893,
-            "buy": 5872
+            "sell": 6406,
+            "buy": 6383
           }
         },
         {
-          "field": "karat 14",
+          "field": "karat 21",
           "source": "bullion",
           "value": {
-            "sell": 3750,
-            "buy": 3736
+            "sell": 5605,
+            "buy": 5585
+          }
+        },
+        {
+          "field": "karat 18",
+          "source": "bullion",
+          "value": {
+            "sell": 4804,
+            "buy": 4787
           }
         },
         {
           "field": "pound",
           "source": "bullion",
           "value": {
-            "sell": 45000,
-            "buy": 44840
+            "sell": 44840,
+            "buy": 44680
           }
         }
       ],
       "sources": {
         "price_source": "bullion-live",
-        "readings": {
-          "url": "https://mirsad-readings.elsayedabosama1.workers.dev/v1/readings/latest",
-          "ok": false,
-          "observed_at": null,
-          "age_minutes": null
-        },
-        "bullion": {
-          "url": "https://goldbullioneg.com/wp-json/gbs/prices",
-          "readAt": "2026-12-24T09:00:45+02:00",
-          "ok": true
-        },
-        "dahabalyoum": {
+        "primary": {
+          "name": "dahabalyoum",
           "url": "https://dahabalyoum.com/wp-json/pm/v1/prices/current?country=EG",
           "via": "api",
           "updated": "2026-12-23T22:47:23",
+          "ok": false,
+          "age_minutes": 1075.4
+        },
+        "fallback": {
+          "name": "goldbullioneg",
+          "url": "https://goldbullioneg.com/wp-json/gbs/prices",
+          "readAt": "2026-12-24T16:42:48+02:00",
           "ok": true
         }
       },
       "staleCheck": [],
-      "note": "القيم والـconfirmed منقولة من data/gold.json زي ما هي (المرجع الوحيد للذهب). جوه gold.json: المصدر الأساسي (الذهب اليوم) واقف من ٢٣ ديسمبر ١٠:٤٧ م، والأرقام من جولد بيليون مباشرة (price_source=bullion-live) والمقارنة متأخرة (check=stale_secondary)."
+      "note": "القيم والـconfirmed منقولة من data/gold.json زي ما هي. gold.json النهاردة: المصدر الأساسي (الذهب اليوم) واقف من ٢٣ ديسمبر ١٠:٤٧ م، والأرقام من جولد بيليون مباشرة، وconfirmed=false. عيار ٢٢ و١٤ رجعوا null في gold.json (خطأ في الـpipeline بعد تطبيق سلسلة المصادر)، فمكتوبين هنا من قراءة جولد بيليون المباشرة ٤:٥٤ م."
     },
     "ounce": {
-      "usd": 3654.8,
-      "readAt": "2026-12-24T09:00:45+02:00",
+      "usd": 3632.82,
+      "readAt": "2026-12-24T16:42:48+02:00",
       "source": "data/gold.json"
     },
     "usd": {
-      "value": 53.95,
-      "buy": 53.85,
-      "readAt": "2026-12-24T08:00:00+02:00",
-      "source": "https://www.youm7.com/story/2026/12/24/%D8%AE%D8%B1%D9%8A%D8%B7%D8%A9-%D8%A3%D8%B3%D8%B9%D8%A7%D8%B1-%D8%A7%D9%84%D8%AF%D9%88%D9%84%D8%A7%D8%B1-%D9%85%D9%82%D8%A7%D8%A8%D9%84-%D8%A7%D9%84%D8%AC%D9%86%D9%8A%D9%87-%D9%82%D8%A8%D9%84-%D8%A8%D8%AF%D8%A1-%D8%AC%D9%84%D8%B3%D8%A9-%D8%A7%D9%84%D8%AA%D8%AF%D8%A7%D9%88%D9%84/7666440",
-      "note": "قبل بدء جلسة الخميس 24 ديسمبر: الأهلي ومصر والتجاري الدولي والبركة 53.85 شراء و53.95 بيع، الإسكندرية 53.80/53.90، كريدي أجريكول 53.82/53.92",
-      "secondSource": {
-        "url": "https://www.egyin.com/article/168498/%D8%B3%D8%B9%D8%B1-%D8%A7%D9%84%D8%AF%D9%88%D9%84%D8%A7%D8%B1-%D8%A3%D9%85%D8%A7%D9%85-%D8%A7%D9%84%D8%AC%D9%86%D9%8A%D9%87-%D8%A7%D9%84%D9%85%D8%B5%D8%B1%D9%8A-%D9%81%D9%8A-%D8%A8%D8%AF%D8%A7%D9%8A%D8%A9",
-        "value": {
-          "buy": 53.84,
-          "sell": 53.98
-        },
-        "note": "إيجي إن ٩:١٥ ص: المركزي 53.84/53.98"
-      },
+      "value": 53.93,
+      "buy": 53.83,
+      "readAt": "2026-12-24T16:33:00+02:00",
+      "source": "https://www.youm7.com/story/2026/12/24/%D8%B3%D8%B9%D8%B1-%D8%A7%D9%84%D8%AF%D9%88%D9%84%D8%A7%D8%B1-%D8%A7%D9%84%D9%8A%D9%88%D9%85-%D8%A7%D9%84%D8%AE%D9%85%D9%8A%D8%B3-24-12-2026-%D8%A3%D9%85%D8%A7%D9%85-%D8%A7%D9%84%D8%AC%D9%86%D9%8A%D9%87-%D8%A7%D9%84%D9%85%D8%B5%D8%B1%D9%89/7667561",
+      "note": "ختام تعاملات الخميس 24 ديسمبر: الأهلي ومصر والقاهرة والتجاري الدولي والإسكندرية 53.83 شراء و53.93 بيع",
       "cbe": {
-        "buy": 53.8472,
-        "sell": 53.9863,
-        "asOf": "2026-12-23",
+        "buy": 53.8443,
+        "sell": 53.9831,
+        "asOf": "2026-12-24",
         "source": "https://www.cbe.org.eg/ar/economic-research/statistics/cbe-exchange-rates",
-        "note": "صفحة المركزي لسه بتاريخ 23/12/2026 (آخر تحديث منشور)، مفيش رقم جديد ليوم 24"
+        "note": "صفحة المركزي اتحدثت لتاريخ 24/12/2026"
       }
     },
     "egx30": {
-      "value": 50806.14,
-      "changePct": 0.39,
-      "prevClose": 50609.29,
-      "asOf": "2026-12-23",
-      "session": "جلسة الأربعاء 23 ديسمبر 2026",
+      "value": 50760.76,
+      "changePct": -0.09,
+      "prevClose": 50806.14,
+      "asOf": "2026-12-24",
+      "session": "جلسة الخميس 24 ديسمبر 2026",
       "live": false,
-      "readAt": "2026-12-23T15:07:07+02:00",
+      "readAt": "2026-12-24T15:09:20+02:00",
       "source": "https://www.egx.com.eg/WebService.asmx/getIndexChartData?index=EGX30&period=0&gtk=0",
-      "note": "من data/egx.json. إقفال جلسة الأربعاء 23 ديسمبر. جلسة الخميس لسه مفتحتش وقت الرصد (بتفتح 10 ص)."
+      "note": "من data/egx.json. إقفال جلسة الخميس 24 ديسمبر 2026."
     },
     "egx70": {
-      "value": 16555.21,
-      "changePct": 0.32,
-      "prevClose": 16502.96,
-      "asOf": "2026-12-23",
-      "session": "جلسة الأربعاء 23 ديسمبر 2026",
+      "value": 16673.32,
+      "changePct": 0.71,
+      "prevClose": 16555.21,
+      "asOf": "2026-12-24",
+      "session": "جلسة الخميس 24 ديسمبر 2026",
       "live": false,
-      "readAt": "2026-12-23T15:07:40+02:00",
+      "readAt": "2026-12-24T15:09:54+02:00",
       "source": "https://www.egx.com.eg/WebService.asmx/getIndexChartData?index=EGX70_EWI&period=0&gtk=0",
-      "note": "من data/egx.json. إقفال جلسة الأربعاء 23 ديسمبر. جلسة الخميس لسه مفتحتش وقت الرصد."
+      "note": "من data/egx.json. إقفال جلسة الخميس 24 ديسمبر 2026."
     },
     "egx100": {
-      "value": 22149.72,
-      "changePct": 0.25,
-      "prevClose": 22094.79,
-      "asOf": "2026-12-23",
-      "session": "جلسة الأربعاء 23 ديسمبر 2026",
+      "value": 22305.17,
+      "changePct": 0.7,
+      "prevClose": 22149.72,
+      "asOf": "2026-12-24",
+      "session": "جلسة الخميس 24 ديسمبر 2026",
       "live": false,
-      "readAt": "2026-12-23T15:08:13+02:00",
+      "readAt": "2026-12-24T15:10:27+02:00",
       "source": "https://www.egx.com.eg/WebService.asmx/getIndexChartData?index=EGX100_EWI&period=0&gtk=0",
-      "note": "من data/egx.json. إقفال جلسة الأربعاء 23 ديسمبر. جلسة الخميس لسه مفتحتش وقت الرصد."
+      "note": "من data/egx.json. إقفال جلسة الخميس 24 ديسمبر 2026."
     },
     "egxExtra": {
-      "marketCapTrillion": 4.02,
-      "marketCapChangeBn": 9,
-      "turnoverBn": 4.7,
-      "sharesBn": 2.2,
-      "tradesK": 127.8,
+      "marketCapTrillion": 4.033,
+      "marketCapChangeBn": 12.9,
+      "turnoverBn": 4.18,
+      "sharesBn": 1.83,
+      "tradesK": 133.5,
       "breadth": {
-        "up": 88,
-        "down": 116,
-        "flat": 22,
-        "traded": 226
+        "up": 132,
+        "down": 63,
+        "flat": 35,
+        "traded": 230
       },
-      "session": "جلسة الأربعاء 23 ديسمبر 2026",
-      "source": "https://www.mubasher.info/news/21594576/",
-      "note": "من خبر ختام جلسة الأربعاء على مباشر"
+      "session": "جلسة الخميس 24 ديسمبر 2026",
+      "source": "https://www.mubasher.info/news/21594805/",
+      "note": "من خبر ختام جلسة الخميس على مباشر"
     },
     "goldDollar": {
-      "usd": 53.95,
-      "readAt": "2026-12-24T09:00:45+02:00",
+      "usd": 54.02,
+      "readAt": "2026-12-24T16:42:48+02:00",
       "source": "data/gold.json"
     }
   },
   "egxSource": "https://raw.githubusercontent.com/elsayedabosama1-cmyk/mirsad-news/main/data/egx.json",
-  "egxNote": "مفاتيح egx* بتتكتب من data/egx.json بس، من غير حساب. الأرقام الحالية إقفال جلسة الأربعاء 23 ديسمبر 2026 (آخر جلسة مقفولة؛ جلسة الخميس بتفتح 10 ص).",
+  "egxNote": "مفاتيح egx* بتتكتب من data/egx.json بس، من غير حساب. الأرقام الحالية إقفال جلسة الخميس 24 ديسمبر 2026.",
   "repoNote": "الريبو اسمه mirsad-news (كان mirsad)، واللينكات الحية elsayedabosama1-cmyk.github.io/mirsad-news/data/…",
   "notes": [
     "كل الأرقام بالجنيه المصري.",
-    "الذهب (القيم وconfirmed) منقولة من data/gold.json زي ما هي. جوه gold.json المصدر الأساسي واقف (الذهب اليوم من ٢٣ ديسمبر ١٠:٤٧ م) والأرقام من جولد بيليون مباشرة.",
-    "أرقام البورصة من data/egx.json، إقفال الأربعاء 23 ديسمبر.",
-    "الدولار: قبل بدء جلسة الخميس، والمركزي لسه بتاريخ 23/12.",
-    "مفيش أرقام مخترعة أو محسوبة: أي رقم مش متاح بيتكتب null."
+    "الذهب: ٢٤ و٢١ و١٨ والجنيه من gold.json، و٢٢ و١٤ من قراءة جولد بيليون المباشرة لأن gold.json رجعهم null النهاردة.",
+    "gold.json: المصدر الأساسي واقف (الذهب اليوم من ٢٣ ديسمبر ١٠:٤٧ م)، confirmed=false.",
+    "أرقام البورصة من data/egx.json، إقفال الخميس 24 ديسمبر.",
+    "الدولار: ختام تعاملات الخميس، والمركزي اتحدث لتاريخ 24/12.",
+    "مفيش أرقام مخترعة أو محسوبة."
   ]
 }
