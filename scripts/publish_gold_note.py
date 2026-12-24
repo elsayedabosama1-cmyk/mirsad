@@ -81,7 +81,7 @@ def main():
     item = {
         "id": item_id, "t": title, "b": body, "cat": "أسعار الذهب",
         "src": "جولد بيليون", "srcUrl": BULLION_PAGE, "au": "", "gov": "", "kw": "الذهب,أسعار الذهب,عيار 21",
-        "vid": "", "note": "", "brand": "", "an": None, "img": "", "imgs": [], "byE": "",
+        "vid": "", "note": "", "brand": "", "an": None, "img": "", "imgs": [], "byRef": "",
         "rn": "", "at": int(time.time() * 1000), "later": 0, "fb": [], "origin": "manual",
         "sourceId": "", "mode": "now", "imported": int(time.time() * 1000),
         "st": "published", "by": "مِرصد", "auto": 0, "autoPublished": 0,

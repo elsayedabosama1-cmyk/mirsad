@@ -61,8 +61,13 @@ def _ip_is_public(ip):
 # (custom connection/HTTPConnection) وده خارج نطاق الإصلاح الحالي.
 def assert_public_url(u):
     """يرمي UnsafeURL لو الرابط مش http(s) عام. بيفحص كل IP بيرجع من DNS."""
+    import os
     import socket
     import urllib.parse
+    # استثناء للاختبارات بس: خلاصة محلية file:// عشان الاختبار يشتغل بدون شبكة.
+    # في التشغيل العادي المتغير ده مش موجود فـfile:// مرفوض زي أي scheme تاني.
+    if os.environ.get('MIRSAD_ALLOW_FILE_SOURCES') == '1' and u.lower().startswith('file://'):
+        return u
     if not safe(u):
         raise UnsafeURL('scheme غير مسموح')
     pr = urllib.parse.urlsplit(u)
@@ -356,7 +361,7 @@ for s in sources:
         common = {'h': [], 't': title, 'b': body, 'cat': s.get('cat') or 'أخبار مصر',
                   'src': sname, 'au': '', 'gov': '', 'kw': '', 'vid': link if s.get('video') else '',
                   'srcUrl': link, 'note': '', 'brand': '', 'an': None,
-                  'img': img, 'imgs': [img] if img else [], 'byE': '', 'rn': '', 'at': at,
+                  'img': img, 'imgs': [img] if img else [], 'byRef': '', 'rn': '', 'at': at,
                   'atGuessed': at_guessed,
                   'later': 0, 'fb': [], 'origin': 'rss', 'sourceId': s.get('id', ''),
                   'mode': s.get('mode', 'review'), 'imported': now}

@@ -61,7 +61,35 @@ def load(path, default):
         return default
 
 
+# حقول خاصة ممنوع تطلع في ملف الأخبار العام: بريد الموافق واسمه في الرفض.
+# الاتنين بيتسجلوا في سجل التدقيق بمرجع مجزّأ (actor_ref) بس.
+PRIVATE_ITEM_KEYS = ('byE', 'rbE')
+
+
+def strip_private(item):
+    """يشيل بيانات الهوية الخاصة من عنصر قبل أي كتابة في news.json العام."""
+    if not isinstance(item, dict):
+        return item
+    for k in PRIVATE_ITEM_KEYS:
+        item.pop(k, None)
+    ap = item.get('approval')
+    if isinstance(ap, dict):
+        ap.pop('byE', None)
+    return item
+
+
+def strip_private_fields(doc):
+    """ينضّف كل عناصر مستند الأخبار — بيتنادى من save() فمافيش كتابة بتفوّت."""
+    if isinstance(doc, dict):
+        items = doc.get('news')
+        if isinstance(items, list):
+            for it in items:
+                strip_private(it)
+    return doc
+
+
 def save(path, data):
+    strip_private_fields(data)
     with open(path, 'w', encoding='utf-8') as f:
         json.dump(data, f, ensure_ascii=False, separators=(',', ':'))
 
@@ -236,9 +264,11 @@ def promote(news_list, item_id, actor, reason, at=None, path=None):
     item['st'] = 'published'
     item['at'] = at
     item['by'] = actor['name']
-    item['byE'] = actor['email']
+    # byRef = مرجع مجزّأ (أول ١٢ من sha256) بدل البريد: الملف ده عام، والبريد
+    # بيتسجل في سجل التدقيق بس. صاحب القرار يقدر يطابق المرجع مع التدقيق.
+    item['byRef'] = actor_ref(actor['email'])
     item['rn'] = ''
-    item['approval'] = {'by': actor['name'], 'byE': actor['email'], 'role': actor['role'],
+    item['approval'] = {'by': actor['name'], 'byRef': actor_ref(actor['email']), 'role': actor['role'],
                         'at': at, 'reason': reason, 'via': 'approve_publish'}
     row = append_audit('approved', item, actor, reason=reason, news_id=item['id'],
                        destinations=SITE_DESTINATIONS, path=path)
@@ -254,8 +284,8 @@ def reject(news_list, item_id, actor, reason, at=None, path=None):
     item['st'] = 'rejected'
     item['rn'] = reason
     item['by'] = actor['name']
-    item['byE'] = actor['email']
-    item['approval'] = {'by': actor['name'], 'byE': actor['email'], 'role': actor['role'],
+    item['byRef'] = actor_ref(actor['email'])
+    item['approval'] = {'by': actor['name'], 'byRef': actor_ref(actor['email']), 'role': actor['role'],
                         'at': at, 'reason': reason, 'decision': 'rejected', 'via': 'approve_publish'}
     row = append_audit('rejected', item, actor, reason=reason, news_id=item['id'],
                        destinations=SITE_DESTINATIONS, path=path)

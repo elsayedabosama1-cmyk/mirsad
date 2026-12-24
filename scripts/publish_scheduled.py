@@ -68,7 +68,7 @@ def make_news_row(it, nid, at):
         'srcUrl': str(it.get('srcUrl') or '').strip(), 'note': '', 'brand': '',
         'an': '', 'img': str(it.get('img') or '').strip(), 'imgs': it.get('imgs') or [],
         'st': 'published', 'by': str(it.get('by') or it.get('src') or ''),
-        'auto': '0', 'byE': '', 'rn': '', 'at': at, 'later': 0, 'fb': [],
+        'auto': '0', 'byRef': '', 'rn': '', 'at': at, 'later': 0, 'fb': [],
     }
 
 

@@ -93,10 +93,16 @@ def make_repo(titles=None, mode='auto', allow_auto=True, pol=None, rules=None, r
     return root
 
 
+def _ref(email):
+    import hashlib
+    return hashlib.sha256(email.strip().lower().encode('utf-8')).hexdigest()[:12]
+
+
 def run(script, root, *args, audit=None):
     env = {k: v for k, v in os.environ.items()
            if k not in ('PUBLISHING_ENABLED', 'MIRSAD_AUDIT_PATH', 'MIRSAD_POLICY_PATH')}
     env['MIRSAD_AUDIT_PATH'] = audit or str(root / 'audit' / 'publish_audit.jsonl')
+    env['MIRSAD_ALLOW_FILE_SOURCES'] = '1'   # خلاصة الاختبار محلية (file://) — للاختبارات بس
     return subprocess.run([sys.executable, str(script)] + list(args), cwd=str(root),
                           env=env, capture_output=True, text=True)
 
@@ -203,8 +209,11 @@ def main():
     check('الاعتماد الموثّق نجح', proc.returncode == 0, (proc.stdout + proc.stderr)[-300:])
     check('العنصر المعتمد بقى published', bool(item) and item.get('st') == 'published')
     check('العنصر المعتمد عليه موافقة موثّقة',
-          bool(item) and item.get('approval', {}).get('byE') == 'chief@mirsad.news'
+          bool(item) and item.get('approval', {}).get('byRef') == _ref('chief@mirsad.news')
           and item['approval'].get('reason') == REASON)
+    check('بريد الموافق مش مكتوب في news.json العام',
+          bool(item) and 'byE' not in item and 'byE' not in (item.get('approval') or {})
+          and 'chief@mirsad.news' not in json.dumps(item, ensure_ascii=False))
     approved = [x for x in audit_of(r) if x['action'] == 'approved']
     check('التدقيق سجّل الاعتماد بسطر واحد', len(approved) == 1, 'rows=%d' % len(approved))
     check('سطر الاعتماد فيه مين/إمتى/إيه والعنصر',
