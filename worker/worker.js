@@ -69,7 +69,8 @@ async function mkUser(env, { email, name, role, password }) {
   email = String(email || '').trim().toLowerCase();
   if (!okEmail(email)) throw new Error('الإيميل مش صحيح');
   if (!ROLES[role]) throw new Error('الدور مش معروف');
-  if (!password || password.length < 8) throw new Error('كلمة السر لازم 8 حروف أو أكتر');
+  // لازم نص صريح: القيمة الرقمية مالهاش length فكانت بتعدي الفحص
+  if (typeof password !== 'string' || password.length < 8) throw new Error('كلمة السر لازم 8 حروف أو أكتر');
   if (!String(name || '').trim()) throw new Error('اكتب الاسم');
   if (await env.USERS.get(ukey(email))) throw new Error('الإيميل ده موجود قبل كده');
   const salt = crypto.getRandomValues(new Uint8Array(16));
@@ -253,7 +254,8 @@ async function route(req, env) {
       const u = JSON.parse(raw);
       if (u.lock > Date.now()) { await audit(env, u, 'محاولة دخول على حساب مقفول', ip); return ERR('الحساب مقفول مؤقتًا بعد محاولات غلط، جرّب بعد شوية', 429); }
       if (!u.active) { await audit(env, u, 'محاولة دخول على حساب مجمّد', ip); return ERR('الحساب مجمّد، كلّم رئيس المجلس', 403); }
-      if (await pbkdf2(String(password || ''), unb64(u.salt)) !== u.hash) {
+      if (typeof password !== 'string' || !password
+          || await pbkdf2(password, unb64(u.salt)) !== u.hash) {
         u.fails = (u.fails || 0) + 1; if (u.fails >= 5) { u.lock = Date.now() + 10 * 60e3; u.fails = 0 }
         await env.USERS.put(ukey(email), JSON.stringify(u));
         await audit(env, u, 'محاولة دخول فاشلة: كلمة سر غلط', ip);
@@ -286,7 +288,10 @@ async function route(req, env) {
         if (b.role) { if (!ROLES[b.role]) return ERR('الدور مش معروف'); u.role = b.role }
         if (typeof b.active === 'boolean') u.active = b.active;
         if (b.name) u.name = String(b.name).trim();
-        if (b.password) { if (b.password.length < 8) return ERR('كلمة السر لازم 8 حروف أو أكتر'); const s = crypto.getRandomValues(new Uint8Array(16)); u.salt = b64(s); u.hash = await pbkdf2(b.password, s); u.fails = 0; u.lock = 0 }
+        if (b.password !== undefined) {
+          if (typeof b.password !== 'string' || b.password.length < 8) return ERR('كلمة السر لازم 8 حروف أو أكتر');
+          const s = crypto.getRandomValues(new Uint8Array(16)); u.salt = b64(s); u.hash = await pbkdf2(b.password, s); u.fails = 0; u.lock = 0
+        }
         await env.USERS.put(ukey(u.email), JSON.stringify(u)); await audit(env, user, 'تعديل حساب ' + u.email, ip); return J({ user: pub(u) });
       }
     }
