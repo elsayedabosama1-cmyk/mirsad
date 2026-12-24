@@ -111,12 +111,60 @@ async function store(env, rows) {
   await env.DB.batch(rows.map((r) => stmt.bind(r[0], r[1], r[2], r[3], r[4], r[5], r[6], r[7], fetched)));
 }
 
+// كاش الـedge لآخر القراءات: المسار ده كان أغلى مستهلك لقراءات D1 (استعلام
+// على كل صفوف readings لكل طلب، والموقع بيطلبه مع كل زيارة). الكاش بيقلل
+// القراءات لغاية قراءة واحدة كل دقيقتين لكل نقطة edge، ومعاه نسخة في الذاكرة
+// بتتقدّم لو D1 وقع بدل ما الصفحة تطلع فاضية.
+const LATEST_CACHE_KEY = 'https://mirsad-cache.internal/v1/readings/latest';
+const LATEST_MAX_AGE = 120;           // ثانية
+const LATEST_SWR = 600;               // stale-while-revalidate
+let latestMemo = null;                // { body, at } — آخر استجابة ناجحة في الـisolate
+
+function latestHeaders(cors, extra) {
+  return Object.assign({}, cors, {
+    'Cache-Control': 'public, max-age=' + LATEST_MAX_AGE + ', stale-while-revalidate=' + LATEST_SWR,
+  }, extra || {});
+}
+
+async function readingsLatest(request, env, cors) {
+  const cache = caches.default;
+  const key = new Request(LATEST_CACHE_KEY, { method: 'GET' });
+  const hit = await cache.match(key);
+  if (hit) {
+    const body = await hit.text();
+    return new Response(body, { headers: latestHeaders(cors) });
+  }
+  try {
+    const rows = await latest(env);
+    const body = JSON.stringify({ generated_at: nowIso(), latest: rows });
+    latestMemo = { body, at: Date.now() };
+    const stored = new Response(body, {
+      headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=' + LATEST_MAX_AGE },
+    });
+    try { await cache.put(key, stored.clone()); } catch (e) { /* الكاش مش حرج */ }
+    return new Response(body, { headers: latestHeaders(cors) });
+  } catch (e) {
+    console.error('readings/latest D1 error: ' + (e && e.message ? e.message : e));
+    // D1 واقع: بنقدّم آخر نسخة ناجحة (من الذاكرة) ومعلّمة إنها من كاش.
+    if (latestMemo && Date.now() - latestMemo.at < 24 * 3600 * 1000) {
+      const body = latestMemo.body.replace(/^\{/, '{"stale":true,');
+      return new Response(body, { headers: latestHeaders(cors, { 'X-Mirsad-Stale': '1' }) });
+    }
+    return new Response(JSON.stringify({ error: 'readings_unavailable', message: 'القراءات مش متاحة دلوقتي.' }),
+      { status: 503, headers: latestHeaders(cors) });
+  }
+}
+
 async function latest(env) {
+  // نفس النتيجة بالظبط، بس بـJOIN على تجميع واحد بدل subquery مرتبط بيتنفّذ
+  // لكل صف: مع فهرس (instrument_id, observed_at DESC) ده lookup مش مسح جدول.
+  // (قبل كده كل طلب كان بيقرأ كل صفوف readings — سبب استهلاك حد D1.)
   const { results } = await env.DB.prepare(
-    `SELECT instrument_id, observed_at, value, unit, source_id, source_kind, reliability, note
-     FROM readings r
-     WHERE observed_at = (SELECT MAX(observed_at) FROM readings WHERE instrument_id = r.instrument_id)
-     ORDER BY instrument_id`
+    `SELECT r.instrument_id, r.observed_at, r.value, r.unit, r.source_id, r.source_kind, r.reliability, r.note
+       FROM readings r
+       JOIN (SELECT instrument_id, MAX(observed_at) AS mx FROM readings GROUP BY instrument_id) m
+         ON m.instrument_id = r.instrument_id AND m.mx = r.observed_at
+      ORDER BY r.instrument_id`
   ).all();
   return results || [];
 }
@@ -463,8 +511,10 @@ async function rateLimit(env, bucket, client, max, windowSec) {
     const rows = cnt && cnt.results ? cnt.results : [];
     used = rows.length ? Number(rows[0].c) : 0;
   } catch (e) {
-    console.error('ratelimit: ' + (e && e.message ? e.message : e));
-    return { allowed: true };
+    // fail-closed: لو D1 واقع مش بنعدّي. قبل كده كان بيرجع allowed:true،
+    // فحد المحاولات كان بيتقفل بصمت أول ما القاعدة تتعب (حصل فعلًا ٢٤ ديسمبر).
+    console.error('ratelimit (fail-closed): ' + (e && e.message ? e.message : e));
+    return { allowed: false, retryAfter: windowSec, used: max, max, degraded: true };
   }
   if (used >= max) {
     const row = await env.DB.prepare('SELECT MIN(at) AS m FROM auth_attempts WHERE bucket = ? AND client = ?').bind(bucket, client).first();
@@ -475,7 +525,9 @@ async function rateLimit(env, bucket, client, max, windowSec) {
   try {
     await env.DB.prepare('INSERT INTO auth_attempts (bucket, client, at) VALUES (?,?,?)').bind(bucket, client, isoNow()).run();
   } catch (e) {
-    console.error('ratelimit insert: ' + (e && e.message ? e.message : e));
+    // لو المحاولة ماتسجلتش، العدّاد مش موثوق → نرفض بدل ما نعدّي بلا حد.
+    console.error('ratelimit insert (fail-closed): ' + (e && e.message ? e.message : e));
+    return { allowed: false, retryAfter: windowSec, used, max, degraded: true };
   }
   return { allowed: true, used: used + 1, max };
 }
@@ -850,8 +902,7 @@ export default {
     };
     if (request.method === 'OPTIONS') return new Response(null, { headers: cors });
     if (url.pathname === '/v1/readings/latest') {
-      const rows = await latest(env);
-      return new Response(JSON.stringify({ generated_at: nowIso(), latest: rows }), { headers: cors });
+      return readingsLatest(request, env, cors);
     }
     if (url.pathname === '/v1/readings/collect' && request.method === 'POST') {
       const tok = request.headers.get('authorization') || '';
@@ -867,4 +918,4 @@ export default {
 };
 
 // للاختبارات فقط — الـruntime بيتجاهل التصديرات الإضافية دي.
-export const __test = { verifyGoogleIdToken, corsFor, isAuthPath, prefsResponse, cleanArticleId, rateLimit, nonceProblem, clientIp, authGoogle, deleteMe };
+export const __test = { verifyGoogleIdToken, corsFor, isAuthPath, prefsResponse, cleanArticleId, rateLimit, nonceProblem, clientIp, authGoogle, deleteMe, readingsLatest };
