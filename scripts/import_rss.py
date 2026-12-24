@@ -32,6 +32,73 @@ def safe(u):
     u = (u or '').strip()
     return u if re.match(r'^https?://', u) else ''
 
+
+# ===== حماية SSRF =====
+# روابط المقالات والصور بتيجي من خلاصات RSS ممكن يتحكم فيها طرف تاني، فممنوع
+# نطلب عنوان داخلي أو محلي. بنحل الاسم لـIPs قبل كل طلب، وبنرفض loopback
+# وprivate وlink-local والمحجوزة، وبنعيد الفحص على كل تحويل (redirect).
+MAX_REDIRECTS = 3
+
+
+class UnsafeURL(Exception):
+    pass
+
+
+def _ip_is_public(ip):
+    import ipaddress
+    try:
+        a = ipaddress.ip_address(ip)
+    except ValueError:
+        return False
+    if getattr(a, 'ipv4_mapped', None):
+        a = a.ipv4_mapped
+    return not (a.is_private or a.is_loopback or a.is_link_local or a.is_multicast
+                or a.is_reserved or a.is_unspecified)
+
+
+def assert_public_url(u):
+    """يرمي UnsafeURL لو الرابط مش http(s) عام. بيفحص كل IP بيرجع من DNS."""
+    import socket
+    import urllib.parse
+    if not safe(u):
+        raise UnsafeURL('scheme غير مسموح')
+    pr = urllib.parse.urlsplit(u)
+    host = pr.hostname
+    if not host:
+        raise UnsafeURL('مفيش مضيف')
+    if pr.port not in (None, 80, 443):
+        raise UnsafeURL('منفذ غير مسموح: %s' % pr.port)
+    try:
+        infos = socket.getaddrinfo(host, pr.port or (443 if pr.scheme == 'https' else 80),
+                                   proto=socket.IPPROTO_TCP)
+    except OSError as e:
+        raise UnsafeURL('DNS فشل: %s' % e)
+    ips = {i[4][0] for i in infos}
+    if not ips:
+        raise UnsafeURL('DNS رجع فاضي')
+    bad = [ip for ip in ips if not _ip_is_public(ip)]
+    if bad:
+        raise UnsafeURL('عنوان داخلي/محجوز: %s' % ', '.join(sorted(bad)[:3]))
+    return u
+
+
+class _SafeRedirect(urllib.request.HTTPRedirectHandler):
+    max_redirections = MAX_REDIRECTS
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        assert_public_url(newurl)   # الفحص على كل قفزة، مش على الرابط الأول بس
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+_OPENER = urllib.request.build_opener(_SafeRedirect)
+
+
+def safe_urlopen(req, timeout=10):
+    """urlopen آمن: بيفحص الوجهة قبل الطلب وبعد كل تحويل."""
+    url = req.full_url if hasattr(req, 'full_url') else str(req)
+    assert_public_url(url)
+    return _OPENER.open(req, timeout=timeout)
+
 # ===== بوابة النشر =====
 # النشر التلقائي مسموح للموقع والتطبيق بس، ومن مصادر موثوقة بس، ومحتاج تفعيل صريح
 # في data/publish_policy.json (مكان واحد للإطفاء) مع سبب مسجّل.
@@ -207,13 +274,13 @@ def fetch_source(s):
                 time.sleep(delay)
             _google_next[0] = time.monotonic() + 1.0
     try:
-        return urllib.request.urlopen(req, timeout=25).read(), None
+        return safe_urlopen(req, timeout=25).read(), None
     except urllib.error.HTTPError as he:
         if he.code != 429:
             return None, he
         time.sleep(15)
         try:
-            return urllib.request.urlopen(req, timeout=25).read(), None
+            return safe_urlopen(req, timeout=25).read(), None
         except Exception as e:
             return None, e
     except Exception as e:
@@ -333,7 +400,7 @@ inbox['items'] = items[:300]
 def og_image(url):
     try:
         req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0 (compatible; MirsadBot/1.0)'})
-        page = urllib.request.urlopen(req, timeout=8).read(600000).decode('utf-8', 'ignore')
+        page = safe_urlopen(req, timeout=8).read(600000).decode('utf-8', 'ignore')
     except Exception:
         return ''
     for pat in (r'<meta[^>]+property=["\']og:image(?::secure_url)?["\'][^>]+content=["\']([^"\']+)',
@@ -387,7 +454,7 @@ def robots_allows(url):
         rules = []
         try:
             req = urllib.request.Request(host + '/robots.txt', headers={'User-Agent': BOT_UA})
-            raw = urllib.request.urlopen(req, timeout=6).read(120000).decode('utf-8', 'ignore')
+            raw = safe_urlopen(req, timeout=6).read(120000).decode('utf-8', 'ignore')
             agent = None
             for line in raw.splitlines():
                 line = line.split('#')[0].strip()
@@ -415,7 +482,7 @@ def page_lead(url, title=''):
         return ''
     try:
         req = urllib.request.Request(url, headers={'User-Agent': BOT_UA, 'Accept-Language': 'ar,en;q=0.8'})
-        page = urllib.request.urlopen(req, timeout=8).read(400000).decode('utf-8', 'ignore')
+        page = safe_urlopen(req, timeout=8).read(400000).decode('utf-8', 'ignore')
     except Exception:
         return ''
     if not page or len(page) < 500:
@@ -478,7 +545,7 @@ def gnews_resolve(url):
                                      headers={'User-Agent': 'Mozilla/5.0 (compatible; MirsadBot/1.0)'})
         # صفات data-n-a-sg/data-n-a-ts بتظهر بعد ٤٠٠ كيلو في صفحات جوجل،
         # فقراءة أول ٤٠٠ كيلو كانت بتخلي فك كل روابط جوجل يفشل.
-        page = urllib.request.urlopen(req, timeout=10).read(1500000).decode('utf-8', 'ignore')
+        page = safe_urlopen(req, timeout=10).read(1500000).decode('utf-8', 'ignore')
         sg = re.search(r'data-n-a-sg="([^"]+)"', page)
         tsv = re.search(r'data-n-a-ts="([^"]+)"', page)
         if not sg or not tsv:
@@ -489,7 +556,7 @@ def gnews_resolve(url):
         req = urllib.request.Request('https://news.google.com/_/DotsSplashUi/data/batchexecute', data=body,
                                      headers={'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8',
                                               'User-Agent': 'Mozilla/5.0 (compatible; MirsadBot/1.0)'})
-        resp = urllib.request.urlopen(req, timeout=10).read().decode('utf-8', 'ignore')
+        resp = safe_urlopen(req, timeout=10).read().decode('utf-8', 'ignore')
         data = json.loads(resp.split('\n\n')[1])
         out = json.loads(data[0][2])[1]
         return safe(out)
