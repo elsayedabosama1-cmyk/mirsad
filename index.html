@@ -28,6 +28,7 @@ header h1{font-size:1.3rem;flex:1;font-weight:800}
 #tabs button.on,.sub button.on{background:var(--blue);border-color:var(--blue);color:#fff}
 #v{padding:4px 12px 20px;max-width:720px;margin:auto}
 .card{background:var(--card);border-radius:14px;overflow:hidden;margin-bottom:14px;border:1px solid var(--ln)}
+.card:focus-visible{outline:3px solid var(--blue,#2563eb);outline-offset:2px}
 .im,.hero{position:relative;height:190px;background-size:cover;background-position:center}
 .hero{height:230px;border-radius:12px;margin-bottom:10px}
 .wm{position:absolute;left:8px;bottom:8px;width:34px;height:34px;border-radius:50%;border:2px solid #fff;background:url(logo.png) center/cover}
@@ -267,7 +268,10 @@ async function readPublicNews(){
  const urls=location.href.startsWith(WEB)?[WEB+FILE,RAW+FILE]:[RAW+FILE];
  for(let i=0;i<urls.length;i++){
   try{
-   const r=await fetch(urls[i]+'?t='+Date.now(),{cache:'no-store'});if(!r.ok)continue;
+   // من غير كاش-باستر: المتصفح بيعيد التحقق بـETag/If-Modified-Since، ولو الملف
+   // ما اتغيّرش بيرجع 304 من غير تنزيل. قبل كده كان بينزّل الملف كامل (~٠.٧ ميجا)
+   // كل دقيقتين على كل صفحة مفتوحة (review 17).
+   const r=await fetch(urls[i],{cache:'no-cache'});if(r.status===304)return null;if(!r.ok)continue;
    const j=await r.json();if(!Array.isArray(j?.news))continue;
    const version=Number(j.version)||0;
    if(newsVersion&&version<newsVersion)continue;
@@ -277,9 +281,9 @@ async function readPublicNews(){
  }
  return null
 }
-async function sync(){if(Date.now()-(D.ls||0)<6e4)return;try{const j=await readPublicNews();if(!j)return;const version=Number(j.version)||0;if(newsVersion&&version<newsVersion)return;newsVersion=version;const nx={texts:j.texts||{},folders:j.folders||[],pages:j.pages||[],plan:j.plan||[],home:j.home||{},brands:j.brands||[],market:j.market||[]};if(JSON.stringify([j.news,nx])===JSON.stringify([NEWS,X])){try{localStorage.setItem('rmNewsVersion',String(newsVersion))}catch(e){}return}NEWS=j.news;X=nx;try{localStorage.setItem('rmNews',JSON.stringify(NEWS));localStorage.setItem('rmX',JSON.stringify(X));localStorage.setItem('rmNewsVersion',String(newsVersion))}catch(e){}if(!S.admin&&$('#sh').className!=='on')render()}catch(e){}}
+async function sync(){if(Date.now()-(D.ls||0)<6e4)return;D.ls=Date.now();save();try{const j=await readPublicNews();if(!j)return;const version=Number(j.version)||0;if(newsVersion&&version<newsVersion)return;newsVersion=version;const nx={texts:j.texts||{},folders:j.folders||[],pages:j.pages||[],plan:j.plan||[],home:j.home||{},brands:j.brands||[],market:j.market||[]};if(JSON.stringify([j.news,nx])===JSON.stringify([NEWS,X])){try{localStorage.setItem('rmNewsVersion',String(newsVersion))}catch(e){}return}NEWS=j.news;X=nx;try{localStorage.setItem('rmNews',JSON.stringify(NEWS));localStorage.setItem('rmX',JSON.stringify(X));localStorage.setItem('rmNewsVersion',String(newsVersion))}catch(e){}if(!S.admin&&$('#sh').className!=='on')render()}catch(e){}}
 async function fbsync(){try{const r=await fetch(RAW+'data/fb_pages.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j||!j.pages)return;if(JSON.stringify(j)===JSON.stringify(FBP))return;FBP=j;try{localStorage.setItem('rmFBP',JSON.stringify(FBP))}catch(e){}if(!S.admin&&$('#sh').className!=='on')render()}catch(e){}}
-function card(n){return`<article class="card" onclick="openN('${n.id}')">${n.img?`<div class="im" style="background-image:url(${imgU(n.img)})"><i class="wm"></i>${wb(n)}${imgsOf(n).length>1?`<span class="cnt">${imgsOf(n).length} صور</span>`:''}</div>`:''}<div class="cb"><span class="tg ${n.cat==='عاجل'?'br':''}">${n.cat}</span>${n.at>SINCE?'<span class="newchip">جديد</span>':''}<h3>${titleHTML(n.t)}</h3><small>${ago(n.at)}${n.gov?' · '+esc(n.gov):''}</small></div></article>`}
+function card(n){return`<article class="card" tabindex="0" role="button" aria-label="${esc(n.t)}" onclick="openN('${n.id}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openN('${n.id}')}">${n.img?`<div class="im" style="background-image:url(${imgU(n.img)})"><i class="wm"></i>${wb(n)}${imgsOf(n).length>1?`<span class="cnt">${imgsOf(n).length} صور</span>`:''}</div>`:''}<div class="cb"><span class="tg ${n.cat==='عاجل'?'br':''}">${n.cat}</span>${n.at>SINCE?'<span class="newchip">جديد</span>':''}<h3>${titleHTML(n.t)}</h3><small>${ago(n.at)}${n.gov?' · '+esc(n.gov):''}</small></div></article>`}
 function nb(c){if(c==='محفوظ')return'';const f=Math.max(D.first,D.seenC[c]||0),k=pub().filter(n=>(c==='الكل'||n.cat===c)&&n.at>f).length;return k?`<i class="nbadge">${k>9?'9+':k}</i>`:''}
 const GOVC=['محافظة الغربية','المحلة الكبرى','محافظات','المحليات'];
 function newIn(){const c=CATS.includes(S.cat)?S.cat:'أخبار مصر';S.pre={cat:c,brand:S.brand||'',fb:[]};S.edit=null;S.vfile=null;S.img='';S.imgs=[];S.fromInbox=null;S.admin=1;S.tab='new';render();scrollTo(0,0)}
