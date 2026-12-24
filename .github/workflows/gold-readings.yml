@@ -28,7 +28,11 @@ jobs:
           python-version: '3.12'
 
       - name: Collect readings
-        run: python3 scripts/collect_readings.py /tmp/readings.db data/gold-readings.json
+        # بنكتب الملف في /tmp الأول: لو الدفع اتصادم مع كوميت تاني، إعادة الـreset
+        # مش هتضيّع القراءات اللي اتجمعت (كان بيحصل: reset --hard بيمسح الملف ثم «nothing to commit»).
+        run: |
+          python3 scripts/collect_readings.py /tmp/readings.db /tmp/gold-readings.json
+          cp /tmp/gold-readings.json data/gold-readings.json
 
       - name: Sanity check (العيارات الخمسة موجودة، والوسم مطابق للمصدر)
         run: |
@@ -60,10 +64,18 @@ jobs:
         run: |
           git config user.name "gold-readings-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/gold-readings.json
-          if git diff --cached --quiet; then echo "مفيش تغيير"; exit 0; fi
-          git commit -q -m "قراءات الأسعار: تحديث data/gold-readings.json"
-          for i in 1 2 3; do git push -q origin HEAD:main && exit 0; git fetch -q origin main && git reset -q --hard origin/main && git add data/gold-readings.json && git commit -q -m "قراءات الأسعار: تحديث data/gold-readings.json" || true; sleep 5; done
+          for i in 1 2 3; do
+            git fetch -q origin main
+            git reset -q --hard origin/main
+            cp /tmp/gold-readings.json data/gold-readings.json
+            git add data/gold-readings.json
+            if git diff --cached --quiet; then echo "الملف مطابق لأصل المستودع — مفيش حاجة تتكتب"; exit 0; fi
+            git commit -q -m "قراءات الأسعار: تحديث data/gold-readings.json"
+            if git push -q origin HEAD:main; then echo "اتدفع في المحاولة $i"; exit 0; fi
+            echo "المحاولة $i اتصادمت — بنعيد بعد ٥ ثواني"
+            sleep 5
+          done
+          echo "::error::تعذّر دفع تحديث القراءات بعد ٣ محاولات"
           exit 1
 
       - name: Push readings to D1 (اختياري — لو السيكريت متظبط)
