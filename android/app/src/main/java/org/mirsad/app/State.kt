@@ -81,10 +81,18 @@ class AppVm @JvmOverloads constructor(app: Application, private val autoLoad: Bo
     var updateMsg by mutableStateOf<String?>(null)
         private set
 
+    /** حالة الحساب: نفس الـAPI ونفس قاعدة البيانات اللي الموقع بيستخدمها. */
+    var account by mutableStateOf(AccountState())
+        private set
+
+    internal fun updateAccount(f: (AccountState) -> AccountState) { account = f(account) }
+
     init {
         if (autoLoad) {
             viewModelScope.launch { loadPrefs() }
             load()
+            // اختياري بالكامل: لو مفيش جلسة أو الشبكة واقعة، التطبيق بيفتح عادي.
+            startAccount()
         }
     }
 
@@ -147,6 +155,17 @@ class AppVm @JvmOverloads constructor(app: Application, private val autoLoad: Bo
         val list = prefs.saved.toMutableList()
         val i = list.indexOfFirst { it.id == n.id }
         if (i >= 0) list.removeAt(i) else list.add(0, n)
+        prefs = prefs.copy(saved = list)
+        viewModelScope.launch {
+            val arr = JSONArray()
+            list.forEach { arr.put(JSONObject(it.toJson())) }
+            getApplication<Application>().store.edit { it[K_SAVED] = arr.toString() }
+        }
+        // نفس سلوك الموقع: كل حفظ أو إلغاء حفظ بيتنقل للحساب فورًا لو داخل.
+        pushFavorite(n.id, add = i < 0)
+    }
+
+    internal fun replaceSaved(list: List<NewsItem>) {
         prefs = prefs.copy(saved = list)
         viewModelScope.launch {
             val arr = JSONArray()
