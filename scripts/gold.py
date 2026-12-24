@@ -36,7 +36,11 @@ BULLION_URL = 'https://goldbullioneg.com/wp-json/gbs/prices'
 DAHAB_URL = 'https://dahabalyoum.com/prices/gold/eg/'
 # الـAPI بيرجّع JSON نضيف بدل قراءة جدول الصفحة. بيفضل قراءة الصفحة كاحتياطي.
 DAHAB_API = 'https://dahabalyoum.com/wp-json/pm/v1/prices/current?country=EG'
-UA = 'Mozilla/5.0 (compatible; MirsadBot/1.0; +https://elsayedabosama1-cmyk.github.io/mirsad-news/)'
+# جولد بيليون بقى بيرد ٢٠٤ بجسم فاضي على أي UA بيعرّف نفسه بوت (٢٤ ديسمبر)،
+# والـUA ده متصفح عادي كامل — قرار المالك بعد ما الحجب وقف الأسعار. الطلبات
+# لسه عادية: Accept و Accept-Language زي المتصفح، ومفيش أي تخطي لمصادقة.
+UA = ('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 '
+      '(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36')
 
 # سقف فرق المصدرين اللي بنعتبره فرق محلات طبيعي مش خلاف: نسبة مئوية من سعر
 # جولد بيليون. لحد السقف ده الرقم confirmed=true؛ فوقه confirmed=false والسبب
