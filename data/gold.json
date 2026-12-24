@@ -1,21 +1,21 @@
 {
-  "updated": 1798099250520,
-  "updatedAt": "2026-12-24T10:00:50+02:00",
-  "checkedAt": "2026-12-24T10:00:50+02:00",
+  "updated": 1798104645111,
+  "updatedAt": "2026-12-24T11:30:45+02:00",
+  "checkedAt": "2026-12-24T11:30:45+02:00",
   "price_source": "bullion-live",
   "currency": "EGP",
-  "gold24": 6429,
-  "gold22": 5893,
-  "gold21": 5625,
-  "gold18": 4821,
-  "gold14": 3750,
-  "goldPound": 45000,
-  "ounceUsd": 3658.2,
-  "usdGoldDollar": 53.95,
+  "gold24": 6469,
+  "gold22": 5930,
+  "gold21": 5660,
+  "gold18": 4851,
+  "gold14": 3773,
+  "goldPound": 45280,
+  "ounceUsd": 3655.84,
+  "usdGoldDollar": 53.97,
   "confirmed": false,
-  "unconfirmed_reason": "المصدر الأساسي (الذهب اليوم) واقف من 673 دقيقة — الأرقام من جولد بيليون ومش مؤكدة من مصدر تاني",
+  "unconfirmed_reason": "المصدر الأساسي (الذهب اليوم) واقف من 763 دقيقة — الأرقام من جولد بيليون ومش مؤكدة من مصدر تاني",
   "check": "primary_unavailable",
-  "primary_age_minutes": 673.5,
+  "primary_age_minutes": 763.4,
   "field_sources": {
     "24": "bullion",
     "22": "bullion",
@@ -30,48 +30,48 @@
       "field": "karat 24",
       "source": "bullion",
       "value": {
-        "sell": 6429,
-        "buy": 6406
+        "sell": 6469,
+        "buy": 6435
       }
     },
     {
       "field": "karat 22",
       "source": "bullion",
       "value": {
-        "sell": 5893,
-        "buy": 5872
+        "sell": 5930,
+        "buy": 5899
       }
     },
     {
       "field": "karat 21",
       "source": "bullion",
       "value": {
-        "sell": 5625,
-        "buy": 5605
+        "sell": 5660,
+        "buy": 5630
       }
     },
     {
       "field": "karat 18",
       "source": "bullion",
       "value": {
-        "sell": 4821,
-        "buy": 4804
+        "sell": 4851,
+        "buy": 4825
       }
     },
     {
       "field": "karat 14",
       "source": "bullion",
       "value": {
-        "sell": 3750,
-        "buy": 3736
+        "sell": 3773,
+        "buy": 3753
       }
     },
     {
       "field": "pound",
       "source": "bullion",
       "value": {
-        "sell": 45000,
-        "buy": 44840
+        "sell": 45280,
+        "buy": 45040
       }
     }
   ],
@@ -85,50 +85,50 @@
       "via": "api",
       "updated": "2026-12-23T22:47:23",
       "ok": false,
-      "age_minutes": 673.5
+      "age_minutes": 763.4
     },
     "fallback": {
       "name": "goldbullioneg",
       "url": "https://goldbullioneg.com/wp-json/gbs/prices",
-      "readAt": "2026-12-24T10:00:50+02:00",
+      "readAt": "2026-12-24T11:30:45+02:00",
       "ok": true
     }
   },
   "details": {
     "24": {
-      "sell": 6429,
-      "buy": 6406,
+      "sell": 6469,
+      "buy": 6435,
       "confirmed": false
     },
     "22": {
-      "sell": 5893,
-      "buy": 5872,
+      "sell": 5930,
+      "buy": 5899,
       "confirmed": false
     },
     "21": {
-      "sell": 5625,
-      "buy": 5605,
+      "sell": 5660,
+      "buy": 5630,
       "confirmed": false
     },
     "18": {
-      "sell": 4821,
-      "buy": 4804,
+      "sell": 4851,
+      "buy": 4825,
       "confirmed": false
     },
     "14": {
-      "sell": 3750,
-      "buy": 3736,
+      "sell": 3773,
+      "buy": 3753,
       "confirmed": false
     }
   },
   "pound": {
-    "sell": 45000,
-    "buy": 44840,
+    "sell": 45280,
+    "buy": 45040,
     "confirmed": false
   },
   "mismatches": [],
   "notes": [
-    "الذهب اليوم واقف من 673 دقيقة — المصدر الأساسي مش متاح، والأرقام من جولد بيليون",
+    "الذهب اليوم واقف من 763 دقيقة — المصدر الأساسي مش متاح، والأرقام من جولد بيليون",
     "الجنيه الذهب: الذهب اليوم مش بينشره، فالرقم من جولد بيليون لوحده"
   ],
   "errors": [],
