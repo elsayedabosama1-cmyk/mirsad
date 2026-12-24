@@ -5,7 +5,41 @@ const source = await readFile(new URL('../worker/worker.js', import.meta.url), '
 const worker = (await import('data:text/javascript;base64,' + Buffer.from(source).toString('base64'))).default;
 
 const store = new Map();
+
+// Stub لـD1 (جدول login_attempts): الحدّ بقى fail-closed على AUTH_DB، فمن غير
+// الـstub ده كل دخول بيرجع 503 في الاختبار. بيتصرف زي الجدول الحقيقي:
+// عدّاد لكل مفتاح بنافذة زمنية، والكتابة الذرية بترجع الصف بعد التحديث.
+const attempts = new Map();
+const AUTH_DB = {
+  prepare(sql) {
+    const st = { params: [] };
+    st.bind = (...p) => { st.params = p; return st; };
+    st.first = async () => {
+      if (/INSERT INTO login_attempts/i.test(sql)) {
+        const [key, resetAt, now] = st.params;
+        let cur = attempts.get(key);
+        if (!cur || cur.expires_at <= now) cur = { n: 1, expires_at: resetAt };
+        else cur = { n: cur.n + 1, expires_at: cur.expires_at };
+        attempts.set(key, cur);
+        return { n: cur.n, expires_at: cur.expires_at };
+      }
+      return null;
+    };
+    st.run = async () => {
+      if (/DELETE FROM login_attempts WHERE expires_at <=/i.test(sql)) {
+        const now = st.params[0];
+        for (const [k, v] of attempts) if (v.expires_at <= now) attempts.delete(k);
+      } else if (/DELETE FROM login_attempts WHERE key =/i.test(sql)) {
+        attempts.delete(st.params[0]);
+      }
+      return { success: true };
+    };
+    return st;
+  },
+};
+
 const env = {
+  AUTH_DB,
   JWT_SECRET: 'test-secret', GITHUB_TOKEN: 'test-token', BOOTSTRAP_KEY: 'bk-123',
   USERS: {
     async get(k) { return store.has(k) ? store.get(k) : null; },
