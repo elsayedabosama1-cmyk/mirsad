@@ -341,6 +341,19 @@ def main():
             ok2 = False
     check('ملف بدون سطر أخير: كل سطر يفضل JSON لوحده', ok2 and len(lines2) == 2, 'lines=%r' % lines2)
 
+    # ===== 10) فشل سجل التدقيق = فشل القرار =====
+    r6 = make_repo(allow_auto=False, pol=policy())
+    run(IMPORT, r6)
+    i6 = news_of(r6)[0]['id']
+    bad = Path(r6) / 'audit_is_a_dir'
+    bad.mkdir(parents=True, exist_ok=True)
+    proc = run(APPROVE, r6, '--approve', i6, *APPROVER, '--reason', REASON, audit=str(bad))
+    out = proc.stdout + proc.stderr
+    check('فشل سجل التدقيق بيرجع رسالة عربية واضحة',
+          proc.returncode == 2 and 'مقدرتش أسجل القرار في سجل التدقيق' in out, out[-200:])
+    check('فشل السجل بيمنع حفظ القرار',
+          all(x.get('st') == 'review' for x in news_of(r6)))
+
     print()
     if FAILS:
         print('فشل %d اختبار من أصل %d' % (len(FAILS), TOTAL[0]))

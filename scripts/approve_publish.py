@@ -65,12 +65,22 @@ def main(argv=None):
         return 2
 
     rows = []
-    for item_id in ids:
-        if args.approve:
-            item, row = g.promote(news, item_id, actor, reason)
-        else:
-            item, row = g.reject(news, item_id, actor, reason)
-        rows.append(row)
+    try:
+        for item_id in ids:
+            if args.approve:
+                item, row = g.promote(news, item_id, actor, reason)
+            else:
+                item, row = g.reject(news, item_id, actor, reason)
+            rows.append(row)
+    except g.GateError as e:
+        print('مرفوض: %s' % e)
+        return 2
+    except Exception:
+        # فشل تسجيل القرار = فشل القرار: مفيش حفظ لـnews.json. التفاصيل في اللوج بس.
+        import traceback
+        traceback.print_exc()
+        print('مقدرتش أسجل القرار في سجل التدقيق، فالقرار ماتحفظش. جرّب تاني.')
+        return 2
 
     news_db['news'] = news
     news_db['version'] = int(news_db.get('version', 0)) + 1
