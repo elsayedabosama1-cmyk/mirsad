@@ -29,14 +29,29 @@ async function bullion() {
 async function dahab() {
   const d = await getJson('https://dahabalyoum.com/wp-json/pm/v1/prices/current?country=EG');
   const rows = ((d.data || {}).gold || {}).rows || [];
-  const out = {};
+  const out = { at: {} };
   for (const r of rows) {
-    if (r.is_fallback) continue;
+    if (r.is_fallback) continue;            // صفوف احتياطي مش سعر سوق
     const k = String(r.key);
-    if (k === '24') { out.k24 = Number(r.sell); out.k24At = r.timestamp_utc || r.updated_at; }
-    if (k === 'ounce') { out.ounce = Number(r.sell); out.ounceAt = r.timestamp_utc || r.updated_at; }
+    // updated_at بتوقيت القاهرة (زي ما gold.py بيقراها)، وtimestamp_utc بـUTC
+    const at = r.updated_at ? String(r.updated_at).replace(' ', 'T') + '+02:00'
+                            : (r.timestamp_utc ? String(r.timestamp_utc).replace(' ', 'T') + 'Z' : null);
+    if (k === '24' || k === '21' || k === '18') {
+      const v = Number(r.sell);
+      if (Number.isFinite(v)) { out['k' + k] = v; out.at[k] = at; }
+    }
+    if (k === '24') out.k24At = at;
+    if (k === 'ounce') { out.ounce = Number(r.sell); out.ounceAt = at; }
   }
   return out;
+}
+
+// عمر المصدر الأساسي بالدقايق من أحدث صف عنده (مش من وقت التشغيل).
+function primaryAgeMin(d) {
+  if (!d || !d.at) return null;
+  const stamps = ['24', '21', '18'].map((k) => d.at[k]).filter(Boolean).map((x) => Date.parse(x));
+  if (!stamps.length || stamps.some((x) => !Number.isFinite(x))) return null;
+  return (Date.now() - Math.max(...stamps)) / 60000;
 }
 
 // العملات: بيرجع { 'USD-EGP': {v, at, src}, ... }
@@ -64,24 +79,37 @@ async function collect() {
 
   let bull = {};
   try { bull = await bullion(); } catch (e) { errors.push('bullion: ' + e.message); }
-  const missing = KARATS.filter((k) => bull[k] == null);
 
-  if (!missing.length) {
-    for (const k of KARATS) rows.push([`GOLD${k}K-EGP`, fetched, bull[k], 'EGP', 'goldbullioneg', 'market', 'quoted', 'سعر السوق — جولد بيليون، وقت الرصد']);
-    rows.push(['GOLDPOUND-EGP', fetched, Math.round(bull['21'] * 8 * 100) / 100, 'EGP', 'goldbullioneg', 'market', 'derived', '٨ جرام × عيار ٢١ (محسوب)']);
+  // سلسلة المصادر (قرار المالك ٢٤ ديسمبر ٢٠٢٦): الذهب اليوم أساسي لعيارات ٢٤ و٢١
+  // و١٨، وجولد بيليون مصدر ٢٢ و١٤ والجنيه دايمًا + الاحتياطي لكل العيارات. لو
+  // الذهب اليوم واقف (أقدم من ٤٥ دقيقة) أو مش مقروء، كل العيارات بترجع لجولد
+  // بيليون والصف بيتعلّم إنه احتياطي. ممنوع متوسط، ومفيش رقم مخفي من غير علامة.
+  const PRIMARY_KARATS = ['24', '21', '18'];
+  const PRIMARY_MAX_AGE_MIN = 45;
+  let d = null;
+  try { d = await dahab(); } catch (e) { errors.push('dahab: ' + e.message); }
+  const primaryAge = primaryAgeMin(d);
+  const primaryOk = !!(d && primaryAge != null && primaryAge <= PRIMARY_MAX_AGE_MIN
+                       && PRIMARY_KARATS.every((k) => d['k' + k] != null));
+  const fallbackNote = primaryOk ? '' : 'احتياطي — جولد بيليون (الذهب اليوم واقف)';
+
+  for (const k of KARATS) {
+    const fromPrimary = primaryOk && PRIMARY_KARATS.indexOf(k) >= 0 && d['k' + k] != null;
+    if (fromPrimary) {
+      rows.push([`GOLD${k}K-EGP`, d.at[k] || fetched, d['k' + k], 'EGP', 'dahabalyoum-api', 'market', 'quoted',
+                 'سعر السوق — الذهب اليوم، وقت الرصد']);
+    } else if (bull[k] != null) {
+      rows.push([`GOLD${k}K-EGP`, fetched, bull[k], 'EGP', 'goldbullioneg', 'market', 'quoted',
+                 fallbackNote || 'سعر السوق — جولد بيليون، وقت الرصد']);
+    }
+  }
+  if (bull['21'] != null) {
+    rows.push(['GOLDPOUND-EGP', fetched, Math.round(bull['21'] * 8 * 100) / 100, 'EGP', 'goldbullioneg', 'market', 'derived',
+               '٨ جرام × عيار ٢١ (محسوب)' + (fallbackNote ? ' · ' + fallbackNote : '')]);
   }
 
-  try {
-    const d = await dahab();
-    if (d.k24) rows.push(['DAHAB24K-EGP', d.k24At || fetched, d.k24, 'EGP', 'dahabalyoum-api', 'check', 'quoted', 'تحقق — دهب اليوم']);
-    if (d.ounce) rows.push(['XAU-EGP-OZ', d.ounceAt || fetched, d.ounce, 'EGP', 'dahabalyoum-api', 'market', 'quoted', 'أونصة الذهب بالجنيه']);
-    if (missing.length && d.k24) {
-      for (const k of KARATS) {
-        if (k === '24') { rows.push(['GOLD24K-EGP', d.k24At || fetched, d.k24, 'EGP', 'dahabalyoum-api', 'market', 'quoted', 'سعر السوق المقروء (احتياطي)']); continue; }
-        rows.push([`GOLD${k}K-EGP`, d.k24At || fetched, Math.round(d.k24 * PURITY[k] * 100) / 100, 'EGP', 'dahabalyoum-api', 'market', 'derived', `محسوبة من عيار ٢٤ × النقاء ${PURITY[k]}`]);
-      }
-    }
-  } catch (e) { errors.push('dahab: ' + e.message); }
+  if (d && d.k24) rows.push(['DAHAB24K-EGP', d.k24At || fetched, d.k24, 'EGP', 'dahabalyoum-api', 'check', 'quoted', 'تحقق — دهب اليوم']);
+  if (d && d.ounce) rows.push(['XAU-EGP-OZ', d.ounceAt || fetched, d.ounce, 'EGP', 'dahabalyoum-api', 'market', 'quoted', 'أونصة الذهب بالجنيه']);
 
   for (const [sym, inst] of [['XAU', 'XAU-USD-OZ'], ['XAG', 'XAG-USD-OZ']]) {
     try {
