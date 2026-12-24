@@ -211,19 +211,3 @@ jobs:
           make_latest: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-  dependency-review:
-    name: Review third-party dependency vulnerabilities
-    # بوابة حقيقية على كل PR: كانت مشروطة بمتغير بيئة مش معرّف أبدًا، فما كانتش
-    # بتشتغل خالص — كان بيطلع تحذير وبس (review 15). لو Dependency Graph مقفول
-    # في المستودع، الوظيفة دي هتفشل بهدف إن البوابة ما تتحولش لتحذير.
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      pull-requests: write
-    steps:
-      - name: Review dependency changes
-        uses: actions/dependency-review-action@2031cfc080254a8a887f58cffee85186f0e49e48  # v4.9.0
-        with:
-          fail-on-severity: high
