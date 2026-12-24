@@ -116,6 +116,10 @@ async function store(env, rows) {
 // القراءات لغاية قراءة واحدة كل دقيقتين لكل نقطة edge، ومعاه نسخة في الذاكرة
 // بتتقدّم لو D1 وقع بدل ما الصفحة تطلع فاضية.
 const LATEST_CACHE_KEY = 'https://mirsad-cache.internal/v1/readings/latest';
+// نسخة «آخر قراءة ناجحة» بتعيش أطول من كاش الـ٣٠٠ ثانية: لما D1 تقع (سقف أو خطأ)
+// بنقدّمها بعلامة stale بدل ٥٠٣، لأن الواجهة بتحكم على الطزاجة من observed_at نفسه.
+const LAST_GOOD_KEY = 'https://mirsad-cache.internal/v1/readings/latest.lastgood';
+const LAST_GOOD_TTL = 86400;          // ثانية — يوم كامل نسخة احتياطية للعرض
 // رفعنا الكاش من ١٢٠ لـ٣٠٠ ثانية: جمع القراءات نفسه كل ٣٠ دقيقة، فالتأخير
 // الأقصى اللي المستخدم شايفه لسه أقل من دورة التحديث، والقراءات على D1 بتنزل للنص.
 const LATEST_MAX_AGE = 300;           // ثانية
@@ -144,10 +148,26 @@ async function readingsLatest(request, env, cors) {
       headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=' + LATEST_MAX_AGE },
     });
     try { await cache.put(key, stored.clone()); } catch (e) { /* الكاش مش حرج */ }
+    // نفس الرد محفوظ كـ«آخر نسخة ناجحة» بعمر أطول.
+    try {
+      await cache.put(new Request(LAST_GOOD_KEY), new Response(body, {
+        headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=' + LAST_GOOD_TTL },
+      }));
+    } catch (e) { /* الكاش مش حرج */ }
     return new Response(body, { headers: latestHeaders(cors) });
   } catch (e) {
     console.error('readings/latest D1 error: ' + (e && e.message ? e.message : e));
-    // D1 واقع: بنقدّم آخر نسخة ناجحة (من الذاكرة) ومعلّمة إنها من كاش.
+    // D1 واقع: أول حاجة بنجرّب آخر نسخة ناجحة من كاش الحافة (بتفضل عبر الـisolates)،
+    // وبعدها من ذاكرة الـisolate. الاتنين بيتقدّموا بعلامة stale صريحة.
+    try {
+      const lg = await cache.match(new Request(LAST_GOOD_KEY));
+      if (lg) {
+        const body = (await lg.text()).replace(/^\{/, '{"stale":true,');
+        return new Response(body, {
+          headers: latestHeaders(cors, { 'X-Mirsad-Stale': '1', 'Cache-Control': 'no-store' }),
+        });
+      }
+    } catch (e2) { /* نكمّل على الذاكرة */ }
     if (latestMemo && Date.now() - latestMemo.at < 24 * 3600 * 1000) {
       const body = latestMemo.body.replace(/^\{/, '{"stale":true,');
       return new Response(body, { headers: latestHeaders(cors, { 'X-Mirsad-Stale': '1' }) });
