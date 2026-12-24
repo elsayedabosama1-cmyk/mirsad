@@ -451,11 +451,19 @@ fun AppVm.syncFavorites() {
             // المحفوظ محفوظ بالـid بس على السيرفر، فمحتاجين الأخبار المحمّلة نحوّله لعناصر.
             var pool = state.news?.items ?: emptyList()
             if (pool.isEmpty() && server.any { it !in localIds }) {
-                load()
+                // انتظار فعلي: load() بترمي شغل في كوروتين وترجع فورًا، فالكود اللي
+                // بعدها كان بيقرا الأخبار قبل وصولها ويسقط المفضلة من على الجهاز.
+                runCatching { loadOnce() }
                 pool = state.news?.items ?: emptyList()
             }
-            val pulled = server.filter { it !in localIds }
-                .mapNotNull { id -> pool.firstOrNull { it.id == id } }
+            // مفضلات لسه مش في القائمة المحمّلة (خبر قديم أو لسه ما وصلش) بتتحفظ
+            // كـ"معلّقة" وتتحاول تاني في المزامنة الجاية، بدل ما تختفي.
+            val sp = getApplication<Application>().getSharedPreferences("favorites", Context.MODE_PRIVATE)
+            val pending = sp.getStringSet("pending", emptySet())?.toSet() ?: emptySet()
+            val wanted = (server.filter { it !in localIds } + pending).distinct()
+            val pulled = wanted.mapNotNull { id -> pool.firstOrNull { it.id == id } }
+            val stillMissing = wanted.filter { id -> pool.none { it.id == id } }
+            withContext(Dispatchers.IO) { sp.edit().putStringSet("pending", stillMissing.toSet()).apply() }
             if (pulled.isNotEmpty()) replaceSaved(pulled + local)
             val total = (localIds + serverIds).size
             updateAccount {

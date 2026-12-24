@@ -11,8 +11,10 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -124,14 +126,19 @@ class AppVm @JvmOverloads constructor(app: Application, private val autoLoad: Bo
         Notifier.apply(getApplication(), prefs.notif)
     }
 
+    /** تحميل قابل للانتظار — أي كود محتاج الأخبار قبل ما يكمّل بيستنى ده. */
+    internal suspend fun loadOnce() {
+        val snap = withContext(Dispatchers.IO) { repo.load() }
+        state = state.copy(
+            loading = false, news = snap.news, gold = snap.gold, fetchedAt = snap.fetchedAt,
+            stale = snap.stale, errors = snap.errors, issues = snap.issues,
+        )
+    }
+
     fun load(force: Boolean = false) {
         viewModelScope.launch {
             if (force) state = state.copy(loading = true)
-            val snap = repo.load()
-            state = state.copy(
-                loading = false, news = snap.news, gold = snap.gold, fetchedAt = snap.fetchedAt,
-                stale = snap.stale, errors = snap.errors, issues = snap.issues,
-            )
+            loadOnce()
         }
     }
 
