@@ -213,7 +213,7 @@ body{padding-bottom:0!important}
 <button class="ib" aria-label="الإشعارات" onclick="topicsSheet()"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 16v-5a6 6 0 0 0-12 0v5l-2 2h16z"/><path d="M10 21h4"/></svg></button>
 <button class="ib" aria-label="الوضع الليلي" onclick="D.dark=!D.dark;save();render()"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg></button>
 <button class="ib" aria-label="الإدارة" onclick="adm()"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 15-5 16 0"/></svg></button></header>
-<div id="ins" style="display:none;background:var(--blue);color:#fff;padding:6px 14px;align-items:center;justify-content:space-between;font-weight:700"><span>ثبّت مِرصد على موبايلك</span><button onclick="inst()" style="border:0;border-radius:8px;padding:4px 14px;font:inherit;font-weight:700">تثبيت</button></div>
+<div id="ins" style="display:none;background:var(--blue);color:#fff;padding:6px 12px;align-items:center;justify-content:space-between;gap:10px;font-weight:700"><span>ثبّت مِرصد على موبايلك</span><span style="display:flex;align-items:center;gap:6px;flex-shrink:0"><a id="apkBtn" href="#" style="background:#fff;color:var(--blue);border-radius:8px;padding:4px 12px;text-decoration:none;font-weight:700">حمّل التطبيق</a><button id="pwaBtn" onclick="inst()" style="display:none;border:1px solid rgba(255,255,255,.6);background:transparent;color:#fff;border-radius:8px;padding:3px 10px;font:inherit;font-weight:700">ثبّت الموقع</button><button onclick="hideIns()" aria-label="إغلاق" style="border:0;background:transparent;color:#fff;font-size:18px;line-height:1;padding:0 2px">×</button></span></div>
 <nav id="tabs"></nav><div id="tk"><b id="tkl">عاجل</b><span id="tt"></span></div><main id="v"></main><footer id="ft"></footer><div id="sh"></div><div id="ts"></div>
 <script>
 const CATS0=['عاجل','محافظة الغربية','المحلة الكبرى','صحة','منوعات','مقالات','أخبار عالمية','المحليات','أخبار عربية','شؤون عربية','شؤون إسرائيلية','شؤون دولية','البورصة','أسعار الذهب','رياضة','أخبار مصر','سياسة وبرلمان','اقتصاد وأعمال','حوادث وقضايا','تعليم','تكنولوجيا','ثقافة وفن','تحقيقات وتقارير','فيديوهات'];
@@ -732,14 +732,24 @@ async function tSug(re){const b=($('#f_b')||{}).value||'';if(b.trim().length<20)
  TSV++;window.__ts=L;box.innerHTML='<small>اقتراح محلي بسيط (اقتراح العناوين بالذكاء الاصطناعي هيبقى من المنصة):</small>'+L.map((t,i)=>`<button type="button" class="ob" style="text-align:right;margin:4px 0;width:100%" onclick="useT(${i})">${esc(t)}</button>`).join('')}
 function useT(i){const t=(window.__ts||[])[i];if(!t)return;$('#f_t').value=t;try{autos()}catch(e){}toast('تم اختيار العنوان')}
 document.addEventListener('change',e=>{if(e.target&&e.target.id==='f_b'&&!($('#f_t')||{value:1}).value.trim()&&e.target.value.trim().length>=40)tSug()});
-function aSet(){$('#ad').innerHTML=`<div class="form"><label>حجم الخط</label><div class="two"><button class="ob" onclick="fs(-.1)">أصغر</button><button class="ob" onclick="fs(.1)">أكبر</button></div>${JWT&&USR?`<p><b>${esc(USR.name)}</b><br><small>${esc(USR.email)} · ${esc(ROLEN[USR.role])}</small></p>`:`<label>اسمك (بيتسجل في سجل العمليات)</label><input id="me" value="${esc(D.me||'')}" onchange="D.me=this.value.trim();save();toast('تم')">`}<label>الذكاء الاصطناعي</label><small>اتشال من المتصفح. إعادة الصياغة واقتراح العناوين بالذكاء الاصطناعي هيبقوا من المنصة. الاقتراح المحلي شغال زي ما هو.</small><label>أخبار قديمة على الجهاز ده</label><button class="ob" onclick="importOld()">نقل الأخبار القديمة للنظام الجديد</button><button class="pb" onclick="logout()">تسجيل الخروج</button></div>`}
+function aSet(){$('#ad').innerHTML=`<div class="form"><label>حجم الخط</label><div class="two"><button class="ob" onclick="fs(-.1)">أصغر</button><button class="ob" onclick="fs(.1)">أكبر</button></div><label>تطبيق مِرصد</label><div class="two"><a class="ob" href="${APK_URL}" style="text-align:center;text-decoration:none">تحميل تطبيق الأندرويد ${APK_VER}</a><button class="ob" onclick="showIns()">خيارات التثبيت</button></div><small>التطبيق ملف APK مباشر (مش من متجر جوجل). «تثبيت الموقع» بيضيف الموقع كأيقونة بس، من غير إشعارات. <a href="app.html">تفاصيل التثبيت</a></small>${JWT&&USR?`<p><b>${esc(USR.name)}</b><br><small>${esc(USR.email)} · ${esc(ROLEN[USR.role])}</small></p>`:`<label>اسمك (بيتسجل في سجل العمليات)</label><input id="me" value="${esc(D.me||'')}" onchange="D.me=this.value.trim();save();toast('تم')">`}<label>الذكاء الاصطناعي</label><small>اتشال من المتصفح. إعادة الصياغة واقتراح العناوين بالذكاء الاصطناعي هيبقوا من المنصة. الاقتراح المحلي شغال زي ما هو.</small><label>أخبار قديمة على الجهاز ده</label><button class="ob" onclick="importOld()">نقل الأخبار القديمة للنظام الجديد</button><button class="pb" onclick="logout()">تسجيل الخروج</button></div>`}
 window.goBack=()=>{if($('#sh').className){closeSheet();return true}if(S.admin){S.admin=0;render();return true}if(S.view==='fol'){S.fpath.pop();if(!S.fpath.length)S.view='home';render();return true}if(S.view==='cat'||S.view==='vid'||S.view==='own'){toHome();return true}return false};
 setInterval(()=>{if(!S.admin&&$('#sh').className!=='on'&&pub().length!==VC)render()},30000);
 setInterval(sync,120000);setInterval(fbsync,120000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
 setInterval(ticker,4000);
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
-let ip;addEventListener('beforeinstallprompt',e=>{e.preventDefault();ip=e;$('#ins').style.display='flex'});
-function inst(){if(ip)ip.prompt();$('#ins').style.display='none'}
+/* تثبيت مِرصد: الافتراضي هو تطبيق الأندرويد الحقيقي (APK)، والـPWA خيار تاني مسمّى بوضوح.
+   الرابط مثبّت على إصدار بعينه مش /releases/latest، لأن آخر release في المستودع ممكن يكون
+   فيديو ريل مش تطبيق. تحديث الإصدار = تحديث APK_URL وAPK_VER وصفحة app.html. */
+const APK_URL='https://github.com/elsayedabosama1-cmyk/mirsad-news/releases/download/mirsad-v2.1.2-build12/mirsad-2.1.2-12.apk';
+const APK_VER='2.1.2 (12)';
+let ip;
+function showIns(){const b=$('#ins');if(!b)return;const a=$('#apkBtn');if(a)a.href=APK_URL;const p=$('#pwaBtn');if(p)p.style.display=ip?'inline-block':'none';b.style.display='flex'}
+function hideIns(){const b=$('#ins');if(b)b.style.display='none';try{localStorage.setItem('mirsad_apk_hide','1')}catch(e){}}
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();ip=e;showIns()});
+function inst(){if(ip)ip.prompt();hideIns()}
+/* على أندرويد البانر بيظهر لوحده، لأن تحميل الـAPK مش محتاج beforeinstallprompt */
+try{if(/android/i.test(navigator.userAgent)&&localStorage.getItem('mirsad_apk_hide')!=='1')setTimeout(showIns,2000)}catch(e){}
 load();render();sync().then(()=>setTimeout(hashOpen,0));fbsync();ownLoad();egxLoad();setInterval(egxLoad,300000);goldLoad();setInterval(goldLoad,300000);setTimeout(hashOpen,0);if(location.hash==='#admin')adm();
 
 /* ===== مجتمع مرصد: تعليقات، استطلاع، بلاغات، وغرف نقاش =====
