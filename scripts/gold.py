@@ -65,7 +65,9 @@ GOLD_IDS = {'24': 'GOLD24K-EGP', '22': 'GOLD22K-EGP', '21': 'GOLD21K-EGP',
 POUND_ID = 'GOLDPOUND-EGP'
 
 # مفاتيح العيارات في المخرجات، ووصف المصدر لكل واحد
-KARATS = ['24', '22', '21', '18', '14']
+# قرار المالك ٢٤ ديسمبر: العيارات المعروضة ٢٤ و٢١ و١٨ بس (مصر مش بتتعامل بعيار ٢٢)،
+# و٢٢ و١٤ بيتقروا من المصدر ويتشالوا قبل الكتابة — مش بيتكتبوا في gold.json خالص.
+KARATS = ['24', '21', '18']
 
 
 def fetch(url, timeout=25):
@@ -394,10 +396,8 @@ def build():
         'price_source': price_source,
         'currency': 'EGP',
         'gold24': (karats.get('24') or {}).get('sell'),
-        'gold22': (karats.get('22') or {}).get('sell'),
         'gold21': (karats.get('21') or {}).get('sell'),
         'gold18': (karats.get('18') or {}).get('sell'),
-        'gold14': (karats.get('14') or {}).get('sell'),
         'goldPound': (pound or {}).get('sell'),
         'ounceUsd': (gb or {}).get('ounce', {}).get('sell') if gb else None,
         'usdGoldDollar': (gb or {}).get('usd', {}).get('sell') if gb else None,
@@ -423,7 +423,7 @@ def build():
         'mismatches': mismatches,
         'notes': notes,
         'errors': errors,
-        'rule': ('المصدر الأساسي هو الذهب اليوم لعيارات ٢٤ و٢١ و١٨، وجولد بيليون مصدر ٢٢ و١٤ والجنيه '
+        'rule': ('المصدر الأساسي هو الذهب اليوم لعيارات ٢٤ و٢١ و١٨، وجولد بيليون مصدر الجنيه '
                  'دايمًا والاحتياطي لكل العيارات. لو الذهب اليوم واقف (أقدم من PRIMARY_MAX_AGE_MIN) '
                  'أو مش مقروء: الأرقام من جولد بيليون وconfirmed=false مع سبب في unconfirmed_reason. '
                  'لما المصدرين متاحين، الفرق لحد CONFIRM_TOLERANCE_PCT (٠.٥٪) فرق محلات طبيعي '
@@ -479,7 +479,7 @@ def main():
             except ValueError:
                 old_doc = {}
             same = all(old_doc.get(k) == doc.get(k) for k in
-                       ('gold24', 'gold22', 'gold21', 'gold18', 'gold14', 'goldPound', 'confirmed'))
+                       ('gold24', 'gold21', 'gold18', 'goldPound', 'confirmed'))
             if same:
                 # الأرقام زي ما هي. updatedAt بتفضل على آخر مرة الأرقام اتغيرت،
                 # وبنكتب الملف مرة واحدة بس في اليوم عشان checkedAt يبقى من

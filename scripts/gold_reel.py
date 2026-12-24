@@ -55,7 +55,6 @@ ITEMS = [
     ("24", "عيار 24", "جنيه للجرام"),
     ("21", "عيار 21", "جنيه للجرام"),
     ("18", "عيار 18", "جنيه للجرام"),
-    ("14", "عيار 14", "جنيه للجرام"),
     ("pound", "الجنيه الذهب", "جنيه للقطعة"),
 ]
 
@@ -570,7 +569,7 @@ def main():
         print("note: single-source numbers -> %s (published with the single-source mark)" % bad,
               file=sys.stderr)
     if file_mode:
-        soft = [k for k in ("pound", "14")
+        soft = [k for k in ("pound",)
                 if k in numbers and not chk["items"][k].get("confirmed")]
         if soft:
             print("note: single-source in gold.json -> %s" % soft, file=sys.stderr)
