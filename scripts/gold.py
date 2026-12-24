@@ -188,8 +188,26 @@ def dahabalyoum_api():
             upd = str(row.get('updated_at') or '').strip()
             if upd and not out['updated']:
                 out['updated'] = upd.replace(' ', 'T')
-    if not out['karats']:
-        return None
+    # الفضة من نفس الرد (قسم silver): 999 و925 والسبايك. ليها وقتها الخاص،
+    # فبتتحدث لوحدها ومابتعلقش الذهب ولا بيتعلق بها.
+    silver = ((data or {}).get('data') or {}).get('silver') or {}
+    srows = silver.get('rows')
+    out['silver'], out['silver_updated'] = {}, None
+    if isinstance(srows, list):
+        for row in srows:
+            if not isinstance(row, dict) or row.get('is_fallback'):
+                continue
+            key = str(row.get('key') or '').strip()
+            if key not in ('999', '925', '250g', '500g'):
+                continue
+            try:
+                val = float(row.get('sell'))
+            except (TypeError, ValueError):
+                continue
+            out['silver'][key] = round(val, 2)
+            upd = str(row.get('updated_at') or '').strip()
+            if upd and not out['silver_updated']:
+                out['silver_updated'] = upd.replace(' ', 'T')
     return out
 
 
@@ -309,6 +327,18 @@ def build():
     elif not primary:
         notes.append('الذهب اليوم مش مقروء — المصدر الأساسي مش متاح، والأرقام من جولد بيليون')
 
+    # ---- الفضة (مصدرها الوحيد الذهب اليوم، ومستقلة تمامًا عن حالة الذهب) ----
+    silver_vals = (primary or {}).get('silver') or {}
+    silver_raw = (primary or {}).get('silver_updated') if silver_vals else None
+    silver_age = _stamp_age(silver_raw, now) if silver_raw else None
+    silver_stale = bool(silver_vals) and (silver_age is None or silver_age > PRIMARY_MAX_AGE_MIN)
+    silver_dt = _stamp(silver_raw) if silver_raw else None
+    if not silver_vals:
+        notes.append('الفضة: مفيش قراءة من الذهب اليوم — الحقول null مش صفر')
+    elif silver_stale:
+        notes.append('الفضة من آخر قراءة للذهب اليوم — قديمة من %d دقيقة (مش مع الذهب الحديث)'
+                     % int(silver_age or 0))
+
     gb = None
     try:
         gb = bullion()
@@ -401,6 +431,16 @@ def build():
         'goldPound': (pound or {}).get('sell'),
         'ounceUsd': (gb or {}).get('ounce', {}).get('sell') if gb else None,
         'usdGoldDollar': (gb or {}).get('usd', {}).get('sell') if gb else None,
+        # الفضة: قيمها من الذهب اليوم بوقتها الخاص. silverStale=true معناها إن
+        # الرقم من قراءة قديمة — التطبيق لازم يقول «قديم» مش يعرضها كسعر لحظي.
+        'silver999': silver_vals.get('999'),
+        'silver925': silver_vals.get('925'),
+        'silverQuarterKilo': silver_vals.get('250g'),
+        'silverHalfKilo': silver_vals.get('500g'),
+        'silverUpdatedAt': (silver_dt.astimezone(TZ).replace(microsecond=0).isoformat()
+                            if silver_dt else None),
+        'silverStale': silver_stale,
+        'silverSource': 'dahabalyoum' if silver_vals else None,
         'confirmed': is_confirmed,
         'unconfirmed_reason': ((' · '.join(reasons) if reasons else 'الأسعار مش مؤكدة')
                                if not is_confirmed else None),
@@ -479,7 +519,8 @@ def main():
             except ValueError:
                 old_doc = {}
             same = all(old_doc.get(k) == doc.get(k) for k in
-                       ('gold24', 'gold21', 'gold18', 'goldPound', 'confirmed'))
+                       ('gold24', 'gold21', 'gold18', 'goldPound', 'confirmed',
+                        'silver999', 'silver925', 'silverQuarterKilo', 'silverHalfKilo'))
             # ملف قديم لسه فيه عيارات اتشالت (٢٢ و١٤) بيتكتب مرة عشان يتنضف.
             same = same and not any(k in old_doc for k in ('gold22', 'gold14'))
             if same:
