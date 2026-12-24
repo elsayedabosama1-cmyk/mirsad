@@ -1,19 +1,26 @@
 {
-  "updated": 1798122257014,
-  "updatedAt": "2026-12-24T16:24:17+02:00",
-  "checkedAt": "2026-12-24T16:24:17+02:00",
+  "updated": 1798123368761,
+  "updatedAt": "2026-12-24T16:42:48+02:00",
+  "checkedAt": "2026-12-24T16:42:48+02:00",
   "price_source": "bullion-live",
   "currency": "EGP",
   "gold24": 6406,
   "gold21": 5605,
   "gold18": 4804,
   "goldPound": 44840,
-  "ounceUsd": 3638.83,
+  "ounceUsd": 3632.82,
   "usdGoldDollar": 54.02,
+  "silver999": 77.0,
+  "silver925": 71.3,
+  "silverQuarterKilo": 19250.0,
+  "silverHalfKilo": 38500.0,
+  "silverUpdatedAt": "2026-12-23T20:49:03+02:00",
+  "silverStale": true,
+  "silverSource": "dahabalyoum",
   "confirmed": false,
-  "unconfirmed_reason": "المصدر الأساسي (الذهب اليوم) واقف من 1056 دقيقة — الأرقام من جولد بيليون ومش مؤكدة من مصدر تاني",
+  "unconfirmed_reason": "المصدر الأساسي (الذهب اليوم) واقف من 1075 دقيقة — الأرقام من جولد بيليون ومش مؤكدة من مصدر تاني",
   "check": "primary_unavailable",
-  "primary_age_minutes": 1056.9,
+  "primary_age_minutes": 1075.4,
   "field_sources": {
     "24": "bullion",
     "21": "bullion",
@@ -65,12 +72,12 @@
       "via": "api",
       "updated": "2026-12-23T22:47:23",
       "ok": false,
-      "age_minutes": 1056.9
+      "age_minutes": 1075.4
     },
     "fallback": {
       "name": "goldbullioneg",
       "url": "https://goldbullioneg.com/wp-json/gbs/prices",
-      "readAt": "2026-12-24T16:24:17+02:00",
+      "readAt": "2026-12-24T16:42:48+02:00",
       "ok": true
     }
   },
@@ -98,7 +105,8 @@
   },
   "mismatches": [],
   "notes": [
-    "الذهب اليوم واقف من 1056 دقيقة — المصدر الأساسي مش متاح، والأرقام من جولد بيليون",
+    "الذهب اليوم واقف من 1075 دقيقة — المصدر الأساسي مش متاح، والأرقام من جولد بيليون",
+    "الفضة من آخر قراءة للذهب اليوم — قديمة من 1193 دقيقة (مش مع الذهب الحديث)",
     "الجنيه الذهب: الذهب اليوم مش بينشره، فالرقم من جولد بيليون لوحده"
   ],
   "errors": [],
