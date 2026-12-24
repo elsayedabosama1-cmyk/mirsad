@@ -132,7 +132,7 @@ jobs:
           AAPT="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -n 1)"
           test -x "$AAPT"
           BADGING="$("$AAPT" dump badging "$APK")"
-          printf '%s\n' "$BADGING" | grep -F "package: name='org.mirsad.app' versionCode='12' versionName='2.1.2'"
+          printf '%s\n' "$BADGING" | grep -F "package: name='org.mirsad.app' versionCode='13' versionName='2.2.0'"
           SHA256="$(sha256sum "$APK" | awk '{print $1}')"
           echo "Verified release APK SHA-256: $SHA256"
           echo "sha256=$SHA256" >> "$GITHUB_OUTPUT"
@@ -175,8 +175,8 @@ jobs:
           retention-days: 3
 
   publish-release:
-    name: Publish verified Mirsad Android 2.1.2
-    if: github.event_name == 'push' && contains(github.event.head_commit.message, '[publish-mirsad-2.1.2]')
+    name: Publish verified Mirsad Android 2.2.0
+    if: github.event_name == 'push' && contains(github.event.head_commit.message, '[publish-mirsad-2.2.0]')
     needs: android-quality
     runs-on: ubuntu-latest
     permissions:
@@ -193,20 +193,20 @@ jobs:
           set -euo pipefail
           APK="$(find release-assets -type f -name app-release.apk -print -quit)"
           test -n "$APK"
-          cp "$APK" release-assets/mirsad-2.1.2-12.apk
-          test -s release-assets/mirsad-2.1.2-12.apk
+          cp "$APK" release-assets/mirsad-2.2.0-13.apk
+          test -s release-assets/mirsad-2.2.0-13.apk
 
       - name: Create GitHub release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: mirsad-v2.1.2-build12
-          name: مِرصد 2.1.2
+          tag_name: mirsad-v2.2.0-build13
+          name: مِرصد 2.2.0
           body: |
-            إصدار Android: 2.1.2
-            Version code: 12
+            إصدار Android: 2.2.0
+            Version code: 13
             SHA-256: ${{ needs.android-quality.outputs.apk_sha256 }}
             تم التحقق من توقيع APK ومطابقته للشهادة الأصلية في بوابة البناء.
-          files: release-assets/mirsad-2.1.2-12.apk
+          files: release-assets/mirsad-2.2.0-13.apk
           fail_on_unmatched_files: true
           make_latest: true
         env:
