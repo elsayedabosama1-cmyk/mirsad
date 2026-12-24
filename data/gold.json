@@ -1,7 +1,7 @@
 {
-  "updated": 1798095645684,
-  "updatedAt": "2026-12-24T09:00:45+02:00",
-  "checkedAt": "2026-12-24T09:00:45+02:00",
+  "updated": 1798099250520,
+  "updatedAt": "2026-12-24T10:00:50+02:00",
+  "checkedAt": "2026-12-24T10:00:50+02:00",
   "price_source": "bullion-live",
   "currency": "EGP",
   "gold24": 6429,
@@ -10,20 +10,52 @@
   "gold18": 4821,
   "gold14": 3750,
   "goldPound": 45000,
-  "ounceUsd": 3654.8,
+  "ounceUsd": 3658.2,
   "usdGoldDollar": 53.95,
-  "confirmed": true,
-  "unconfirmed_reason": null,
-  "check": "stale_secondary",
-  "secondary_age_minutes": 613.4,
+  "confirmed": false,
+  "unconfirmed_reason": "المصدر الأساسي (الذهب اليوم) واقف من 673 دقيقة — الأرقام من جولد بيليون ومش مؤكدة من مصدر تاني",
+  "check": "primary_unavailable",
+  "primary_age_minutes": 673.5,
+  "field_sources": {
+    "24": "bullion",
+    "22": "bullion",
+    "21": "bullion",
+    "18": "bullion",
+    "14": "bullion",
+    "pound": "bullion"
+  },
   "stale_check": [],
   "single_source": [
+    {
+      "field": "karat 24",
+      "source": "bullion",
+      "value": {
+        "sell": 6429,
+        "buy": 6406
+      }
+    },
     {
       "field": "karat 22",
       "source": "bullion",
       "value": {
         "sell": 5893,
         "buy": 5872
+      }
+    },
+    {
+      "field": "karat 21",
+      "source": "bullion",
+      "value": {
+        "sell": 5625,
+        "buy": 5605
+      }
+    },
+    {
+      "field": "karat 18",
+      "source": "bullion",
+      "value": {
+        "sell": 4821,
+        "buy": 4804
       }
     },
     {
@@ -43,105 +75,22 @@
       }
     }
   ],
-  "gaps": [
-    {
-      "field": "karat 24",
-      "bullion": {
-        "sell": 6429,
-        "buy": 6406
-      },
-      "dahabalyoum": {
-        "sell": 6417,
-        "buy": 6394
-      },
-      "gap_egp": 12,
-      "gap_pct": 0.187
-    },
-    {
-      "field": "karat 21",
-      "bullion": {
-        "sell": 5625,
-        "buy": 5605
-      },
-      "dahabalyoum": {
-        "sell": 5615,
-        "buy": 5595
-      },
-      "gap_egp": 10,
-      "gap_pct": 0.178
-    },
-    {
-      "field": "karat 18",
-      "bullion": {
-        "sell": 4821,
-        "buy": 4804
-      },
-      "dahabalyoum": {
-        "sell": 4813,
-        "buy": 4796
-      },
-      "gap_egp": 8,
-      "gap_pct": 0.166
-    }
-  ],
-  "source_lag": [
-    {
-      "field": "karat 24",
-      "bullion": {
-        "sell": 6429,
-        "buy": 6406
-      },
-      "dahabalyoum": {
-        "sell": 6417,
-        "buy": 6394
-      },
-      "gap_egp": 12,
-      "gap_pct": 0.187
-    },
-    {
-      "field": "karat 21",
-      "bullion": {
-        "sell": 5625,
-        "buy": 5605
-      },
-      "dahabalyoum": {
-        "sell": 5615,
-        "buy": 5595
-      },
-      "gap_egp": 10,
-      "gap_pct": 0.178
-    },
-    {
-      "field": "karat 18",
-      "bullion": {
-        "sell": 4821,
-        "buy": 4804
-      },
-      "dahabalyoum": {
-        "sell": 4813,
-        "buy": 4796
-      },
-      "gap_egp": 8,
-      "gap_pct": 0.166
-    }
-  ],
+  "gaps": [],
+  "source_lag": [],
   "sources": {
     "price_source": "bullion-live",
-    "readings": {
-      "url": "https://mirsad-readings.elsayedabosama1.workers.dev/v1/readings/latest",
-      "ok": false,
-      "observed_at": null,
-      "age_minutes": null
-    },
-    "bullion": {
-      "url": "https://goldbullioneg.com/wp-json/gbs/prices",
-      "readAt": "2026-12-24T09:00:45+02:00",
-      "ok": true
-    },
-    "dahabalyoum": {
+    "primary": {
+      "name": "dahabalyoum",
       "url": "https://dahabalyoum.com/wp-json/pm/v1/prices/current?country=EG",
       "via": "api",
       "updated": "2026-12-23T22:47:23",
+      "ok": false,
+      "age_minutes": 673.5
+    },
+    "fallback": {
+      "name": "goldbullioneg",
+      "url": "https://goldbullioneg.com/wp-json/gbs/prices",
+      "readAt": "2026-12-24T10:00:50+02:00",
       "ok": true
     }
   },
@@ -149,7 +98,7 @@
     "24": {
       "sell": 6429,
       "buy": 6406,
-      "confirmed": true
+      "confirmed": false
     },
     "22": {
       "sell": 5893,
@@ -159,12 +108,12 @@
     "21": {
       "sell": 5625,
       "buy": 5605,
-      "confirmed": true
+      "confirmed": false
     },
     "18": {
       "sell": 4821,
       "buy": 4804,
-      "confirmed": true
+      "confirmed": false
     },
     "14": {
       "sell": 3750,
@@ -179,11 +128,9 @@
   },
   "mismatches": [],
   "notes": [
-    "نقطة القراءات مش مقروءة (HTTPError) — قراءة جديدة من المصدر",
-    "الذهب اليوم واقف من 613 دقيقة — المقارنة متأخرة، والرقم من جولد بيليون",
-    "عيار 22: الذهب اليوم مش بينشره، فالرقم من جولد بيليون لوحده",
-    "عيار 14: الذهب اليوم مش بينشره، فالرقم من جولد بيليون لوحده"
+    "الذهب اليوم واقف من 673 دقيقة — المصدر الأساسي مش متاح، والأرقام من جولد بيليون",
+    "الجنيه الذهب: الذهب اليوم مش بينشره، فالرقم من جولد بيليون لوحده"
   ],
   "errors": [],
-  "rule": "المكتوب هو آخر صف محفوظ في نقطة القراءات (نفس اللي صفحة السوق بتقرا منه) — ولو الصف أقدم من ٤٥ دقيقة قراءة جديدة من جولد بيليون. الفرق مع الذهب اليوم متخزن في gaps. الرقم مؤكد لما الفرق لحد CONFIRM_TOLERANCE_PCT (٠.٥٪) — فرق محلات طبيعي. الفرق الأكبر — لما المصدر التاني يكون قراءته قريبة في الوقت (لحد ١٠ دقايق) — confirmed=false ومعه unconfirmed_reason والفرق في mismatches. لو المصدر التاني نفسه واقف، المقارنة بتتسجل في stale_check والرقم بيفضل مؤكد من المصدر الأساسي، والتقرير بيقول إن المصدر واقف. الكتابة بتتوقف بس لو المصدر الأساسي نفسه فشل."
+  "rule": "المصدر الأساسي هو الذهب اليوم لعيارات ٢٤ و٢١ و١٨، وجولد بيليون مصدر ٢٢ و١٤ والجنيه دايمًا والاحتياطي لكل العيارات. لو الذهب اليوم واقف (أقدم من PRIMARY_MAX_AGE_MIN) أو مش مقروء: الأرقام من جولد بيليون وconfirmed=false مع سبب في unconfirmed_reason. لما المصدرين متاحين، الفرق لحد CONFIRM_TOLERANCE_PCT (٠.٥٪) فرق محلات طبيعي فـconfirmed=true، والأكبر confirmed=false والفرق في mismatches. ممنوع متوسط. field_sources بيقول مصدر كل عيار."
 }
