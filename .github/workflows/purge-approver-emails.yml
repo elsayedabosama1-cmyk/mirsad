@@ -1,0 +1,28 @@
+name: purge-approver-emails (temporary, one-off)
+# مؤقت: بيحوّل byE القديم في data/news.json لمرجع مجزّأ byRef ويمسح البريد.
+# بيتشال بعد ما يتشغّل ويتأكد.
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: purge-approver-emails
+  cancel-in-progress: false
+jobs:
+  purge:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 'حوّل byE لـbyRef'
+        run: python3 scripts/purge_approver_emails.py data/news.json
+      - name: 'احفظ التغيير لو فيه تغيير'
+        run: |
+          if git diff --quiet -- data/news.json; then
+            echo "مفيش تغيير — الملف نضيف أصلاً"
+            exit 0
+          fi
+          git config user.name "mirsad-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add data/news.json
+          git commit -m "privacy: convert approver emails in news.json to hashed refs"
+          git push
