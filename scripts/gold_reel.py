@@ -130,8 +130,10 @@ def check_from_file(path):
     point is that the site and the video read one document instead of running
     two independent fetches that can disagree.
 
-    Fails closed: a missing file, a mismatch, an error, confirmed=false, or a
-    core karat without its own double confirmation stops the render.
+    Fails closed on a missing file, a mismatch or an error. confirmed=false
+    (single-source numbers) does not stop the render — the owner's decision of
+    24 Dec 2026 is that publishing goes ahead when any source has numbers; the
+    card carries the single-source mark.
     """
     try:
         with open(path, encoding="utf-8") as fh:
@@ -551,7 +553,11 @@ def main():
     if chk["errors"]:
         raise SystemExit("REFUSING: a source failed -> %s" % "; ".join(chk["errors"]))
     if file_mode and not chk.get("doc_confirmed"):
-        raise SystemExit("REFUSING: %s says confirmed=false" % args.gold_json)
+        # قرار المالك ٢٤ ديسمبر ٢٠٢٦: النشر بيمشي لو فيه أرقام من مصدر متاح.
+        # confirmed=false معناه إن الأرقام من مصدر واحد (المصدر الأساسي واقف)،
+        # مش إن مفيش أرقام — فبننشر والكارت بيعلّم إنه مصدر واحد.
+        print("note: %s says confirmed=false — publishing single-source numbers"
+              % args.gold_json, file=sys.stderr)
     # in file mode the job itself is the check, so 24/21/18 must carry their own
     # double confirmation; the pound is allowed single-source, exactly as the
     # site shows it, and 14 has only ever been single-source.
@@ -559,7 +565,10 @@ def main():
     bad = [k for k in strict
            if k not in numbers or not chk["items"][k].get("confirmed")]
     if bad and not args.allow_unconfirmed:
-        raise SystemExit("REFUSING: not double-confirmed -> %s (use --allow-unconfirmed)" % bad)
+        # نفس القرار: عيارات ٢٢ و١٤ والجنيه مصدرها جولد بيليون لوحده بالتصميم،
+        # فغياب التأكيد المزدوج مش سبب لوقف النشر — بيتعلّم على الكارت.
+        print("note: single-source numbers -> %s (published with the single-source mark)" % bad,
+              file=sys.stderr)
     if file_mode:
         soft = [k for k in ("pound", "14")
                 if k in numbers and not chk["items"][k].get("confirmed")]
