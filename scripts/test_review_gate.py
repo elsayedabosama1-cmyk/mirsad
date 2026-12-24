@@ -305,6 +305,42 @@ def main():
           bool(rows3) and rows3[0]['actor'].get('verified') is False,
           json.dumps(rows3[:1], ensure_ascii=False))
 
+    # ===== 9) سجل التدقيق: لصق ذري وقفل بين العمليات =====
+    adir = Path(tempfile.mkdtemp(prefix='mirsad-audit-'))
+    apath = adir / 'audit.jsonl'
+    code = ("import sys;sys.path.insert(0, %r);import review_gate as g;"
+            "g.append_audit('probe', {'id': sys.argv[1]}, "
+            "{'email': 'chief@mirsad.news', 'name': 'n', 'role': 'chairman'}, path=sys.argv[2])"
+            % str(HERE))
+    procs = [subprocess.Popen([sys.executable, '-c', code, 'x%d' % i, str(apath)],
+                              stdout=subprocess.PIPE, stderr=subprocess.PIPE) for i in range(10)]
+    for pr in procs:
+        pr.communicate(timeout=60)
+    got = [ln for ln in apath.read_text(encoding='utf-8').splitlines() if ln.strip()]
+    parsed = []
+    for ln in got:
+        try:
+            parsed.append(json.loads(ln))
+        except Exception:
+            pass
+    check('١٠ عمليات بتكتب في نفس السجل: مفيش سطر ضايع', len(got) == 10, 'lines=%d' % len(got))
+    check('كل سطر في السجل JSON سليم', len(parsed) == len(got), 'ok=%d/%d' % (len(parsed), len(got)))
+    check('السجل مفيهوش أي إيميل بعد الكتابة المتوازية',
+          '@' not in apath.read_text(encoding='utf-8'))
+
+    # ملف من غير سطر أخير: اللصق ما يدمجش السطرين في سطر واحد
+    apath2 = adir / 'audit2.jsonl'
+    apath2.write_text('{"at":1}', encoding='utf-8')
+    subprocess.run([sys.executable, '-c', code, 'y1', str(apath2)], capture_output=True, timeout=60)
+    lines2 = [ln for ln in apath2.read_text(encoding='utf-8').splitlines() if ln.strip()]
+    ok2 = True
+    for ln in lines2:
+        try:
+            json.loads(ln)
+        except Exception:
+            ok2 = False
+    check('ملف بدون سطر أخير: كل سطر يفضل JSON لوحده', ok2 and len(lines2) == 2, 'lines=%r' % lines2)
+
     print()
     if FAILS:
         print('فشل %d اختبار من أصل %d' % (len(FAILS), TOTAL[0]))

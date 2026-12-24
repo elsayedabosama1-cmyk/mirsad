@@ -23,6 +23,7 @@ AUDIT_PATH = os.environ.get('MIRSAD_AUDIT_PATH') or os.path.join(
 NEWS_PATH = os.environ.get('MIRSAD_NEWS_PATH', 'data/news.json')
 POLICY_PATH = os.environ.get('MIRSAD_POLICY_PATH', 'data/publish_policy.json')
 AUDIT_MAX_LINES = 5000
+AUDIT_MAX_BYTES = 2 * 1024 * 1024   # تقليم بالسطر لما الملف يعدي السقف ده
 
 APPROVER_ROLES = {'chairman': 'رئيس مجلس الإدارة', 'editor_in_chief': 'رئيس التحرير'}
 
@@ -209,15 +210,52 @@ def append_audit(action, item, actor, reason='', news_id='', destinations=None, 
     folder = os.path.dirname(path)
     if folder:
         os.makedirs(folder, exist_ok=True)
-    lines = []
-    if os.path.exists(path):
-        with open(path, encoding='utf-8') as f:
-            lines = [ln for ln in f.read().splitlines() if ln.strip()]
-    lines.append(json.dumps(row, ensure_ascii=False))
-    with open(path, 'w', encoding='utf-8') as f:
-        f.write('\n'.join(lines[-AUDIT_MAX_LINES:]) + '\n')
+    _append_line_atomic(path, json.dumps(row, ensure_ascii=False))
     _d1_insert(row)
     return row
+
+
+def _append_line_atomic(path, line):
+    """يلصق سطر تدقيق واحد بلصق ذري وقفل حصري.
+
+    قبل كده كان بيقرا الملف كله ويعيد كتابته، فاستدعاءين متزامنين ممكن يضيعوا
+    سطر، وانقطاع الكتابة ممكن يسيب الملف مبتور. اللصق في وضع 'a' ذري على مستوى
+    النظام، والقفل بيمنع التداخل بين العمليات. التقليم بيحصل بعد كده بإعادة كتابة
+    ذرية (ملف مؤقت + os.replace) لما الملف يعدّي السقف.
+    """
+    try:
+        import fcntl
+    except ImportError:      # ويندوز: مفيش fcntl، بنكمل باللصق الذري بس
+        fcntl = None
+    with open(path, 'a+', encoding='utf-8') as f:
+        if fcntl:
+            fcntl.flock(f.fileno(), fcntl.LOCK_EX)
+        try:
+            end = f.seek(0, os.SEEK_END)
+            if end > 0:
+                f.seek(end - 1)
+                if f.read(1) != '\n':      # ملف مقطوع أو من غير سطر أخير
+                    f.write('\n')
+            f.write(line + '\n')
+            f.flush()
+            os.fsync(f.fileno())
+            if f.tell() > AUDIT_MAX_BYTES:
+                _rotate_locked(f, path)
+        finally:
+            if fcntl:
+                fcntl.flock(f.fileno(), fcntl.LOCK_UN)
+
+
+def _rotate_locked(f, path):
+    """يقلّم السجل لآخر AUDIT_MAX_LINES سطر — بإعادة كتابة ذرية تحت نفس القفل."""
+    f.seek(0)
+    lines = [ln for ln in f.read().splitlines() if ln.strip()]
+    tmp = path + '.tmp'
+    with open(tmp, 'w', encoding='utf-8') as t:
+        t.write('\n'.join(lines[-AUDIT_MAX_LINES:]) + '\n')
+        t.flush()
+        os.fsync(t.fileno())
+    os.replace(tmp, path)
 
 
 # ===== قرارات الاعتماد =====

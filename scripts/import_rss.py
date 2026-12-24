@@ -107,6 +107,48 @@ def safe_urlopen(req, timeout=10):
     assert_public_url(url)
     return _OPENER.open(req, timeout=timeout)
 
+
+# ===== حدود الحجم =====
+# خلاصة RSS ممكن تكون ضخمة أو gzip عالي التمدد (قنبلة ضغط). السكربت بيجيب ٨ مصادر
+# بالتوازي، فمصدر واحد ضخم ممكن ياكل ذاكرة العامل أو يوقّفه.
+MAX_FETCH_BYTES = 8 * 1024 * 1024      # سقف التنزيل (المضغوط)
+MAX_FEED_BYTES = 6 * 1024 * 1024       # سقف بعد فك الضغط وقبل التحليل
+
+
+class FeedTooLarge(Exception):
+    pass
+
+
+def read_capped(resp, limit=MAX_FETCH_BYTES):
+    """يقرا الجسم على دفعات ويرفض لو عدّى الحد (بدل read() الكامل)."""
+    try:
+        cl = resp.headers.get('Content-Length') if hasattr(resp, 'headers') else None
+        if cl and cl.isdigit() and int(cl) > limit:
+            raise FeedTooLarge('Content-Length أكبر من الحد: %s' % cl)
+    except FeedTooLarge:
+        raise
+    except Exception:
+        pass
+    out = bytearray()
+    while True:
+        chunk = resp.read(65536)
+        if not chunk:
+            break
+        out.extend(chunk)
+        if len(out) > limit:
+            raise FeedTooLarge('الجسم عدّى الحد (%d بايت)' % limit)
+    return bytes(out)
+
+
+def gunzip_capped(data, limit=MAX_FEED_BYTES):
+    """يفك gzip تدريجيًا بسقف للمفكوك — gzip.decompress بيفك الكل في الذاكرة."""
+    import zlib
+    d = zlib.decompressobj(16 + zlib.MAX_WBITS)
+    out = d.decompress(data, limit + 1)
+    if len(out) > limit:
+        raise FeedTooLarge('المفكوك عدّى الحد (%d بايت)' % limit)
+    return out
+
 # ===== بوابة النشر =====
 # النشر التلقائي مسموح للموقع والتطبيق بس، ومن مصادر موثوقة بس، ومحتاج تفعيل صريح
 # في data/publish_policy.json (مكان واحد للإطفاء) مع سبب مسجّل.
@@ -282,13 +324,13 @@ def fetch_source(s):
                 time.sleep(delay)
             _google_next[0] = time.monotonic() + 1.0
     try:
-        return safe_urlopen(req, timeout=25).read(), None
+        return read_capped(safe_urlopen(req, timeout=25)), None
     except urllib.error.HTTPError as he:
         if he.code != 429:
             return None, he
         time.sleep(15)
         try:
-            return safe_urlopen(req, timeout=25).read(), None
+            return read_capped(safe_urlopen(req, timeout=25)), None
         except Exception as e:
             return None, e
     except Exception as e:
@@ -310,7 +352,9 @@ for s in sources:
         continue
     try:
         if data[:2] == b'\x1f\x8b':
-            data = gzip.decompress(data)
+            data = gunzip_capped(data)
+        if len(data) > MAX_FEED_BYTES:
+            raise FeedTooLarge('الخلاصة أكبر من الحد (%d بايت)' % MAX_FEED_BYTES)
         root = ET.fromstring(data)
         st['ok'] = True
     except Exception as e:

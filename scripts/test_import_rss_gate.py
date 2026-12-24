@@ -202,6 +202,31 @@ def main():
     check('IDF كلمة مستقلة بتتحجز', len(published(news)) == 0 and len(staged(news)) == 1,
           'pub=%d review=%d' % (len(published(news)), len(staged(news))))
 
+    # ===== 8) حدود حجم الخلاصة وفك الضغط =====
+    # قنبلة gzip: ملف صغير مضغوط بيفك لأكبر من الحد. لازم المصدر يترفض برسالة
+    # حد واضحة، والاستيراد يكمل لباقي المصادر بدل ما العامل يقع أو يعلّق.
+    import gzip as _gzip
+    tmp = tempfile.mkdtemp(prefix='mirsad-bomb-')
+    root = Path(tmp)
+    (root / 'data').mkdir()
+    src = {'id': 's1', 'name': 'قنبلة', 'cat': 'أخبار مصر', 'active': True,
+           'url': 'file://' + str(root / 'feed.xml'), 'mode': 'auto', 'allowAutoPublish': True}
+    (root / 'data' / 'sources.json').write_text(json.dumps({'sources': [src]}, ensure_ascii=False), encoding='utf-8')
+    (root / 'data' / 'news.json').write_text(json.dumps({'version': 1, 'news': []}), encoding='utf-8')
+    (root / 'data' / 'publish_policy.json').write_text(json.dumps(POLICY_ON, ensure_ascii=False), encoding='utf-8')
+    (root / 'feed.xml').write_bytes(_gzip.compress(b'<rss><channel>' + b'<item><title>x</title></item>' * 400000 + b'</channel></rss>'))
+    env = {k: v for k, v in os.environ.items() if k not in ('PUBLISHING_ENABLED', 'MIRSAD_AUDIT_PATH')}
+    env['MIRSAD_AUDIT_PATH'] = str(root / 'audit' / 'publish_audit.jsonl')
+    env['MIRSAD_ALLOW_FILE_SOURCES'] = '1'
+    proc = subprocess.run([sys.executable, str(SCRIPT)], cwd=str(root), env=env,
+                          capture_output=True, text=True)
+    st = json.loads((root / 'data' / 'sources_status.json').read_text(encoding='utf-8'))['sources'][0]
+    check('قنبلة gzip مرفوضة بالحد من غير انهيار',
+          proc.returncode == 0 and not st.get('ok') and 'الحد' in (st.get('err') or ''),
+          'rc=%s err=%s' % (proc.returncode, st.get('err')))
+    bomb_news = json.loads((root / 'data' / 'news.json').read_text(encoding='utf-8'))['news']
+    check('القنبلة ما نشرتش ولا حجزت حاجة', bomb_news == [], 'n=%d' % len(bomb_news))
+
     print()
     if FAILS:
         print('فشل %d اختبار من أصل %d' % (len(FAILS), TOTAL[0]))

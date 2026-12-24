@@ -95,6 +95,18 @@ ok('bootstrap بمفتاح غلط 403', r.status === 403, 'status=' + r.status);
 r = await call('/bootstrap', { method: 'POST', origin: GH, body: { key: 'bk-123', email: 'chair@b.co', name: 'رئيس المجلس', password: 'pass12345' } });
 ok('bootstrap بمفتاح صح ينشئ رئيس المجلس', r.status === 201, 'status=' + r.status);
 
+// 2ب حد معدّل على bootstrap: المحاولات الغلط المتكررة ما تعملش سجلات KV بلا حد
+const auditKeys = () => [...store.keys()].filter((k) => k.startsWith('a:')).length;
+let saw429 = false, before = 0, after = 0;
+for (let i = 0; i < 8; i++) {
+  before = auditKeys();
+  r = await call('/bootstrap', { method: 'POST', origin: GH, body: { key: 'wrong', email: 'spam' + i + '@b.co', name: 'س', password: '12345678' } });
+  after = auditKeys();
+  if (r.status === 429) { saw429 = true; if (after !== before) ok('محاولة مرفوضة بالحد ما بضافتش سطر تدقيق', false, before + '->' + after); break; }
+}
+ok('bootstrap بمفتاح غلط متكرر بيترفض بحد المعدل 429', saw429, 'status=' + r.status);
+ok('محاولات الإعداد المرفوضة بالحد ما بتكتبش سجلات', after === before, before + '->' + after);
+
 // 3 login
 r = await call('/login', { method: 'POST', origin: GH, body: { email: 'chair@b.co', password: 'wrongpass' } });
 ok('دخول بكلمة سر غلط 401', r.status === 401, 'status=' + r.status);
