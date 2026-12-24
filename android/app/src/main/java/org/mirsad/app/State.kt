@@ -118,6 +118,10 @@ class AppVm @JvmOverloads constructor(app: Application, private val autoLoad: Bo
             watch = (p[K_WATCH] ?: "").split('|').filter { it.isNotBlank() },
             lastSeenAt = p[K_SEEN] ?: 0L,
         )
+        // الإشعارات بتتظبط على مستوى التطبيق مع كل تشغيل، مش لما المستخدم يفتح
+        // الإعدادات ويلعب في المفتاح. من غير السطر ده الفحص الدوري ما بيتسجّلش
+        // خالص على تثبيت جديد، فمافيش تنبيهات مهما كان المفتاح مفعّل.
+        Notifier.apply(getApplication(), prefs.notif)
     }
 
     fun load(force: Boolean = false) {
