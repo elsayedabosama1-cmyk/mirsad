@@ -1,14 +1,14 @@
 {
   "updated": 1798131588212,
   "updatedAt": "2026-12-24T18:59:48+02:00",
-  "checkedAt": "2026-12-24T18:59:48+02:00",
+  "checkedAt": "2026-12-24T20:00:48+02:00",
   "price_source": "bullion-live",
   "currency": "EGP",
   "gold24": 6411,
   "gold21": 5610,
   "gold18": 4809,
   "goldPound": 44880,
-  "ounceUsd": 3631.96,
+  "ounceUsd": 3630.79,
   "usdGoldDollar": 54.02,
   "silver999": 77.0,
   "silver925": 71.3,
@@ -20,7 +20,7 @@
   "confirmed": true,
   "unconfirmed_reason": null,
   "check": "primary_unavailable",
-  "primary_age_minutes": 1212.4,
+  "primary_age_minutes": 1273.4,
   "field_sources": {
     "24": "bullion",
     "21": "bullion",
@@ -116,21 +116,21 @@
       "updated": "2026-12-23T22:47:23",
       "server_stamp": "2026-12-23 19:47:23",
       "ok": false,
-      "age_minutes": 1212.4,
+      "age_minutes": 1273.4,
       "serving_stale_cache": true,
-      "stale_cache_age_minutes": 1212.4
+      "stale_cache_age_minutes": 1273.4
     },
     "fallback": {
       "name": "goldbullioneg",
       "url": "https://goldbullioneg.com/wp-json/gbs/prices",
-      "readAt": "2026-12-24T18:59:48+02:00",
+      "readAt": "2026-12-24T20:00:48+02:00",
       "ok": true
     },
     "confirmation": {
       "name": "gramaty",
       "url": "https://api.gramaty.app/v1/latest.json",
       "ok": true,
-      "checked_at": "2026-12-24T16:59:03Z",
+      "checked_at": "2026-12-24T18:00:03Z",
       "price_changed_at": "2026-12-24T16:27:03Z",
       "confirmed_fields": [
         "karat 24",
@@ -167,8 +167,8 @@
   },
   "mismatches": [],
   "notes": [
-    "الذهب اليوم واقف من 1212 دقيقة — المصدر الأساسي مش متاح، والأرقام من جولد بيليون",
-    "الفضة من آخر قراءة للذهب اليوم — قديمة من 1330 دقيقة (مش مع الذهب الحديث)",
+    "الذهب اليوم واقف من 1273 دقيقة — المصدر الأساسي مش متاح، والأرقام من جولد بيليون",
+    "الفضة من آخر قراءة للذهب اليوم — قديمة من 1391 دقيقة (مش مع الذهب الحديث)",
     "عيار 24: جولد بيليون أكده جراماتي بفرق 0.00٪",
     "عيار 21: جولد بيليون أكده جراماتي بفرق 0.00٪",
     "عيار 18: جولد بيليون أكده جراماتي بفرق 0.00٪",
