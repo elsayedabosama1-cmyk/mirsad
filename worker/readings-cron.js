@@ -116,8 +116,10 @@ async function store(env, rows) {
 // القراءات لغاية قراءة واحدة كل دقيقتين لكل نقطة edge، ومعاه نسخة في الذاكرة
 // بتتقدّم لو D1 وقع بدل ما الصفحة تطلع فاضية.
 const LATEST_CACHE_KEY = 'https://mirsad-cache.internal/v1/readings/latest';
-const LATEST_MAX_AGE = 120;           // ثانية
-const LATEST_SWR = 600;               // stale-while-revalidate
+// رفعنا الكاش من ١٢٠ لـ٣٠٠ ثانية: جمع القراءات نفسه كل ٣٠ دقيقة، فالتأخير
+// الأقصى اللي المستخدم شايفه لسه أقل من دورة التحديث، والقراءات على D1 بتنزل للنص.
+const LATEST_MAX_AGE = 300;           // ثانية
+const LATEST_SWR = 1800;              // stale-while-revalidate
 let latestMemo = null;                // { body, at } — آخر استجابة ناجحة في الـisolate
 
 function latestHeaders(cors, extra) {
