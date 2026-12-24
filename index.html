@@ -741,8 +741,8 @@ if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWor
 /* تثبيت مِرصد: الافتراضي هو تطبيق الأندرويد الحقيقي (APK)، والـPWA خيار تاني مسمّى بوضوح.
    الرابط مثبّت على إصدار بعينه مش /releases/latest، لأن آخر release في المستودع ممكن يكون
    فيديو ريل مش تطبيق. تحديث الإصدار = تحديث APK_URL وAPK_VER وصفحة app.html. */
-const APK_URL='https://github.com/elsayedabosama1-cmyk/mirsad-news/releases/download/mirsad-v2.1.2-build12/mirsad-2.1.2-12.apk';
-const APK_VER='2.1.2 (12)';
+const APK_URL='https://github.com/elsayedabosama1-cmyk/mirsad-news/releases/download/mirsad-v2.2.0-build13/mirsad-2.2.0-13.apk';
+const APK_VER='2.2.0 (13)';
 let ip;
 function showIns(){const b=$('#ins');if(!b)return;const a=$('#apkBtn');if(a)a.href=APK_URL;const p=$('#pwaBtn');if(p)p.style.display=ip?'inline-block':'none';b.style.display='flex'}
 function hideIns(){const b=$('#ins');if(b)b.style.display='none';try{localStorage.setItem('mirsad_apk_hide','1')}catch(e){}}
