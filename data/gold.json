@@ -1,7 +1,7 @@
 {
   "updated": 1798216352264,
   "updatedAt": "2026-12-25T18:32:32+02:00",
-  "checkedAt": "2026-12-25T21:13:19+02:00",
+  "checkedAt": "2026-12-25T21:59:10+02:00",
   "price_source": "bullion-live",
   "currency": "EGP",
   "gold24": 6429,
@@ -18,9 +18,9 @@
   "silverStale": true,
   "silverSource": "dahabalyoum",
   "confirmed": false,
-  "unconfirmed_reason": "المصدر الأساسي (الذهب اليوم) واقف من 2785 دقيقة — الأرقام من جولد بيليون ومطابقة جراماتي، بس المصدر الأساسي واقف",
+  "unconfirmed_reason": "المصدر الأساسي (الذهب اليوم) واقف من 2831 دقيقة — الأرقام من جولد بيليون ومطابقة جراماتي، بس المصدر الأساسي واقف",
   "check": "primary_unavailable",
-  "primary_age_minutes": 2785.9,
+  "primary_age_minutes": 2831.8,
   "field_sources": {
     "24": "bullion",
     "21": "bullion",
@@ -116,21 +116,21 @@
       "updated": "2026-12-23T22:47:23",
       "server_stamp": "2026-12-23 19:47:23",
       "ok": false,
-      "age_minutes": 2785.9,
+      "age_minutes": 2831.8,
       "serving_stale_cache": true,
-      "stale_cache_age_minutes": 2785.9
+      "stale_cache_age_minutes": 2831.8
     },
     "fallback": {
       "name": "goldbullioneg",
       "url": "https://goldbullioneg.com/wp-json/gbs/prices",
-      "readAt": "2026-12-25T21:13:19+02:00",
+      "readAt": "2026-12-25T21:59:10+02:00",
       "ok": true
     },
     "confirmation": {
       "name": "gramaty",
       "url": "https://api.gramaty.app/v1/latest.json",
       "ok": true,
-      "checked_at": "2026-12-25T19:12:03Z",
+      "checked_at": "2026-12-25T19:58:03Z",
       "price_changed_at": "2026-12-25T16:50:03Z",
       "confirmed_fields": [
         "karat 24",
@@ -167,8 +167,8 @@
   },
   "mismatches": [],
   "notes": [
-    "الذهب اليوم واقف من 2785 دقيقة — المصدر الأساسي مش متاح، والأرقام من جولد بيليون",
-    "الفضة من آخر قراءة للذهب اليوم — قديمة من 2904 دقيقة (مش مع الذهب الحديث)",
+    "الذهب اليوم واقف من 2831 دقيقة — المصدر الأساسي مش متاح، والأرقام من جولد بيليون",
+    "الفضة من آخر قراءة للذهب اليوم — قديمة من 2950 دقيقة (مش مع الذهب الحديث)",
     "عيار 24: جولد بيليون أكده جراماتي بفرق 0.00٪",
     "عيار 21: جولد بيليون أكده جراماتي بفرق 0.00٪",
     "عيار 18: جولد بيليون أكده جراماتي بفرق 0.00٪",
