@@ -1,13 +1,13 @@
 {
-  "updated": 1798198268541,
-  "updatedAt": "2026-12-25T13:31:08+02:00",
-  "checkedAt": "2026-12-25T13:31:08+02:00",
+  "updated": 1798201962937,
+  "updatedAt": "2026-12-25T14:32:42+02:00",
+  "checkedAt": "2026-12-25T14:32:42+02:00",
   "price_source": "bullion-live",
   "currency": "EGP",
-  "gold24": 6406,
-  "gold21": 5605,
-  "gold18": 4804,
-  "goldPound": 44840,
+  "gold24": 6411,
+  "gold21": 5610,
+  "gold18": 4809,
+  "goldPound": 44880,
   "ounceUsd": 3636.65,
   "usdGoldDollar": 54.02,
   "silver999": 77.0,
@@ -20,7 +20,7 @@
   "confirmed": true,
   "unconfirmed_reason": null,
   "check": "primary_unavailable",
-  "primary_age_minutes": 2323.8,
+  "primary_age_minutes": 2385.3,
   "field_sources": {
     "24": "bullion",
     "21": "bullion",
@@ -33,8 +33,8 @@
       "field": "pound",
       "source": "bullion",
       "value": {
-        "sell": 44840,
-        "buy": 44680
+        "sell": 44880,
+        "buy": 44720
       }
     }
   ],
@@ -42,20 +42,20 @@
     {
       "field": "karat 24",
       "primary": {
-        "sell": 6406,
-        "buy": 6383
+        "sell": 6411,
+        "buy": 6388
       },
       "secondary": {
-        "buy": 6406,
-        "sell": 6383
+        "buy": 6411,
+        "sell": 6388
       },
       "bullion": {
-        "sell": 6406,
-        "buy": 6383
+        "sell": 6411,
+        "buy": 6388
       },
       "gramaty": {
-        "buy": 6406,
-        "sell": 6383
+        "buy": 6411,
+        "sell": 6388
       },
       "gap_egp": 0,
       "gap_pct": 0.0,
@@ -64,20 +64,20 @@
     {
       "field": "karat 21",
       "primary": {
-        "sell": 5605,
-        "buy": 5585
+        "sell": 5610,
+        "buy": 5590
       },
       "secondary": {
-        "buy": 5605,
-        "sell": 5585
+        "buy": 5610,
+        "sell": 5590
       },
       "bullion": {
-        "sell": 5605,
-        "buy": 5585
+        "sell": 5610,
+        "buy": 5590
       },
       "gramaty": {
-        "buy": 5605,
-        "sell": 5585
+        "buy": 5610,
+        "sell": 5590
       },
       "gap_egp": 0,
       "gap_pct": 0.0,
@@ -86,20 +86,20 @@
     {
       "field": "karat 18",
       "primary": {
-        "sell": 4804,
-        "buy": 4787
+        "sell": 4809,
+        "buy": 4792
       },
       "secondary": {
-        "buy": 4804,
-        "sell": 4787
+        "buy": 4809,
+        "sell": 4792
       },
       "bullion": {
-        "sell": 4804,
-        "buy": 4787
+        "sell": 4809,
+        "buy": 4792
       },
       "gramaty": {
-        "buy": 4804,
-        "sell": 4787
+        "buy": 4809,
+        "sell": 4792
       },
       "gap_egp": 0,
       "gap_pct": 0.0,
@@ -116,22 +116,22 @@
       "updated": "2026-12-23T22:47:23",
       "server_stamp": "2026-12-23 19:47:23",
       "ok": false,
-      "age_minutes": 2323.8,
+      "age_minutes": 2385.3,
       "serving_stale_cache": true,
-      "stale_cache_age_minutes": 2323.8
+      "stale_cache_age_minutes": 2385.3
     },
     "fallback": {
       "name": "goldbullioneg",
       "url": "https://goldbullioneg.com/wp-json/gbs/prices",
-      "readAt": "2026-12-25T13:31:08+02:00",
+      "readAt": "2026-12-25T14:32:42+02:00",
       "ok": true
     },
     "confirmation": {
       "name": "gramaty",
       "url": "https://api.gramaty.app/v1/latest.json",
       "ok": true,
-      "checked_at": "2026-12-25T11:31:03Z",
-      "price_changed_at": "2026-12-25T11:28:03Z",
+      "checked_at": "2026-12-25T12:31:03Z",
+      "price_changed_at": "2026-12-25T12:09:03Z",
       "confirmed_fields": [
         "karat 24",
         "karat 21",
@@ -142,33 +142,33 @@
   },
   "details": {
     "24": {
-      "sell": 6406,
-      "buy": 6383,
+      "sell": 6411,
+      "buy": 6388,
       "confirmed": true,
       "confirmed_by": "gramaty"
     },
     "21": {
-      "sell": 5605,
-      "buy": 5585,
+      "sell": 5610,
+      "buy": 5590,
       "confirmed": true,
       "confirmed_by": "gramaty"
     },
     "18": {
-      "sell": 4804,
-      "buy": 4787,
+      "sell": 4809,
+      "buy": 4792,
       "confirmed": true,
       "confirmed_by": "gramaty"
     }
   },
   "pound": {
-    "sell": 44840,
-    "buy": 44680,
+    "sell": 44880,
+    "buy": 44720,
     "confirmed": false
   },
   "mismatches": [],
   "notes": [
-    "الذهب اليوم واقف من 2323 دقيقة — المصدر الأساسي مش متاح، والأرقام من جولد بيليون",
-    "الفضة من آخر قراءة للذهب اليوم — قديمة من 2442 دقيقة (مش مع الذهب الحديث)",
+    "الذهب اليوم واقف من 2385 دقيقة — المصدر الأساسي مش متاح، والأرقام من جولد بيليون",
+    "الفضة من آخر قراءة للذهب اليوم — قديمة من 2503 دقيقة (مش مع الذهب الحديث)",
     "عيار 24: جولد بيليون أكده جراماتي بفرق 0.00٪",
     "عيار 21: جولد بيليون أكده جراماتي بفرق 0.00٪",
     "عيار 18: جولد بيليون أكده جراماتي بفرق 0.00٪",
