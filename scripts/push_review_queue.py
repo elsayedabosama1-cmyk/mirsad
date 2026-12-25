@@ -38,7 +38,7 @@ def main():
         # Cloudflare بيحجب User-Agent بتاع urllib الافتراضي (خطأ 1010) قبل ما الطلب يوصل
         # للعامل، فبنبعت UA واضح بدل الافتراضي. من غيره الدفع بيرجع 403 من الحافة.
         headers={'content-type': 'application/json', 'x-import-token': token,
-                 'user-agent': 'MirsadImportBot/1.0 (+https://elsayedabosama1-cmyk.github.io)'},
+                 'user-agent': 'MirsadImportBot/1.0 (+https://elsayedabosama3.github.io)'},
     )
     try:
         with urllib.request.urlopen(req, timeout=30) as r:

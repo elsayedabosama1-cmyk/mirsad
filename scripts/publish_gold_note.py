@@ -13,7 +13,7 @@ import time
 import urllib.request
 from datetime import datetime, timezone
 
-UA = "Mozilla/5.0 (compatible; MirsadBot/1.0; +https://elsayedabosama1-cmyk.github.io/mirsad-news/)"
+UA = "Mozilla/5.0 (compatible; MirsadBot/1.0; +https://elsayedabosama3.github.io/mirsad-news/)"
 NEWS = "data/news.json"
 BULLION = "https://goldbullioneg.com/wp-json/gbs/prices"
 BULLION_PAGE = "https://goldbullioneg.com/gold-prices/"

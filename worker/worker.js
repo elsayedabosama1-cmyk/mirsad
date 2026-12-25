@@ -1,12 +1,12 @@
 // مِرصد – وسيط الدخول والصلاحيات (Cloudflare Worker)
 // يخزّن الحسابات في KV (الربط: USERS)، ويكتب في GitHub بالسر GITHUB_TOKEN بدل ما التطبيق يشيل أي مفتاح.
-const REPO_DEFAULT = 'elsayedabosama1-cmyk/mirsad', BR_DEFAULT = 'main';
+const REPO_DEFAULT = 'elsayedabosama3/mirsad', BR_DEFAULT = 'main';
 const ROLES = { chairman: 'رئيس مجلس الإدارة', editor_in_chief: 'رئيس التحرير', editor: 'محرر / صحفي', reporter: 'مراسل' };
 const SENIOR = ['chairman', 'editor_in_chief'];
 const te = new TextEncoder(), td = new TextDecoder();
 
 // النطاقات المسموح لها تكلّم الـWorker. التعديل من متغير البيئة ALLOWED_ORIGINS (مفصول بفواصل).
-const DEFAULT_ORIGINS = ['https://elsayedabosama1-cmyk.github.io', 'https://media-command-center.elsayedabosama1.workers.dev'];
+const DEFAULT_ORIGINS = ['https://elsayedabosama3.github.io', 'https://media-command-center.elsayedabosama1.workers.dev'];
 const CORS_METHODS = 'GET, POST, PUT, PATCH, DELETE, OPTIONS';
 const CORS_HEADERS = 'Authorization, Content-Type';
 const origins = (env) => (env.ALLOWED_ORIGINS ? String(env.ALLOWED_ORIGINS).split(',') : DEFAULT_ORIGINS).map((s) => s.trim().replace(/\/+$/, '')).filter(Boolean);

@@ -1,9 +1,9 @@
 <!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>مِرصد</title>
-<link rel="canonical" href="https://elsayedabosama1-cmyk.github.io/mirsad-news/">
+<link rel="canonical" href="https://elsayedabosama3.github.io/mirsad-news/">
 <meta name="description" content="مِرصد — منصة إعلامية ذكية: أخبار محلية وعربية وعالمية، تحليل فني للأخبار، وتغطية متواصلة.">
-<meta property="og:title" content="مِرصد"><meta property="og:description" content="مِرصد .. نرصد الحدث .. وننقل الحقيقة ..."><meta property="og:image" content="https://elsayedabosama1-cmyk.github.io/mirsad-news/icon-512.png"><meta property="og:type" content="website">
+<meta property="og:title" content="مِرصد"><meta property="og:description" content="مِرصد .. نرصد الحدث .. وننقل الحقيقة ..."><meta property="og:image" content="https://elsayedabosama3.github.io/mirsad-news/icon-512.png"><meta property="og:type" content="website">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&family=Inter:wght@500;700&family=Lalezar&display=swap" rel="stylesheet">
 <link rel="manifest" href="manifest.json"><meta name="theme-color" content="#111E31"><link rel="apple-touch-icon" href="icon-192.png">
 <style>
@@ -214,7 +214,7 @@ body{padding-bottom:0!important}
 <button class="ib" aria-label="الإشعارات" onclick="topicsSheet()"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 16v-5a6 6 0 0 0-12 0v5l-2 2h16z"/><path d="M10 21h4"/></svg></button>
 <button class="ib" aria-label="الوضع الليلي" onclick="D.dark=!D.dark;save();render()"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg></button>
 <button class="ib" aria-label="الإدارة" onclick="adm()"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 15-5 16 0"/></svg></button></header>
-<div id="ins" style="display:none;background:var(--blue);color:#fff;padding:6px 12px;align-items:center;justify-content:space-between;gap:10px;font-weight:700"><span>ثبّت مِرصد على موبايلك</span><span style="display:flex;align-items:center;gap:6px;flex-shrink:0"><a id="apkBtn" href="https://github.com/elsayedabosama1-cmyk/mirsad-news/releases/download/mirsad-v2.2.0-build13/mirsad-2.2.0-13.apk" style="background:#fff;color:var(--blue);border-radius:8px;padding:4px 12px;text-decoration:none;font-weight:700">حمّل التطبيق</a><button onclick="hideIns()" aria-label="إغلاق" style="border:0;background:transparent;color:#fff;font-size:18px;line-height:1;padding:0 2px">×</button></span></div>
+<div id="ins" style="display:none;background:var(--blue);color:#fff;padding:6px 12px;align-items:center;justify-content:space-between;gap:10px;font-weight:700"><span>ثبّت مِرصد على موبايلك</span><span style="display:flex;align-items:center;gap:6px;flex-shrink:0"><a id="apkBtn" href="https://github.com/elsayedabosama3/mirsad-news/releases/download/mirsad-v2.2.0-build13/mirsad-2.2.0-13.apk" style="background:#fff;color:var(--blue);border-radius:8px;padding:4px 12px;text-decoration:none;font-weight:700">حمّل التطبيق</a><button onclick="hideIns()" aria-label="إغلاق" style="border:0;background:transparent;color:#fff;font-size:18px;line-height:1;padding:0 2px">×</button></span></div>
 <nav id="tabs"></nav><div id="tk"><b id="tkl">عاجل</b><span id="tt"></span></div><main id="v"></main><footer id="ft"></footer><div id="sh"></div><div id="ts"></div>
 <script>
 const CATS0=['عاجل','محافظة الغربية','المحلة الكبرى','صحة','منوعات','مقالات','أخبار عالمية','المحليات','أخبار عربية','شؤون عربية','شؤون إسرائيلية','شؤون دولية','البورصة','أسعار الذهب','رياضة','أخبار مصر','سياسة وبرلمان','اقتصاد وأعمال','حوادث وقضايا','تعليم','تكنولوجيا','ثقافة وفن','تحقيقات وتقارير','فيديوهات'];
@@ -228,7 +228,7 @@ const $=s=>document.querySelector(s),now=()=>Date.now();
 const titleText=s=>String(s==null?'':s).replace(/[□�‍︎️]|[\uD83C-\uD83E][\uDC00-\uDFFF]/g,'').replace(/[ \t]{2,}/g,' ').trim();
 const titleHTML=s=>esc(titleText(s));
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const REPO='elsayedabosama1-cmyk/mirsad-news',BR='main',FILE='data/news.json',RAW='https://elsayedabosama1-cmyk.github.io/mirsad-news/',API='https://api.github.com/repos/'+REPO+'/contents/';
+const REPO='elsayedabosama3/mirsad-news',BR='main',FILE='data/news.json',RAW='https://elsayedabosama3.github.io/mirsad-news/',API='https://api.github.com/repos/'+REPO+'/contents/';
 let FBP={};
 let D,NEWS=[],X={texts:{},folders:[],pages:[],plan:[],home:{},brands:[],market:[]},S={view:'home',fpath:[],afp:[],cat:'الكل',gov:'',q:'',admin:0,tab:'list',edit:null,img:''},tki=0,WK='',JWT='',USR=null,SINCE=0,VC=-1;
 let QUEUE=[];const QURL='https://media-command-center.elsayedabosama1.workers.dev';
@@ -326,7 +326,7 @@ function catBlocks(){const p=pub();return`<div class="cblocks">${homeCats().filt
 function stripP(){return`<div class="cstrip" style="grid-area:strip">${navList().slice(0,5).map(c=>`<button onclick="openCat('${c}')">${icon(CI[c]||'news')}<span>${esc(lbl('c:'+c))}</span></button>`).join('')}</div>`}
 function socF(){const k=[['fb','#1877f2','f'],['yt','#e00','▶'],['xx','#000','X'],['wa','#25d366','W']].filter(x=>lbl(x[0]));return`<footer class="sfoot"><span>© ${new Date().getFullYear()} مرصد .. جميع الحقوق محفوظة</span><span class="lg"><a href="${WEB}legal/privacy.html" target="_blank">الخصوصية</a> · <a href="${WEB}legal/terms.html" target="_blank">الشروط</a> · <a href="${WEB}legal/copyright.html" target="_blank">حقوق النشر</a> · <a href="${WEB}legal/transparency.html" target="_blank">الشفافية</a></span><span class="soc">${k.map(x=>`<a href="${esc(lbl(x[0]))}" target="_blank" rel="noopener" style="background:${x[1]}">${x[2]}</a>`).join('')}</span></footer>`}
 let VID=null;
-const VURL='https://elsayedabosama1-cmyk.github.io/mirsad-news/data/videos.json';
+const VURL='https://elsayedabosama3.github.io/mirsad-news/data/videos.json';
 async function vidLoad(){try{const r=await fetch(VURL+'?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j||!Array.isArray(j.videos))return;if(JSON.stringify(j)===JSON.stringify(VID))return;VID=j;try{localStorage.setItem('rmVID',JSON.stringify(j))}catch(e){}if(!S.admin&&!$('#sh').className&&(S.view==='vid'||(S.view==='cat'&&S.brand)))render()}catch(e){}}
 function openVid(){S.view='vid';S.q='';S.gov='';S.brand='';render();scrollTo(0,0);vidLoad()}
 setInterval(()=>{if(S.view==='vid')vidLoad()},300000);
@@ -577,7 +577,7 @@ function srcTog(id){srcSave(x=>{const e=x.sources.find(y=>y.id===id);if(e)e.acti
 function srcDel(id){if(confirm('حذف المصدر؟'))srcSave(x=>{x.sources=x.sources.filter(y=>y.id!==id)},'Delete source')}
 async function importNow(){if(!WK||!JWT)return toast('سجّل دخول من الخادم الأول');try{const r=await fetch(WK+'/gh/actions/import',{method:'POST',headers:{Authorization:'Bearer '+JWT,'Content-Type':'application/json'},body:'{}'});toast(r.status===204?'اتشغل. ملاحظة: الاستيراد في الموقع القديم بقى موقوف، والاستيراد والنشر بقوا من المنصة.':'مش من صلاحيتك أو الخادم مش متظبط')}catch(e){toast('مفيش اتصال')}}
 /* ===== v3: العلامات، الصفحة الرئيسية، التحليل الفني، التحليلات ===== */
-const WEB='https://elsayedabosama1-cmyk.github.io/mirsad-news/';
+const WEB='https://elsayedabosama3.github.io/mirsad-news/';
 const nrm=s=>String(s||'').replace(/[ً-ٟـ]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').toLowerCase();
 const BRSEED=['مرصد الاقتصادية','بتوقيت المحلة','By the Way','النائب أحمد بلال البرلسي','حزب التجمع بالغربية'];
 const imgsOf=n=>n.imgs&&n.imgs.length?n.imgs:(n.img?[n.img]:[]);
@@ -748,7 +748,7 @@ if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWor
 /* تثبيت مِرصد: التطبيق الحقيقي هو ملف APK. الموقع نفسه مقصود إنه مش قابل للتثبيت
    كتطبيق ويب (display=browser في manifest.json)، فمفيش beforeinstallprompt ومفيش PWA.
    الرابط مثبّت على إصدار بعينه مش /releases/latest، لأن آخر release ممكن يكون فيديو ريل. */
-const APK_URL='https://github.com/elsayedabosama1-cmyk/mirsad-news/releases/download/mirsad-v2.2.0-build13/mirsad-2.2.0-13.apk';
+const APK_URL='https://github.com/elsayedabosama3/mirsad-news/releases/download/mirsad-v2.2.0-build13/mirsad-2.2.0-13.apk';
 const APK_VER='2.2.0 (13)';
 function showIns(){const b=$('#ins');if(!b)return;const a=$('#apkBtn');if(a)a.href=APK_URL;b.style.display='flex'}
 function hideIns(){const b=$('#ins');if(b)b.style.display='none';try{localStorage.setItem('mirsad_apk_hide','1')}catch(e){}}

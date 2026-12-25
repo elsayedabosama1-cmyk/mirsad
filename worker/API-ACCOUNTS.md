@@ -51,7 +51,7 @@ npx wrangler secret put GOOGLE_CLIENT_ID --name mirsad-readings
 Variables and Secrets ← Add ← نوع **Secret** ← الاسم `GOOGLE_CLIENT_ID`.
 
 في Google Cloud Console لازم كمان: Authorized JavaScript origins فيها
-`https://elsayedabosama1-cmyk.github.io`، و OAuth consent screen منشورة على Production.
+`https://elsayedabosama3.github.io`، و OAuth consent screen منشورة على Production.
 السر متغيرش منه حاجة تانية، ومحتاجش client secret.
 
 ---
@@ -304,7 +304,7 @@ Variables and Secrets ← Add ← نوع **Secret** ← الاسم `GOOGLE_CLIEN
 
 ## 4) CORS
 
-الأصول المسموحة: `https://elsayedabosama1-cmyk.github.io` (الموقع والتطبيق — الـ WebView
+الأصول المسموحة: `https://elsayedabosama3.github.io` (الموقع والتطبيق — الـ WebView
 بيحمّل نفس الموقع)، وأي `localhost`/`127.0.0.1` بأي بورت، و`capacitor://localhost`،
 و`Origin: null` (أصول محلية). المتغير `ALLOWED_ORIGINS` (مفصول بفواصل) بيضيف أصول تانية.
 
@@ -343,7 +343,7 @@ Google Play بيلزم إن أي تطبيق فيه حسابات يوفّر مس�
 الصفحة موجودة في الريبو:
 
 - الملف: `delete-account.html`
-- الرابط بعد النشر: https://elsayedabosama1-cmyk.github.io/mirsad-news/delete-account.html
+- الرابط بعد النشر: https://elsayedabosama3.github.io/mirsad-news/delete-account.html
 
 بتشرح: الحذف من داخل التطبيق (الإعدادات ← الحساب ← حذف الحساب)، والمسار البديل بالبريد
 لمين مش قادر يدخل، وإيه اللي بيتمسح بالظبط وإيه اللي مش عندنا أصلًا.
@@ -371,7 +371,7 @@ Google Play بيلزم إن أي تطبيق فيه حسابات يوفّر مس�
 
 ## 6) المسارات القديمة — زي ما هي
 
-- `GET /v1/readings/latest` (نفس الرد ونفس CORS `https://elsayedabosama1-cmyk.github.io`)
+- `GET /v1/readings/latest` (نفس الرد ونفس CORS `https://elsayedabosama3.github.io`)
 - `POST /v1/readings/collect` (نفس `READINGS_TOKEN`)
 - `GET /` (نفس رد التعريف)
 

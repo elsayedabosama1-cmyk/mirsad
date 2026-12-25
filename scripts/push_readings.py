@@ -32,7 +32,7 @@ def main():
     req = urllib.request.Request(
         url + ENDPOINT, data=body, method='POST',
         headers={'content-type': 'application/json', 'x-import-token': token,
-                 'user-agent': 'MirsadReadingsBot/1.0 (+https://elsayedabosama1-cmyk.github.io)'},
+                 'user-agent': 'MirsadReadingsBot/1.0 (+https://elsayedabosama3.github.io)'},
     )
     try:
         with urllib.request.urlopen(req, timeout=30) as r:

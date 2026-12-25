@@ -23,7 +23,7 @@
 | `gold.yml` | 7–19 UTC |
 | `gold-reel.yml` | الساعة 7 UTC عند الدقيقة 30، مرة واحدة في اليوم |
 
-- الـdispatch: `POST https://api.github.com/repos/elsayedabosama1-cmyk/mirsad/actions/workflows/{file}/dispatches`
+- الـdispatch: `POST https://api.github.com/repos/elsayedabosama3/mirsad/actions/workflows/{file}/dispatches`
   بجسم `{"ref":"main"}`. (الاسم في الكود لسه `mirsad` القديم؛ شغال لأن GitHub بيعمل redirect.)
 - قبل الإرسال بيسأل GitHub: لو فيه run بحالة `in_progress`/`queued`/`waiting` بيعدّيها.
 - كمان بينادي `POST /v1/readings/collect` على وركر `mirsad-readings` في كل tick.

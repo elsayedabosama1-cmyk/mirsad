@@ -4,7 +4,7 @@ var __name = (target, value) => __defProp(target, "name", { value, configurable:
 // worker.js
 var __defProp2 = Object.defineProperty;
 var __name2 = /* @__PURE__ */ __name((target, value) => __defProp2(target, "name", { value, configurable: true }), "__name");
-var REPO = "elsayedabosama1-cmyk/mirsad";
+var REPO = "elsayedabosama3/mirsad";
 var BR = "main";
 var WFS = [
   { file: "import-news.yml", fromHour: 0, toHour: 23 },

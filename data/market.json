@@ -42,7 +42,7 @@
       "goldAsOf": "2026-12-24T16:42:48+02:00",
       "goldPriceSource": "bullion-live",
       "goldCheck": "primary_unavailable",
-      "source": "https://elsayedabosama1-cmyk.github.io/mirsad-news/data/gold.json",
+      "source": "https://elsayedabosama3.github.io/mirsad-news/data/gold.json",
       "rule": "المصدر الأساسي هو الذهب اليوم لعيارات ٢٤ و٢١ و١٨، وجولد بيليون مصدر الجنيه دايمًا والاحتياطي لكل العيارات. لو الذهب اليوم واقف (أقدم من PRIMARY_MAX_AGE_MIN) أو مش مقروء: الأرقام من جولد بيليون وconfirmed=false مع سبب في unconfirmed_reason. لما المصدرين متاحين، الفرق لحد CONFIRM_TOLERANCE_PCT (٠.٥٪) فرق محلات طبيعي فـconfirmed=true، والأكبر confirmed=false والفرق في mismatches. ممنوع متوسط. field_sources بيقول مصدر كل عيار.",
       "gaps": [],
       "mismatches": [],
@@ -175,9 +175,9 @@
     },
     "goldDecision": "قرار المالك ٢٤ ديسمبر ٢٠٢٦: العيارات المطلوبة ٢٤ و٢١ و١٨ والجنيه الذهب بس. عيار ٢٢ و١٤ متشالين من الملف نهائيًا."
   },
-  "egxSource": "https://raw.githubusercontent.com/elsayedabosama1-cmyk/mirsad-news/main/data/egx.json",
+  "egxSource": "https://raw.githubusercontent.com/elsayedabosama3/mirsad-news/main/data/egx.json",
   "egxNote": "مفاتيح egx* بتتكتب من data/egx.json بس، من غير حساب. الأرقام الحالية إقفال جلسة الخميس 24 ديسمبر 2026.",
-  "repoNote": "الريبو اسمه mirsad-news (كان mirsad)، واللينكات الحية elsayedabosama1-cmyk.github.io/mirsad-news/data/…",
+  "repoNote": "الريبو اسمه mirsad-news (كان mirsad)، واللينكات الحية elsayedabosama3.github.io/mirsad-news/data/…",
   "notes": [
     "كل الأرقام بالجنيه المصري.",
     "الذهب: ٢٤ و٢١ و١٨ والجنيه الذهب بس (قرار المالك). عيار ٢٢ و١٤ مش بيتتبعوا خلاص.",

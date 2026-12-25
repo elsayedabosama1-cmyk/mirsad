@@ -73,7 +73,7 @@ const call = (path, { method = 'GET', origin, token, body } = {}) => {
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   return worker.fetch(new Request('https://api.example.workers.dev' + path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) }), env);
 };
-const GH = 'https://elsayedabosama1-cmyk.github.io';
+const GH = 'https://elsayedabosama3.github.io';
 
 // 1 CORS
 let r = await call('/', { method: 'OPTIONS', origin: GH });

@@ -2,7 +2,7 @@
 """يولّد صفحة ثابتة لكل خبر منشور (n/<id>.html) فيها Open Graph (معاينة فيسبوك/واتساب)
 وبتحوّل القارئ للتطبيق (#n=<id>)، ويحدّث sitemap.xml."""
 import json, os, html, time, re, glob
-WEB = os.environ.get('WEB', 'https://elsayedabosama1-cmyk.github.io/mirsad-news/')
+WEB = os.environ.get('WEB', 'https://elsayedabosama3.github.io/mirsad-news/')
 d = json.load(open('data/news.json', encoding='utf-8'))
 now = int(time.time() * 1000)
 # كل خبر منشور ليه صفحة، حتى لو ميعاد ظهوره لسه مجاش (الترتيب والظهور في الموقع بيتحكم فيه at)
@@ -38,7 +38,7 @@ for n in pub:
 <body><main><h1>{E(t)}</h1><img src="{E(img_of(n))}" alt=""><p>{E(n.get('b',''))}</p><a class="b" href="{WEB}#n={i}">افتح في مِرصد</a></main></body></html>'''
     open(f'n/{i}.html', 'w', encoding='utf-8').write(page)
 # انقل روابط الصفحات القديمة المحفوظة إلى العنوان الجديد مع الحفاظ على ملفاتها.
-LEGACY_WEB = 'https://elsayedabosama1-cmyk.github.io/mirsad/'
+LEGACY_WEB = 'https://elsayedabosama3.github.io/mirsad/'
 for article_file in glob.glob('n/*.html'):
     try:
         old_page = open(article_file, encoding='utf-8').read()

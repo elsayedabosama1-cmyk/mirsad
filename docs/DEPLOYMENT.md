@@ -4,7 +4,7 @@
 
 الواجهة تشير إلى GitHub Pages على:
 
-`https://elsayedabosama1-cmyk.github.io/mirsad-news/`
+`https://elsayedabosama3.github.io/mirsad-news/`
 
 تطبيق Android يستخدم هذا العنوان للنسخة الحية، ويقرأ بعض البيانات الحية من مسار `data/`، بينما يحتوي APK على نسخة أصول محلية احتياطية.
 

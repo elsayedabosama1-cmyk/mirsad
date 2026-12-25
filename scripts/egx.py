@@ -39,7 +39,7 @@ import urllib.request
 CAIRO = dt.timezone(dt.timedelta(hours=2))  # مصر مابتعملش توقيت صيفي من ٢٠١٥
 OFFICIAL = "https://www.egx.com.eg/WebService.asmx/getIndexChartData"
 TV_URL = "https://scanner.tradingview.com/egypt/scan"
-REPO = "elsayedabosama1-cmyk/mirsad"
+REPO = "elsayedabosama3/mirsad"
 OUT_PATH = "data/egx.json"
 SCHEMA = 1
 

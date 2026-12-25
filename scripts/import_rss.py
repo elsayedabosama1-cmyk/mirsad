@@ -489,7 +489,7 @@ def og_image(url):
 import base64, urllib.parse
 
 # ===== robots.txt واحترامه لكل مضيف (مرة واحدة في التشغيل) =====
-BOT_UA = 'Mozilla/5.0 (compatible; MirsadBot/1.0; +https://elsayedabosama1-cmyk.github.io/mirsad-news/)'
+BOT_UA = 'Mozilla/5.0 (compatible; MirsadBot/1.0; +https://elsayedabosama3.github.io/mirsad-news/)'
 _ROBOTS = {}
 
 

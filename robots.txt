@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 Disallow: /data/inbox.json
-Sitemap: https://elsayedabosama1-cmyk.github.io/mirsad-news/sitemap.xml
+Sitemap: https://elsayedabosama3.github.io/mirsad-news/sitemap.xml

@@ -3,8 +3,8 @@
 // العملات: exchangerate-api (v4) واحتياطي jsdelivr currency-api، بتاريخ المصدر.
 // GET /v1/readings/latest — عام بـ CORS، بيرجع آخر قراءة لكل أداة بوقتها.
 
-const UA = 'Mozilla/5.0 (compatible; MirsadBot/1.0; +https://elsayedabosama1-cmyk.github.io/mirsad/)';
-const SITE = 'https://elsayedabosama1-cmyk.github.io';
+const UA = 'Mozilla/5.0 (compatible; MirsadBot/1.0; +https://elsayedabosama3.github.io/mirsad/)';
+const SITE = 'https://elsayedabosama3.github.io';
 const KARATS = ['24', '22', '21', '18', '14'];
 const PURITY = { '24': 1.0, '22': 0.916, '21': 0.875, '18': 0.75, '14': 0.585 };
 const FX = ['USD', 'EUR', 'GBP', 'SAR', 'AED', 'KWD'];
@@ -198,7 +198,7 @@ async function latest(env) {
 // كل مسار بيشتغل بجلسة السيرفر بس، ومقصور على صاحب الجلسة.
 // =====================================================================================
 
-const SITE_ORIGIN = 'https://elsayedabosama1-cmyk.github.io';
+const SITE_ORIGIN = 'https://elsayedabosama3.github.io';
 const SESSION_COOKIE = 'mirsad_session';
 const SESSION_TTL_DAYS = 90;
 const GOOGLE_JWKS_URL = 'https://www.googleapis.com/oauth2/v3/certs';

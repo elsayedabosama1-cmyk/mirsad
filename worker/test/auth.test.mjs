@@ -119,7 +119,7 @@ check('missing client id fails closed', !r.ok && r.code === 'auth_not_configured
 
 // 12) مسار /v1/auth/google من غير GOOGLE_CLIENT_ID => 503 واضح
 let res = await worker.default.fetch(new Request('https://w.example/v1/auth/google', {
-  method: 'POST', headers: { 'Content-Type': 'application/json', Origin: 'https://elsayedabosama1-cmyk.github.io' },
+  method: 'POST', headers: { 'Content-Type': 'application/json', Origin: 'https://elsayedabosama3.github.io' },
   body: JSON.stringify({ id_token: 'a.b.c' }),
 }), {});
 let body = await res.json();
@@ -131,9 +131,9 @@ check('bad json body -> 400', res.status === 400, String(res.status));
 
 // 14) preflight
 res = await worker.default.fetch(new Request('https://w.example/v1/me', {
-  method: 'OPTIONS', headers: { Origin: 'https://elsayedabosama1-cmyk.github.io' },
+  method: 'OPTIONS', headers: { Origin: 'https://elsayedabosama3.github.io' },
 }), {});
-check('preflight 204 + CORS', res.status === 204 && res.headers.get('Access-Control-Allow-Origin') === 'https://elsayedabosama1-cmyk.github.io', res.status + ' ' + res.headers.get('Access-Control-Allow-Origin'));
+check('preflight 204 + CORS', res.status === 204 && res.headers.get('Access-Control-Allow-Origin') === 'https://elsayedabosama3.github.io', res.status + ' ' + res.headers.get('Access-Control-Allow-Origin'));
 
 // 15) أصل غير مسموح ما بياخدش CORS
 res = await worker.default.fetch(new Request('https://w.example/v1/me', {
@@ -239,13 +239,13 @@ const db2 = fakeDb();
 for (let i = 0; i < 3; i++) db2.rows.push({ bucket: 'google_ip', client: '5.5.5.5', at: new Date().toISOString().replace(/\.\d+Z$/, 'Z') });
 res = await worker.default.fetch(new Request('https://w.example/v1/auth/google', {
   method: 'POST',
-  headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': '5.5.5.5', Origin: 'https://elsayedabosama1-cmyk.github.io' },
+  headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': '5.5.5.5', Origin: 'https://elsayedabosama3.github.io' },
   body: JSON.stringify({ id_token: 'a.b.c' }),
 }), { DB: db2, AUTH_RL_IP_MAX: '3' });
 body = await res.json();
 check('endpoint 429 when IP bucket full', res.status === 429 && body.error.code === 'rate_limited', res.status + ' ' + JSON.stringify(body));
 check('429 carries Retry-After', Number(res.headers.get('Retry-After')) > 0, String(res.headers.get('Retry-After')));
-check('429 keeps CORS', res.headers.get('Access-Control-Allow-Origin') === 'https://elsayedabosama1-cmyk.github.io');
+check('429 keeps CORS', res.headers.get('Access-Control-Allow-Origin') === 'https://elsayedabosama3.github.io');
 
 
 // ---------- حذف الحساب: المسار محمي ----------

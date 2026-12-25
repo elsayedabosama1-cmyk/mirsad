@@ -236,7 +236,7 @@
     window.sheet('<div class="art acct-sheet"><div class="bar"><button onclick="closeSheet()">رجوع</button></div><h3>حذف الحساب</h3>' +
       '<p>هيتحذف حسابك نهائيًا: بيانات الحساب، والمحفوظات، وتنبيهاتك، وكل الجلسات على كل الأجهزة. مفيش رجوع بعد التأكيد.</p>' +
       '<button class="pb" style="width:100%;background:#b91c1c;margin-top:8px" onclick="acctDeleteNow()">تأكيد حذف الحساب</button>' +
-      '<p class="mut" style="margin-top:12px;font-size:.85rem">لو عايز تفاصيل أكتر، <a href="https://elsayedabosama1-cmyk.github.io/mirsad-news/delete-account.html" target="_blank" rel="noopener">صفحة حذف الحساب</a>.</p></div>');
+      '<p class="mut" style="margin-top:12px;font-size:.85rem">لو عايز تفاصيل أكتر، <a href="https://elsayedabosama3.github.io/mirsad-news/delete-account.html" target="_blank" rel="noopener">صفحة حذف الحساب</a>.</p></div>');
   }
 
   function acctDeleteNow() {
