@@ -467,16 +467,19 @@ def build():
         reasons.append('جولد بيليون مش مقروء — مفيش أرقام')
     secondary_confirms = (not primary_ok) and bool(gb) and gm is not None and all(
         (karats.get(k) or {}).get('confirmed') for k in PRIMARY_KARATS)
-    if not primary_ok and not secondary_confirms:
+    if not primary_ok:
+        tail = ' ومطابقة جراماتي، بس المصدر الأساسي واقف' if secondary_confirms else ' ومش مؤكدة من مصدر تاني'
         if primary:
-            reasons.insert(0, 'المصدر الأساسي (الذهب اليوم) واقف من %d دقيقة — الأرقام من جولد بيليون ومش مؤكدة من مصدر تاني'
-                           % int(primary_age or 0))
+            reasons.insert(0, 'المصدر الأساسي (الذهب اليوم) واقف من %d دقيقة — الأرقام من جولد بيليون%s'
+                           % (int(primary_age or 0), tail))
         else:
-            reasons.insert(0, 'المصدر الأساسي (الذهب اليوم) مش مقروء — الأرقام من جولد بيليون ومش مؤكدة من مصدر تاني')
+            reasons.insert(0, 'المصدر الأساسي (الذهب اليوم) مش مقروء — الأرقام من جولد بيليون%s' % tail)
     if errors:
         reasons.append('خطأ في القراءة: ' + '; '.join(errors))
 
-    is_confirmed = (not mismatches and not errors and bool(gb) and (primary_ok or secondary_confirms))
+    # confirmed=true بس لما المصدر الأساسي نفسه يكون مقروء. لو المصدر الأساسي واقف
+    # (check=primary_unavailable) يبقى confirmed=false مع السبب — حتى لو جراماتي طابق.
+    is_confirmed = (not mismatches and not errors and bool(gb) and primary_ok)
     stamp = (_stamp(primary_stamp) if primary_stamp else None) or now
     doc = {
         'updated': int(stamp.timestamp() * 1000),
