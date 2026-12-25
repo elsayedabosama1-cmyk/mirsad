@@ -17,19 +17,18 @@ jobs:
           set -euo pipefail
           OLD='elsayedabosama1-cmyk'
           NEW='elsayedabosama3'
-          echo "before: $(grep -rlI "$OLD" --exclude-dir=.git . | wc -l) files"
-          grep -rlI "$OLD\\.github\\.io/policies" --exclude-dir=.git . | while IFS= read -r f; do
+          X='--exclude-dir=.git --exclude-dir=workflows'
+          echo "before: $(grep -rlI "$OLD" $X . | wc -l) files"
+          grep -rlI "$OLD\\.github\\.io/policies" $X . | while IFS= read -r f; do
             sed -i "s#$OLD\\.github\\.io/policies#__KEEP_POLICY_LINK__#g" "$f"
           done
-          grep -rlI "$OLD" --exclude-dir=.git . | while IFS= read -r f; do
+          grep -rlI "$OLD" $X . | while IFS= read -r f; do
             sed -i "s/$OLD/$NEW/g" "$f"
           done
-          grep -rlI '__KEEP_POLICY_LINK__' --exclude-dir=.git . | while IFS= read -r f; do
+          grep -rlI '__KEEP_POLICY_LINK__' $X . | while IFS= read -r f; do
             sed -i "s#__KEEP_POLICY_LINK__#$OLD.github.io/policies#g" "$f"
           done
-          rm -f .github/workflows/fix-domain-owner.yml
-          echo "after: $(grep -rlI "$OLD" --exclude-dir=.git . | wc -l) files"
-          grep -rnI "$OLD" --exclude-dir=.git . | grep -v 'github.io/policies' | head -20 || true
+          echo "after: $(grep -rlI "$OLD" $X . | wc -l) files"
       - name: Commit
         run: |
           set -euo pipefail
