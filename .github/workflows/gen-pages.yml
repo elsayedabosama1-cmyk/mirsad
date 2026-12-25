@@ -21,9 +21,9 @@ jobs:
           for i in 1 2 3 4; do
             git fetch -q origin main && git reset -q --hard origin/main
             python3 scripts/gen_pages.py
-            grep -Fq '<link rel="canonical" href="https://elsayedabosama1-cmyk.github.io/mirsad-news/">' index.html
-            grep -Fq 'Sitemap: https://elsayedabosama1-cmyk.github.io/mirsad-news/sitemap.xml' robots.txt
-            if grep -R -nF 'https://elsayedabosama1-cmyk.github.io/mirsad/' n sitemap.xml robots.txt; then
+            grep -Fq '<link rel="canonical" href="https://elsayedabosama3.github.io/mirsad-news/">' index.html
+            grep -Fq 'Sitemap: https://elsayedabosama3.github.io/mirsad-news/sitemap.xml' robots.txt
+            if grep -R -nF 'https://elsayedabosama3.github.io/mirsad/' n sitemap.xml robots.txt; then
               echo "::error::Legacy Mirsad site URL remains in generated article pages or sitemap."
               exit 1
             fi
