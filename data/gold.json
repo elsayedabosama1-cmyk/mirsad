@@ -1,7 +1,7 @@
 {
   "updated": 1798216352264,
   "updatedAt": "2026-12-25T18:32:32+02:00",
-  "checkedAt": "2026-12-25T18:32:32+02:00",
+  "checkedAt": "2026-12-25T19:28:27+02:00",
   "price_source": "bullion-live",
   "currency": "EGP",
   "gold24": 6429,
@@ -18,9 +18,9 @@
   "silverStale": true,
   "silverSource": "dahabalyoum",
   "confirmed": false,
-  "unconfirmed_reason": "المصدر الأساسي (الذهب اليوم) واقف من 2625 دقيقة — الأرقام من جولد بيليون ومطابقة جراماتي، بس المصدر الأساسي واقف",
+  "unconfirmed_reason": "المصدر الأساسي (الذهب اليوم) واقف من 2681 دقيقة — الأرقام من جولد بيليون ومطابقة جراماتي، بس المصدر الأساسي واقف",
   "check": "primary_unavailable",
-  "primary_age_minutes": 2625.2,
+  "primary_age_minutes": 2681.1,
   "field_sources": {
     "24": "bullion",
     "21": "bullion",
@@ -116,22 +116,22 @@
       "updated": "2026-12-23T22:47:23",
       "server_stamp": "2026-12-23 19:47:23",
       "ok": false,
-      "age_minutes": 2625.2,
+      "age_minutes": 2681.1,
       "serving_stale_cache": true,
-      "stale_cache_age_minutes": 2625.2
+      "stale_cache_age_minutes": 2681.1
     },
     "fallback": {
       "name": "goldbullioneg",
       "url": "https://goldbullioneg.com/wp-json/gbs/prices",
-      "readAt": "2026-12-25T18:32:32+02:00",
+      "readAt": "2026-12-25T19:28:27+02:00",
       "ok": true
     },
     "confirmation": {
       "name": "gramaty",
       "url": "https://api.gramaty.app/v1/latest.json",
       "ok": true,
-      "checked_at": "2026-12-25T16:31:02Z",
-      "price_changed_at": "2026-12-25T15:57:03Z",
+      "checked_at": "2026-12-25T17:27:00Z",
+      "price_changed_at": "2026-12-25T16:50:03Z",
       "confirmed_fields": [
         "karat 24",
         "karat 21",
@@ -167,8 +167,8 @@
   },
   "mismatches": [],
   "notes": [
-    "الذهب اليوم واقف من 2625 دقيقة — المصدر الأساسي مش متاح، والأرقام من جولد بيليون",
-    "الفضة من آخر قراءة للذهب اليوم — قديمة من 2743 دقيقة (مش مع الذهب الحديث)",
+    "الذهب اليوم واقف من 2681 دقيقة — المصدر الأساسي مش متاح، والأرقام من جولد بيليون",
+    "الفضة من آخر قراءة للذهب اليوم — قديمة من 2799 دقيقة (مش مع الذهب الحديث)",
     "عيار 24: جولد بيليون أكده جراماتي بفرق 0.00٪",
     "عيار 21: جولد بيليون أكده جراماتي بفرق 0.00٪",
     "عيار 18: جولد بيليون أكده جراماتي بفرق 0.00٪",
