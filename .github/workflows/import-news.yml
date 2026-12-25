@@ -2,7 +2,7 @@ name: Import news
 on:
   schedule:
     # كل ١٢ ساعة: استيراد الـRSS ونشر الأخبار العادية تلقائيًا
-    - cron: '0 */12 * * *'
+    - cron: '0 */6 * * *'
     # تعليق لإعادة تسجيل الجدولة عند GitHub (2026-12-15): من غير أي تغيير في السلوك
   workflow_dispatch:
 permissions:
