@@ -1,7 +1,7 @@
 {
   "updated": 1798292223525,
   "updatedAt": "2026-12-26T15:37:03+02:00",
-  "checkedAt": "2026-12-26T15:37:03+02:00",
+  "checkedAt": "2026-12-26T16:23:32+02:00",
   "price_source": "bullion-live",
   "currency": "EGP",
   "gold24": 6434,
@@ -24,21 +24,21 @@
       {
         "name": "goldbullioneg",
         "url": "https://goldbullioneg.com/wp-json/gbs/prices",
-        "read_at": "2026-12-26T15:37:03+02:00",
+        "read_at": "2026-12-26T16:23:32+02:00",
         "ok": true,
         "role": "المصدر الأساسي للأسعار"
       },
       {
         "name": "gramaty",
         "url": "https://api.gramaty.app/v1/latest.json",
-        "checked_at": "2026-12-26T13:36:03Z",
+        "checked_at": "2026-12-26T14:22:03Z",
         "ok": true,
         "role": "مصدر التأكيد"
       },
       {
         "name": "BTC",
         "url": "https://goldbullioneg.com/أسعار-السبائك-والعملات/",
-        "read_at": "2026-12-26T15:37:03+02:00",
+        "read_at": "2026-12-26T16:23:32+02:00",
         "ok": true,
         "role": "منتجات السبائك والعملات"
       }
@@ -102,14 +102,14 @@
     "primary": {
       "name": "goldbullioneg",
       "url": "https://goldbullioneg.com/wp-json/gbs/prices",
-      "readAt": "2026-12-26T15:37:03+02:00",
+      "readAt": "2026-12-26T16:23:32+02:00",
       "ok": true
     },
     "confirmation": {
       "name": "gramaty",
       "url": "https://api.gramaty.app/v1/latest.json",
       "ok": true,
-      "checked_at": "2026-12-26T13:36:03Z",
+      "checked_at": "2026-12-26T14:22:03Z",
       "price_changed_at": "2026-12-26T13:10:02Z",
       "confirmed_fields": [
         "karat 24",
@@ -121,7 +121,7 @@
     "bullion_products": {
       "name": "BTC",
       "url": "https://goldbullioneg.com/أسعار-السبائك-والعملات/",
-      "readAt": "2026-12-26T15:37:03+02:00"
+      "readAt": "2026-12-26T16:23:32+02:00"
     },
     "confirmed_by_secondary": true
   },
@@ -129,7 +129,7 @@
     "24": {
       "sell": 6434,
       "buy": 6411,
-      "readAt": "2026-12-26T15:37:03+02:00",
+      "readAt": "2026-12-26T16:23:32+02:00",
       "source": "goldbullioneg.com",
       "confirmed": true,
       "confirmed_by": "gramaty",
@@ -138,7 +138,7 @@
     "21": {
       "sell": 5630,
       "buy": 5610,
-      "readAt": "2026-12-26T15:37:03+02:00",
+      "readAt": "2026-12-26T16:23:32+02:00",
       "source": "goldbullioneg.com",
       "confirmed": true,
       "confirmed_by": "gramaty",
@@ -147,7 +147,7 @@
     "18": {
       "sell": 4826,
       "buy": 4809,
-      "readAt": "2026-12-26T15:37:03+02:00",
+      "readAt": "2026-12-26T16:23:32+02:00",
       "source": "goldbullioneg.com",
       "confirmed": true,
       "confirmed_by": "gramaty",
@@ -156,7 +156,7 @@
     "pound": {
       "sell": 45040,
       "buy": 44880,
-      "readAt": "2026-12-26T15:37:03+02:00",
+      "readAt": "2026-12-26T16:23:32+02:00",
       "source": "goldbullioneg.com",
       "confirmed": true,
       "label": "الجنيه الذهب — سعر منشور (قيمة المعدن)"
@@ -179,7 +179,7 @@
       "value": 104.22,
       "unit": "USD/gram",
       "karat": 21,
-      "readAt": "2026-12-26T15:37:04+02:00",
+      "readAt": "2026-12-26T16:23:33+02:00",
       "source": "https://goldbullioneg.com/",
       "label": "سعر جرام عيار ٢١ بالدولار كما ينشره الموقع (جدول «مقيم بالخارج»)"
     }
@@ -209,18 +209,18 @@
   "silver925": 71.8,
   "silverQuarterKilo": "—",
   "silverHalfKilo": "—",
-  "silverUpdatedAt": "2026-12-26T15:37:07+02:00",
+  "silverUpdatedAt": "2026-12-26T16:23:35+02:00",
   "silverStale": false,
   "silverSource": "https://goldbullioneg.com/wp-json/gbs/silverPrices?country=EG",
   "silver": {
-    "readAt": "2026-12-26T15:37:07+02:00",
+    "readAt": "2026-12-26T16:23:35+02:00",
     "source": "https://goldbullioneg.com/wp-json/gbs/silverPrices?country=EG",
     "note": "أسعار الفضة المنشورة على جولد بيليون. ربع ونصف الكيلو مش منشورين كسعر سوق فمكانهم «—». مفيش أي رقم محسوب.",
     "items": {
       "999_swissri": {
         "sell": 77.5,
         "buy": 73.5,
-        "readAt": "2026-12-26T15:37:07+02:00",
+        "readAt": "2026-12-26T16:23:35+02:00",
         "source": "https://goldbullioneg.com/wp-json/gbs/silverPrices?country=EG",
         "label": "فضة ٩٩٩ سويسري — سعر منشور على جولد بيليون (جرام)",
         "published_as": "999 سويسري"
@@ -228,7 +228,7 @@
       "999_masri": {
         "sell": 75.5,
         "buy": 71.5,
-        "readAt": "2026-12-26T15:37:07+02:00",
+        "readAt": "2026-12-26T16:23:35+02:00",
         "source": "https://goldbullioneg.com/wp-json/gbs/silverPrices?country=EG",
         "label": "فضة ٩٩٩ مصري — سعر منشور على جولد بيليون (جرام)",
         "published_as": "999 مصري"
@@ -236,7 +236,7 @@
       "925": {
         "sell": 71.8,
         "buy": 68.2,
-        "readAt": "2026-12-26T15:37:07+02:00",
+        "readAt": "2026-12-26T16:23:35+02:00",
         "source": "https://goldbullioneg.com/wp-json/gbs/silverPrices?country=EG",
         "label": "فضة عيار ٩٢٥ — سعر منشور على جولد بيليون (جرام)",
         "published_as": "عيار 925"
@@ -244,7 +244,7 @@
       "800": {
         "sell": 62.1,
         "buy": 59.1,
-        "readAt": "2026-12-26T15:37:07+02:00",
+        "readAt": "2026-12-26T16:23:35+02:00",
         "source": "https://goldbullioneg.com/wp-json/gbs/silverPrices?country=EG",
         "label": "فضة عيار ٨٠٠ — سعر منشور على جولد بيليون (جرام)",
         "published_as": "عيار 800"
@@ -252,7 +252,7 @@
       "ounceUsd": {
         "sell": 42.6,
         "buy": 42.1,
-        "readAt": "2026-12-26T15:37:07+02:00",
+        "readAt": "2026-12-26T16:23:35+02:00",
         "source": "https://goldbullioneg.com/wp-json/gbs/silverPrices?country=EG",
         "label": "أونصة الفضة بالدولار — منشورة على جولد بيليون",
         "published_as": "الاونصة"
@@ -268,7 +268,7 @@
     "company": "BTC",
     "company_ar": "بي تي سي — Bullion Trading Center",
     "note": "السعر هنا سعر منتج شركة BTC نفسه: سعر جرام العيار المنشور + مصنعية الشركة + الكاش باك المنشور. مش سعر سوق عام للوزن، ومش سعر سبيكة مجهولة المصدر. «—» يعني الشركة مش ناشرة سعر للوزن ده.",
-    "readAt": "2026-12-26T15:37:36+02:00",
+    "readAt": "2026-12-26T16:23:35+02:00",
     "source": "https://goldbullioneg.com/أسعار-السبائك-والعملات/",
     "source_note": "الصفحة دي بتحسب من سعر الجرام المنشور على جولد بيليون نفسه، فالأرقام متوافقة مع gold24/gold21. كتالوج الشركات (bullion-company/btc) بيعرض أسعار أعلى على نفس المنتجات، فمش مستخدم.",
     "products": [
@@ -285,7 +285,7 @@
         "cashback_per_gram": 8.0,
         "difference_vs_market": 157.0,
         "source": "https://goldbullioneg.com/أسعار-السبائك-والعملات/",
-        "readAt": "2026-12-26T15:37:36+02:00",
+        "readAt": "2026-12-26T16:23:35+02:00",
         "label": "سبيكة ١ جم — عيار 24 — سعر منتج شركة BTC (سعر الجرام + مصنعية الشركة) مش سعر سوق عام للوزن"
       },
       {
@@ -301,7 +301,7 @@
         "cashback_per_gram": 28.5,
         "difference_vs_market": 266.25,
         "source": "https://goldbullioneg.com/أسعار-السبائك-والعملات/",
-        "readAt": "2026-12-26T15:37:36+02:00",
+        "readAt": "2026-12-26T16:23:35+02:00",
         "label": "سبيكة ٢٫٥ جم — عيار 24 — سعر منتج شركة BTC (سعر الجرام + مصنعية الشركة) مش سعر سوق عام للوزن"
       },
       {
@@ -317,7 +317,7 @@
         "cashback_per_gram": 28.5,
         "difference_vs_market": 407.5,
         "source": "https://goldbullioneg.com/أسعار-السبائك-والعملات/",
-        "readAt": "2026-12-26T15:37:36+02:00",
+        "readAt": "2026-12-26T16:23:35+02:00",
         "label": "سبيكة ٥ جم — عيار 24 — سعر منتج شركة BTC (سعر الجرام + مصنعية الشركة) مش سعر سوق عام للوزن"
       },
       {
@@ -333,7 +333,7 @@
         "cashback_per_gram": 28.5,
         "difference_vs_market": 785.0,
         "source": "https://goldbullioneg.com/أسعار-السبائك-والعملات/",
-        "readAt": "2026-12-26T15:37:36+02:00",
+        "readAt": "2026-12-26T16:23:35+02:00",
         "label": "سبيكة ١٠ جم — عيار 24 — سعر منتج شركة BTC (سعر الجرام + مصنعية الشركة) مش سعر سوق عام للوزن"
       },
       {
@@ -349,7 +349,7 @@
         "cashback_per_gram": 28.5,
         "difference_vs_market": 1530.0,
         "source": "https://goldbullioneg.com/أسعار-السبائك-والعملات/",
-        "readAt": "2026-12-26T15:37:36+02:00",
+        "readAt": "2026-12-26T16:23:35+02:00",
         "label": "سبيكة ٢٠ جم — عيار 24 — سعر منتج شركة BTC (سعر الجرام + مصنعية الشركة) مش سعر سوق عام للوزن"
       },
       {
@@ -365,7 +365,7 @@
         "cashback_per_gram": 28.5,
         "difference_vs_market": 2223.65,
         "source": "https://goldbullioneg.com/أسعار-السبائك-والعملات/",
-        "readAt": "2026-12-26T15:37:36+02:00",
+        "readAt": "2026-12-26T16:23:35+02:00",
         "label": "سبيكة أونصة ٣١٫١ جم — عيار 24 — سعر منتج شركة BTC (سعر الجرام + مصنعية الشركة) مش سعر سوق عام للوزن"
       },
       {
@@ -381,7 +381,7 @@
         "cashback_per_gram": 29.0,
         "difference_vs_market": 3650.0,
         "source": "https://goldbullioneg.com/أسعار-السبائك-والعملات/",
-        "readAt": "2026-12-26T15:37:36+02:00",
+        "readAt": "2026-12-26T16:23:35+02:00",
         "label": "سبيكة ٥٠ جم — عيار 24 — سعر منتج شركة BTC (سعر الجرام + مصنعية الشركة) مش سعر سوق عام للوزن"
       },
       {
@@ -397,7 +397,7 @@
         "cashback_per_gram": 28.5,
         "difference_vs_market": 7150.0,
         "source": "https://goldbullioneg.com/أسعار-السبائك-والعملات/",
-        "readAt": "2026-12-26T15:37:36+02:00",
+        "readAt": "2026-12-26T16:23:35+02:00",
         "label": "سبيكة ١٠٠ جم — عيار 24 — سعر منتج شركة BTC (سعر الجرام + مصنعية الشركة) مش سعر سوق عام للوزن"
       },
       {
@@ -413,7 +413,7 @@
         "cashback_per_gram": 24.0,
         "difference_vs_market": 166.0,
         "source": "https://goldbullioneg.com/أسعار-السبائك-والعملات/",
-        "readAt": "2026-12-26T15:37:36+02:00",
+        "readAt": "2026-12-26T16:23:35+02:00",
         "label": "ربع جنيه ٢ جم — عيار 21 — سعر منتج شركة BTC (سعر الجرام + مصنعية الشركة) مش سعر سوق عام للوزن"
       },
       {
@@ -429,7 +429,7 @@
         "cashback_per_gram": 24.0,
         "difference_vs_market": 312.0,
         "source": "https://goldbullioneg.com/أسعار-السبائك-والعملات/",
-        "readAt": "2026-12-26T15:37:36+02:00",
+        "readAt": "2026-12-26T16:23:35+02:00",
         "label": "نصف جنيه ٤ جم — عيار 21 — سعر منتج شركة BTC (سعر الجرام + مصنعية الشركة) مش سعر سوق عام للوزن"
       },
       {
@@ -445,7 +445,7 @@
         "cashback_per_gram": 24.0,
         "difference_vs_market": 584.0,
         "source": "https://goldbullioneg.com/أسعار-السبائك-والعملات/",
-        "readAt": "2026-12-26T15:37:36+02:00",
+        "readAt": "2026-12-26T16:23:35+02:00",
         "label": "جنيه ذهب ٨ جم — عيار 21 — سعر منتج شركة BTC (سعر الجرام + مصنعية الشركة) مش سعر سوق عام للوزن"
       }
     ],
@@ -458,7 +458,7 @@
         "cashback_per_gram": 8.0,
         "resale": 6419.0,
         "source": "https://goldbullioneg.com/أسعار-السبائك-والعملات/",
-        "readAt": "2026-12-26T15:37:36+02:00",
+        "readAt": "2026-12-26T16:23:35+02:00",
         "currency": "EGP"
       },
       "2.5g": {
@@ -469,7 +469,7 @@
         "cashback_per_gram": 28.5,
         "resale": 16098.75,
         "source": "https://goldbullioneg.com/أسعار-السبائك-والعملات/",
-        "readAt": "2026-12-26T15:37:36+02:00",
+        "readAt": "2026-12-26T16:23:35+02:00",
         "currency": "EGP"
       },
       "5g": {
@@ -480,7 +480,7 @@
         "cashback_per_gram": 28.5,
         "resale": 32197.5,
         "source": "https://goldbullioneg.com/أسعار-السبائك-والعملات/",
-        "readAt": "2026-12-26T15:37:36+02:00",
+        "readAt": "2026-12-26T16:23:35+02:00",
         "currency": "EGP"
       },
       "10g": {
@@ -491,7 +491,7 @@
         "cashback_per_gram": 28.5,
         "resale": 64395.0,
         "source": "https://goldbullioneg.com/أسعار-السبائك-والعملات/",
-        "readAt": "2026-12-26T15:37:36+02:00",
+        "readAt": "2026-12-26T16:23:35+02:00",
         "currency": "EGP"
       },
       "20g": {
@@ -502,7 +502,7 @@
         "cashback_per_gram": 28.5,
         "resale": 128790.0,
         "source": "https://goldbullioneg.com/أسعار-السبائك-والعملات/",
-        "readAt": "2026-12-26T15:37:36+02:00",
+        "readAt": "2026-12-26T16:23:35+02:00",
         "currency": "EGP"
       },
       "31.1g": {
@@ -513,7 +513,7 @@
         "cashback_per_gram": 28.5,
         "resale": 200268.45,
         "source": "https://goldbullioneg.com/أسعار-السبائك-والعملات/",
-        "readAt": "2026-12-26T15:37:36+02:00",
+        "readAt": "2026-12-26T16:23:35+02:00",
         "currency": "EGP"
       },
       "50g": {
@@ -524,7 +524,7 @@
         "cashback_per_gram": 29.0,
         "resale": 322000.0,
         "source": "https://goldbullioneg.com/أسعار-السبائك-والعملات/",
-        "readAt": "2026-12-26T15:37:36+02:00",
+        "readAt": "2026-12-26T16:23:35+02:00",
         "currency": "EGP"
       },
       "100g": {
@@ -535,7 +535,7 @@
         "cashback_per_gram": 28.5,
         "resale": 643950.0,
         "source": "https://goldbullioneg.com/أسعار-السبائك-والعملات/",
-        "readAt": "2026-12-26T15:37:36+02:00",
+        "readAt": "2026-12-26T16:23:35+02:00",
         "currency": "EGP"
       },
       "250g": "—",
@@ -551,7 +551,7 @@
         "cashback_per_gram": 24.0,
         "resale": 11268.0,
         "source": "https://goldbullioneg.com/أسعار-السبائك-والعملات/",
-        "readAt": "2026-12-26T15:37:36+02:00",
+        "readAt": "2026-12-26T16:23:35+02:00",
         "currency": "EGP"
       },
       "4g": {
@@ -562,7 +562,7 @@
         "cashback_per_gram": 24.0,
         "resale": 22536.0,
         "source": "https://goldbullioneg.com/أسعار-السبائك-والعملات/",
-        "readAt": "2026-12-26T15:37:36+02:00",
+        "readAt": "2026-12-26T16:23:35+02:00",
         "currency": "EGP"
       },
       "8g": {
@@ -573,7 +573,7 @@
         "cashback_per_gram": 24.0,
         "resale": 45072.0,
         "source": "https://goldbullioneg.com/أسعار-السبائك-والعملات/",
-        "readAt": "2026-12-26T15:37:36+02:00",
+        "readAt": "2026-12-26T16:23:35+02:00",
         "currency": "EGP"
       },
       "20g": "—",
@@ -606,7 +606,7 @@
       "cashback_per_gram": 8.0,
       "resale": 6419.0,
       "source": "https://goldbullioneg.com/أسعار-السبائك-والعملات/",
-      "readAt": "2026-12-26T15:37:36+02:00",
+      "readAt": "2026-12-26T16:23:35+02:00",
       "currency": "EGP"
     },
     "2.5g": {
@@ -617,7 +617,7 @@
       "cashback_per_gram": 28.5,
       "resale": 16098.75,
       "source": "https://goldbullioneg.com/أسعار-السبائك-والعملات/",
-      "readAt": "2026-12-26T15:37:36+02:00",
+      "readAt": "2026-12-26T16:23:35+02:00",
       "currency": "EGP"
     },
     "5g": {
@@ -628,7 +628,7 @@
       "cashback_per_gram": 28.5,
       "resale": 32197.5,
       "source": "https://goldbullioneg.com/أسعار-السبائك-والعملات/",
-      "readAt": "2026-12-26T15:37:36+02:00",
+      "readAt": "2026-12-26T16:23:35+02:00",
       "currency": "EGP"
     },
     "10g": {
@@ -639,7 +639,7 @@
       "cashback_per_gram": 28.5,
       "resale": 64395.0,
       "source": "https://goldbullioneg.com/أسعار-السبائك-والعملات/",
-      "readAt": "2026-12-26T15:37:36+02:00",
+      "readAt": "2026-12-26T16:23:35+02:00",
       "currency": "EGP"
     },
     "20g": {
@@ -650,7 +650,7 @@
       "cashback_per_gram": 28.5,
       "resale": 128790.0,
       "source": "https://goldbullioneg.com/أسعار-السبائك-والعملات/",
-      "readAt": "2026-12-26T15:37:36+02:00",
+      "readAt": "2026-12-26T16:23:35+02:00",
       "currency": "EGP"
     },
     "31.1g": {
@@ -661,7 +661,7 @@
       "cashback_per_gram": 28.5,
       "resale": 200268.45,
       "source": "https://goldbullioneg.com/أسعار-السبائك-والعملات/",
-      "readAt": "2026-12-26T15:37:36+02:00",
+      "readAt": "2026-12-26T16:23:35+02:00",
       "currency": "EGP"
     },
     "50g": {
@@ -672,7 +672,7 @@
       "cashback_per_gram": 29.0,
       "resale": 322000.0,
       "source": "https://goldbullioneg.com/أسعار-السبائك-والعملات/",
-      "readAt": "2026-12-26T15:37:36+02:00",
+      "readAt": "2026-12-26T16:23:35+02:00",
       "currency": "EGP"
     },
     "100g": {
@@ -683,7 +683,7 @@
       "cashback_per_gram": 28.5,
       "resale": 643950.0,
       "source": "https://goldbullioneg.com/أسعار-السبائك-والعملات/",
-      "readAt": "2026-12-26T15:37:36+02:00",
+      "readAt": "2026-12-26T16:23:35+02:00",
       "currency": "EGP"
     },
     "250g": "—",
