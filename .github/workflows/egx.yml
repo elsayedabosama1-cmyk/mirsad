@@ -2,9 +2,11 @@ name: egx-indices
 on:
   schedule:
     # كل ٣٠ دقيقة من ١٠:٠٠ لـ١٤:٣٠ بتوقيت القاهرة (UTC+2) = ٨:٠٠–١٢:٣٠ UTC
-    - cron: '*/30 8-12 * * 0-4'
+    # الكرون على كل الأيام، وفلتر أيام التداول جوه الـjob (بوابة الأحد–الخميس تحت)
+    # عشان الجدولة ما تقفش لما اليوم يكون محدد في الكرون.
+    - cron: '*/30 8-12 * * *'
     # قراءة بعد الإغلاق: ١٥:٠٠ القاهرة = ١٣:٠٠ UTC
-    - cron: '0 13 * * 0-4'
+    - cron: '0 13 * * *'
   workflow_dispatch:
 permissions:
   contents: write
@@ -22,6 +24,15 @@ jobs:
           python-version: '3.12'
       - name: Fetch and commit indices with conflict-safe retries
         run: |
+          # بوابة أيام التداول: البورصة المصرية بتشتغل الأحد–الخميس.
+          # بتتطبق على الجدولة بس — التشغيل اليدوي بيقرا في أي وقت.
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            d=$(TZ=Africa/Cairo date +%u)   # ١=الاثنين … ٧=الأحد، ٥=جمعة ٦=سبت
+            if [ "$d" = "5" ] || [ "$d" = "6" ]; then
+              echo "النهارده يوم $d — السوق مقفول، مفيش قراءة."
+              exit 0
+            fi
+          fi
           git config user.name "egx-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           for i in 1 2 3 4; do
