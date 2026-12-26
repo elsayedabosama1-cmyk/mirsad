@@ -1,25 +1,22 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-gold.py — مصدر أسعار الذهب المحلي لمنصة مِرصد.
+gold.py — مصدر أسعار الذهب والفضة المحلي لمنصة مِرصد.
 
-بيسحب نفس الأرقام من مصدرين مستقلين:
+المصادر (بعد قرار المالك ٢٦ ديسمبر ٢٠٢٦ — مصدر واحد للأسعار + مصدر تأكيد):
   1) جولد بيليون: https://goldbullioneg.com/wp-json/gbs/prices  (JSON رسمي للصفحة)
-  2) الذهب اليوم: https://dahabalyoum.com/prices/gold/eg/  (صفحة مصر، تحديث كل ساعة)
+     — المصدر الأساسي الوحيد للعيارات ٢٤ و٢١ و١٨ والجنيه والفضة.
+  2) جراماتي: https://api.gramaty.app/v1/latest.json  — مصدر تأكيد مستقل، مش بديل.
+  3) BTC (منتجات السبائك والعملات) من جدول مقارنة الشركات على جولد بيليون.
 
-القاعدة: الرقم المكتوب هو نفس آخر صف محفوظ في data/gold-readings.json — نفس
-الصف اللي صفحة السوق بتقرا منه، فالرقم واحد على الصفحتين بالبناء مش بالتصادف. لو الصف
-أقدم من READINGS_MAX_AGE_MIN دقيقة، ساعتها بس بنقرا جولد بيليون قراءة جديدة.
-الكتابة بتحصل دايمًا — اختلاف المصدرين مش سبب لوقف الكتابة. الفرق مع الذهب اليوم بيتحسب ويتخزن في gaps، وقرار التأكيد على
-النسبة: فرق لحد CONFIRM_TOLERANCE_PCT (٠.٥٪) = فرق محلات طبيعي فـ confirmed=true،
-والفرق الأكبر = confirmed=false مع سبب واضح في unconfirmed_reason والفرق في
-mismatches. ممنوع متوسط صامت، وممنوع رقم من مصدر واحد يتقدم على إنه مؤكد من اتنين.
-الكتابة بتتوقف بس لو المصدر الأساسي نفسه فشل — عشان مايتكتبش ملف بأرقام ناقصة.
+القاعدة: كل رقم مكتوب هو رقم منشور من مصدره — مفيش أي رقم محسوب. الرقم بيتأكد لما
+جولد بيليون وجراماتي يتفقوا في حدود CONFIRM_TOLERANCE_PCT (٠.٥٪) على كل العيارات؛
+لو خالفوا أو جراماتي مش متاح confirmed=false مع سبب في unconfirmed_reason والفرق في
+mismatches. ممنوع متوسط صامت.
 
 الاستخدام:
   python3 scripts/gold.py --print
   python3 scripts/gold.py --out data/gold.json
-  python3 scripts/gold.py --out data/gold.json --only-if-changed
 """
 
 import argparse
@@ -34,11 +31,8 @@ import urllib.request
 
 TZ = dt.timezone(dt.timedelta(hours=2))
 BULLION_URL = 'https://goldbullioneg.com/wp-json/gbs/prices'
-DAHAB_URL = 'https://dahabalyoum.com/prices/gold/eg/'
-# الـAPI بيرجّع JSON نضيف بدل قراءة جدول الصفحة. بيفضل قراءة الصفحة كاحتياطي.
-DAHAB_API = 'https://dahabalyoum.com/wp-json/pm/v1/prices/current?country=EG'
 # مصدر تأكيد مستقل (مش بديل): جراماتي — أسعار سوق الصاغة المصري، مجاني بدون مفتاح.
-# بيستخدم لتأكيد أرقام جولد بيليون لما الذهب اليوم يوقف.
+# بيستخدم لتأكيد أرقام جولد بيليون — هو مصدر التأكيد الوحيد.
 GRAMATY_URL = 'https://api.gramaty.app/v1/latest.json'
 # جولد بيليون بقى بيرد ٢٠٤ بجسم فاضي على أي UA بيعرّف نفسه بوت (٢٤ ديسمبر)،
 # والـUA ده متصفح عادي كامل — قرار المالك بعد ما الحجب وقف الأسعار. الطلبات
@@ -50,24 +44,10 @@ UA = ('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 '
 # جولد بيليون. لحد السقف ده الرقم confirmed=true؛ فوقه confirmed=false والسبب
 # بيتكتب في unconfirmed_reason والفرق في mismatches — والملف بيتكتب في الحالتين.
 CONFIRM_TOLERANCE_PCT = 0.5
-# مقارنة عادلة: لو قراءة المصدر التاني أقدم من كده، بنعيد قراءتها الأول. الفرق في
-# التوقيت مش خلاف سعر، فمابيتحسبش عدم تأكيد — بيتسجل إن المصدر واقف وبيتبلّغ عنه.
-SECONDARY_MAX_LAG_MIN = 10
-# أقصى عمر مقبول للمصدر الأساسي (الذهب اليوم) قبل ما نعتبره واقف ونرجع لجولد بيليون.
-PRIMARY_MAX_AGE_MIN = 45
 # أقصى عمر لـcheckedAt قبل ما نكتب الملف من غير تغيير في الأرقام (يخلي طابع
 # الفحص حديث من غير كوميت كل نص ساعة).
 CHECKED_AT_MAX_AGE_MIN = 45
 
-# نقطة القراءات: نفس المصدر اللي market.html بيقرا منه. بناخد آخر صف محفوظ
-# منها بدل قراءة مستقلة، عشان رقم الذهب على الرئيسية والسوق يبقى واحد.
-# القراءات من الملف الثابت في نفس المستودع (بيتولّد من gold-readings.yml) — صفر طلبات على D1.
-READINGS_FILE = 'data/gold-readings.json'
-# لو آخر صف أقدم من كده، بنقرا المصدر قراءة جديدة (الصفوف بتتحدث كل نص ساعة).
-READINGS_MAX_AGE_MIN = 45
-GOLD_IDS = {'24': 'GOLD24K-EGP', '22': 'GOLD22K-EGP', '21': 'GOLD21K-EGP',
-            '18': 'GOLD18K-EGP', '14': 'GOLD14K-EGP'}
-POUND_ID = 'GOLDPOUND-EGP'
 
 # مفاتيح العيارات في المخرجات، ووصف المصدر لكل واحد
 # قرار المالك ٢٤ ديسمبر: العيارات المعروضة ٢٤ و٢١ و١٨ بس (مصر مش بتتعامل بعيار ٢٢)،
@@ -226,7 +206,7 @@ def silver_prices():
             last = exc
             data = None
             if attempt < 2:
-                time.sleep(6)
+                time.sleep(8 if attempt == 0 else 20)
     if data is None:
         out['error'] = 'fetch: %s' % last
         return out
@@ -374,276 +354,74 @@ def _flat(page):
     return re.sub(r'\|+', '|', t)
 
 
-def dahabalyoum():
-    """أسعار الذهب اليوم من جدول صفحة مصر: العمود الأول شراء والتاني بيع."""
-    page = fetch(DAHAB_URL)
-    flat = _flat(page)
-    # جدول الأعيرة بس: بنقطع عند قسم السبائك عشان ما نقراش صفوف تانية بنفس الاسم
-    cut = flat.find('سبائك الذهب')
-    table = flat[:cut] if cut > 0 else flat
-    out = {'karats': {}, 'pound': None, 'updated': None}
-    m = re.search(r'آخر تحديث:?\s*\|?\s*(20\d\d-\d\d-\d\d[ T]\d\d:\d\d(:\d\d)?)', flat)
-    if m:
-        out['updated'] = m.group(1).replace(' ', 'T')
-    for k in KARATS:
-        mm = re.search(r'سعر الذهب عيار\s*' + k + r'\s*اليوم[^|]*\|([^|]*)\|([^|]*)', table)
-        if not mm:
-            continue
-        nums = [to_int(x) for x in re.findall(r'[\d,\.]+', mm.group(1) + ' ' + mm.group(2))]
-        nums = [n for n in nums if n]
-        if len(nums) >= 2:
-            out['karats'][k] = {'buy': nums[0], 'sell': nums[1]}
-    mp = re.search(r'سعر الجنيه الذهب اليوم في مصر\|([^|]*)\|([^|]*)', table)
-    if mp:
-        nums = [to_int(x) for x in re.findall(r'[\d,\.]+', mp.group(1) + ' ' + mp.group(2))]
-        nums = [n for n in nums if n]
-        if len(nums) >= 2:
-            out['pound'] = {'buy': nums[0], 'sell': nums[1]}
-    return out
-
-
-def dahabalyoum_api():
-    """أسعار الذهب اليوم من الـAPI: rows فيها 24 و21 و18 بـbuy/sell.
-
-    أي صف is_fallback=true بيتشال: الرقم مش متأكد، فما نبناش عليه تأكيد.
-    بيرجع None لو الشكل مش متوقع، عشان المسار الاحتياطي (الصفحة) يشتغل.
-    """
-    try:
-        data = json.loads(fetch(DAHAB_API))
-    except Exception:  # noqa: BLE001
-        return None
-    gold = ((data or {}).get('data') or {}).get('gold') or {}
-    rows = gold.get('rows')
-    if not isinstance(rows, list) or not rows:
-        return None
-    out = {'karats': {}, 'pound': None, 'updated': None, 'fallback_rows': [], 'source': 'api',
-           'server_stamp': gold.get('timestamp_utc')}
-    for row in rows:
-        if not isinstance(row, dict):
-            continue
-        key = str(row.get('key') or '').strip()
-        if key in KARATS:
-            if row.get('is_fallback'):
-                out['fallback_rows'].append(key)
-                continue
-            sell, buy = to_int(row.get('sell')), to_int(row.get('buy'))
-            if sell is None:
-                continue
-            out['karats'][key] = {'sell': sell, 'buy': buy}
-            upd = str(row.get('updated_at') or '').strip()
-            if upd and not out['updated']:
-                out['updated'] = upd.replace(' ', 'T')
-    return out
-
-
-def _stamp(value):
-    """وقت من نص ISO (Z أو +02:00 أو من غير منطقة) — None لو مش مفهوم."""
-    try:
-        t = dt.datetime.fromisoformat(str(value or '').replace('Z', '+00:00'))
-    except ValueError:
-        return None
-    return t if t.tzinfo else t.replace(tzinfo=TZ)
-
-
-def _stamp_age(value, now):
-    """عمر قراءة بالدقايق من نص وقت (None لو مش مفهوم)."""
-    t = _stamp(value)
-    if t is None:
-        return None
-    return (now - t).total_seconds() / 60.0
-
-
-def readings_row():
-    """آخر صف ذهب محفوظ في نقطة القراءات، بشكل يشبه مخرجات bullion().
-
-    بيرجع (doc, وقت الرصد) أو (None, None) لو الصفوف ناقصة أو الوقت مش مفهوم.
-    """
-    data = json.load(open(READINGS_FILE, encoding='utf-8'))
-    rows = {}
-    for r in (data or {}).get('latest') or []:
-        if isinstance(r, dict) and r.get('instrument_id'):
-            rows[str(r['instrument_id'])] = r
-    karats, stamps = {}, []
-    for k, iid in GOLD_IDS.items():
-        r = rows.get(iid)
-        if not r:
-            continue
-        try:
-            val = int(round(float(r.get('value'))))
-        except (TypeError, ValueError):
-            continue
-        if val <= 0:
-            continue
-        karats[k] = {'sell': val, 'buy': None}
-        stamps.append(r.get('observed_at'))
-    if len(karats) < len(GOLD_IDS):
-        return None, None
-    stamp = None
-    for s in stamps:
-        t = _stamp(s)
-        if t and (stamp is None or t > stamp):
-            stamp = t
-    if stamp is None:
-        return None, None
-    out = {'karats': karats, 'pound': None, 'usd': None, 'ounce': None}
-    pr = rows.get(POUND_ID)
-    if pr:
-        try:
-            out['pound'] = {'sell': int(round(float(pr.get('value')))), 'buy': None}
-        except (TypeError, ValueError):
-            pass
-    if out['pound'] is None and karats.get('21'):
-        # نفس طريقة صفحة السوق لما الصف مش موجود: ٨ جرام × عيار ٢١
-        out['pound'] = {'sell': karats['21']['sell'] * 8, 'buy': None}
-    xu, us = rows.get('XAU-USD-OZ'), rows.get('USD-EGP')
-    if xu:
-        try:
-            out['ounce'] = {'sell': float(xu.get('value')), 'buy': None}
-        except (TypeError, ValueError):
-            pass
-    if us:
-        try:
-            out['usd'] = {'sell': float(us.get('value')), 'buy': None}
-        except (TypeError, ValueError):
-            pass
-    return out, stamp
-
-
 def build():
     now = dt.datetime.now(TZ)
     read_at = now.replace(microsecond=0).isoformat()
     errors, notes = [], []
 
-    # سلسلة المصادر (قرار المالك ٢٤ ديسمبر ٢٠٢٦): الذهب اليوم أساسي للعيارات اللي
-    # بينشرها (٢٤ و٢١ و١٨)، وجولد بيليون مصدر ٢٢ و١٤ والجنيه دايمًا + الاحتياطي
-    # لكل العيارات. لو المصدر الأساسي واقف أو مش مقروء: الأرقام من جولد بيليون
-    # وconfirmed=false مع سبب واضح — ممنوع نعلن تأكيد على مقارنة بصف قديم.
-    primary, primary_via, primary_stamp, primary_age = None, None, None, None
-    try:
-        primary = dahabalyoum_api()
-        primary_via = 'api'
-    except Exception as e:  # noqa: BLE001
-        errors.append('dahabalyoum api: %s: %s' % (type(e).__name__, e))
-    if primary is None:
-        try:
-            primary = dahabalyoum()
-            primary_via = 'page'
-            notes.append('الذهب اليوم: قراءة الصفحة (الـAPI مش متاح أو شكله اتغير)')
-        except Exception as e:  # noqa: BLE001
-            errors.append('dahabalyoum: %s: %s' % (type(e).__name__, e))
-    if primary and primary.get('fallback_rows'):
-        notes.append('الذهب اليوم: صفوف is_fallback اتشالت (%s) — الرقم مش متأكد'
-                     % ', '.join(primary['fallback_rows']))
-    if primary:
-        primary_age = _stamp_age(primary.get('updated'), now)
-        if primary_age is not None and primary_age > PRIMARY_MAX_AGE_MIN:
-            # إعادة قراءة مرة قبل الحكم إنه واقف (تأخير مش خلاف)
-            try:
-                again = dahabalyoum_api() if primary_via == 'api' else dahabalyoum()
-                again_age = _stamp_age((again or {}).get('updated'), now)
-                if again and again_age is not None and again_age < primary_age:
-                    primary, primary_age = again, again_age
-            except Exception:  # noqa: BLE001
-                pass
-    primary_ok = bool(primary) and (primary_age is None or primary_age <= PRIMARY_MAX_AGE_MIN)
-    if primary and not primary_ok:
-        notes.append('الذهب اليوم واقف من %d دقيقة — المصدر الأساسي مش متاح، والأرقام من جولد بيليون'
-                     % int(primary_age or 0))
-    elif not primary:
-        notes.append('الذهب اليوم مش مقروء — المصدر الأساسي مش متاح، والأرقام من جولد بيليون')
-
+    # المصدر الأساسي الوحيد للأسعار: جولد بيليون. جراماتي مصدر تأكيد مستقل.
+    # (قرار المالك ٢٦ ديسمبر ٢٠٢٦: مصدر واحد للأسعار ومصدر تأكيد مستقل.)
     gb = None
     try:
         gb = bullion()
     except Exception as e:  # noqa: BLE001
         errors.append('bullion: %s: %s' % (type(e).__name__, e))
-
-    # مصدر التأكيد: فشله مش خطأ في الأرقام (جولد بيليون لسه بيقرا)، بس بيتسجل.
     gm = None
     try:
         gm = gramaty()
     except Exception as e:  # noqa: BLE001
         notes.append('جراماتي (مصدر التأكيد) مش مقروء: %s: %s' % (type(e).__name__, e))
 
-    price_source = 'dahabalyoum' if primary_ok else 'bullion-live'
-    primary_stamp = (primary or {}).get('updated') if primary_ok else None
-
-    PRIMARY_KARATS = ('24', '21', '18')
+    price_source = 'bullion-live'
     karats, mismatches, single_source, source_lag, gaps, reasons = {}, [], [], [], [], []
-    secondary_ok = []
-    stale_check, field_sources = [], {}
+    confirmed_fields, field_sources = [], {}
     for k in KARATS:
-        p = (primary or {}).get('karats', {}).get(k) if (primary_ok and k in PRIMARY_KARATS) else None
         b = (gb or {}).get('karats', {}).get(k)
-        # حرس على القراءة: فرق أكبر من ١٥٪ معناه خطأ في التحليل مش خلاف سوقي
-        if p and b and b.get('sell') and abs(p['sell'] - b['sell']) / p['sell'] > 0.15:
-            notes.append('جولد بيليون: قراءة عيار %s مش منطقية (%s) — اتجاهلت' % (k, b['sell']))
-            b = None
-        if p is None and b is None:
+        if b is None:
             karats[k] = None
             field_sources[k] = None
             continue
-        if p is not None and b is not None:
-            gap_egp = p['sell'] - b['sell']
-            gap_pct = abs(gap_egp) / p['sell'] * 100 if p.get('sell') else None
-            ok = gap_pct is not None and gap_pct <= CONFIRM_TOLERANCE_PCT
-            karats[k] = {'sell': p['sell'], 'buy': p.get('buy'), 'confirmed': ok}
-            field_sources[k] = 'dahabalyoum'
-            row = {'field': 'karat ' + k, 'primary': p, 'secondary': b,
-                   'bullion': b, 'dahabalyoum': p,
-                   'gap_egp': gap_egp,
-                   'gap_pct': round(gap_pct, 3) if gap_pct is not None else None}
+        g = ((gm or {}).get('karats') or {}).get(k)
+        gv = (g or {}).get('buy')
+        if gv and b.get('sell'):
+            gap_egp = b['sell'] - gv
+            gap_pct = abs(gap_egp) / gv * 100
+            ok = gap_pct <= CONFIRM_TOLERANCE_PCT
+            row = {'field': 'karat ' + k, 'goldbullioneg': b.get('sell'), 'gramaty': gv,
+                   'gap_egp': gap_egp, 'gap_pct': round(gap_pct, 3), 'confirmed_by': 'gramaty'}
             gaps.append(row)
             if ok:
+                confirmed_fields.append(row['field'])
                 if gap_egp:
                     source_lag.append(dict(row))
+                notes.append('عيار %s: جولد بيليون أكده جراماتي بفرق %.2f٪' % (k, gap_pct))
             else:
                 mismatches.append(dict(row))
-                reasons.append('عيار %s: فرق %.2f٪ بين الذهب اليوم وجولد بيليون (أكبر من %.1f٪)'
-                               % (k, gap_pct or 0, CONFIRM_TOLERANCE_PCT))
+                reasons.append('عيار %s: فرق %.2f٪ بين جولد بيليون وجراماتي (أكبر من %.1f٪)'
+                               % (k, gap_pct, CONFIRM_TOLERANCE_PCT))
+            karats[k] = {'sell': b.get('sell'), 'buy': b.get('buy'), 'confirmed': ok,
+                         'confirmed_by': 'gramaty' if ok else None}
         else:
-            only = p or b
-            who = 'dahabalyoum' if p else 'bullion'
-            # جولد بيليون لوحده: لو جراماتي متاح بيأكده أو يخالفه (نفس قاعدة ٠.٥٪).
-            g = ((gm or {}).get('karats') or {}).get(k)
-            if who == 'bullion' and g and g.get('buy') and only.get('sell'):
-                gap_egp2 = only['sell'] - g['buy']
-                gap_pct2 = abs(gap_egp2) / g['buy'] * 100 if g.get('buy') else None
-                ok2 = gap_pct2 is not None and gap_pct2 <= CONFIRM_TOLERANCE_PCT
-                karats[k] = {'sell': only.get('sell'), 'buy': only.get('buy'), 'confirmed': ok2,
-                             'confirmed_by': 'gramaty' if ok2 else None}
-                field_sources[k] = 'bullion'
-                row2 = {'field': 'karat ' + k, 'primary': only, 'secondary': g,
-                        'bullion': only, 'gramaty': g, 'gap_egp': gap_egp2,
-                        'gap_pct': round(gap_pct2, 3) if gap_pct2 is not None else None,
-                        'confirmed_by': 'gramaty'}
-                gaps.append(row2)
-                if ok2:
-                    secondary_ok.append(dict(row2))
-                    notes.append('عيار %s: جولد بيليون أكده جراماتي بفرق %.2f٪' % (k, gap_pct2 or 0))
-                else:
-                    mismatches.append(dict(row2))
-                    reasons.append('عيار %s: فرق %.2f٪ بين جولد بيليون وجراماتي (أكبر من %.1f٪)'
-                                   % (k, gap_pct2 or 0, CONFIRM_TOLERANCE_PCT))
-                continue
-            karats[k] = {'sell': only.get('sell'), 'buy': only.get('buy'), 'confirmed': False}
-            field_sources[k] = who
-            if who == 'bullion':
-                if primary_ok:
-                    notes.append('عيار %s: الذهب اليوم مش بينشره، فالرقم من جولد بيليون لوحده' % k)
-                    reasons.append('عيار %s: الذهب اليوم مش ناشره — الرقم من جولد بيليون' % k)
-            else:
-                reasons.append('عيار %s: جولد بيليون مش ناشره — الرقم من الذهب اليوم' % k)
-            single_source.append({'field': 'karat ' + k, 'source': who, 'value': only})
+            karats[k] = {'sell': b.get('sell'), 'buy': b.get('buy'), 'confirmed': False}
+            single_source.append({'field': 'karat ' + k, 'source': 'goldbullioneg',
+                                  'value': {'sell': b.get('sell'), 'buy': b.get('buy')}})
+            reasons.append('عيار %s: مصدر واحد بس (جولد بيليون) — جراماتي مش متاح' % k)
+        field_sources[k] = 'bullion'
 
-    # الجنيه الذهب: الذهب اليوم مش بينشره — الرقم من جولد بيليون دايمًا.
     pa = (gb or {}).get('pound')
     if pa:
-        pound = {'sell': pa['sell'], 'buy': pa.get('buy'), 'confirmed': False}
+        gpo = ((gm or {}).get('pound') or {}).get('buy')
+        ok_p = bool(gpo and pa.get('sell')
+                    and abs(pa['sell'] - gpo) / gpo * 100 <= CONFIRM_TOLERANCE_PCT)
+        pound = {'sell': pa['sell'], 'buy': pa.get('buy'), 'confirmed': ok_p,
+                 'confirmed_by': 'gramaty' if ok_p else None}
         field_sources['pound'] = 'bullion'
-        single_source.append({'field': 'pound', 'source': 'bullion',
-                              'value': {'sell': pa.get('sell'), 'buy': pa.get('buy')}})
-        notes.append('الجنيه الذهب: الذهب اليوم مش بينشره، فالرقم من جولد بيليون لوحده')
+        if ok_p:
+            confirmed_fields.append('pound')
+            notes.append('الجنيه الذهب: جولد بيليون أكده جراماتي')
+        else:
+            single_source.append({'field': 'pound', 'source': 'goldbullioneg',
+                                  'value': {'sell': pa.get('sell'), 'buy': pa.get('buy')}})
     else:
         pound = None
         field_sources['pound'] = None
@@ -651,23 +429,14 @@ def build():
 
     if not gb:
         reasons.append('جولد بيليون مش مقروء — مفيش أرقام')
-    secondary_confirms = (not primary_ok) and bool(gb) and gm is not None and all(
-        (karats.get(k) or {}).get('confirmed') for k in PRIMARY_KARATS)
-    if not primary_ok:
-        tail = ' ومطابقة جراماتي، بس المصدر الأساسي واقف' if secondary_confirms else ' ومش مؤكدة من مصدر تاني'
-        if primary:
-            reasons.insert(0, 'المصدر الأساسي (الذهب اليوم) واقف من %d دقيقة — الأرقام من جولد بيليون%s'
-                           % (int(primary_age or 0), tail))
-        else:
-            reasons.insert(0, 'المصدر الأساسي (الذهب اليوم) مش مقروء — الأرقام من جولد بيليون%s' % tail)
     if errors:
         reasons.append('خطأ في القراءة: ' + '; '.join(errors))
 
-    # confirmed=true لما مصدرين مستقلين شغالين يتفقوا (جولد بيليون + جراماتي)، أو لما
-    # المصدر الأساسي نفسه شغال ومتفق. المصدر الأساسي الواقف بيتسجل stale ومش بيوقف
-    # التأكيد لو المصدرين التانيين شغالين ومتفقين.
-    is_confirmed = (not mismatches and not errors and bool(gb) and (primary_ok or secondary_confirms))
-    stamp = (_stamp(primary_stamp) if primary_stamp else None) or now
+    # confirmed=true لما المصدرين الشغالين (جولد بيليون + جراماتي) يتفقوا في حدود
+    # CONFIRM_TOLERANCE_PCT على كل العيارات. مفيش مصدر تالت بيتحسب في التأكيد.
+    is_confirmed = (bool(gb) and gm is not None and not mismatches and not errors
+                    and all((karats.get(k) or {}).get('confirmed') for k in KARATS))
+    stamp = now
     doc = {
         'updated': int(stamp.timestamp() * 1000),
         'updatedAt': stamp.astimezone(TZ).replace(microsecond=0).isoformat(),
@@ -683,61 +452,53 @@ def build():
         'confirmed': is_confirmed,
         'unconfirmed_reason': ((' · '.join(reasons) if reasons else 'الأسعار مش مؤكدة')
                                if not is_confirmed else None),
-        'check': ('fresh' if primary_ok
-                  else ('secondary_confirmed' if secondary_confirms else 'primary_unavailable')),
+        'check': ('fresh' if gb else 'primary_unavailable'),
         # مصادر التأكيد بأسمائها — عشان الملف يقول مين أكد الرقم، مش بس true/false.
-        'confirmed_by': ([n for n in ('dahabalyoum' if primary_ok else None,
-                                      'goldbullioneg' if gb else None,
-                                      'gramaty' if gm is not None else None) if n] if is_confirmed else []),
+        'confirmed_by': ([n for n in ('goldbullioneg' if gb else None,
+                                      'gramaty' if gm is not None else None) if n]
+                         if is_confirmed else []),
         'confirmation': {
-            'rule': 'مصدرين مستقلين شغالين بيتفقوا في حدود CONFIRM_TOLERANCE_PCT — المصدر الأساسي الواقف بيتسجل stale ومش بيوقف التأكيد.',
+            'rule': ('مصدرين مستقلين شغالين بيتفقوا في حدود CONFIRM_TOLERANCE_PCT: '
+                     'جولد بيليون (الأسعار) + جراماتي (المطابقة). مفيش متوسط.'),
             'tolerance_pct': CONFIRM_TOLERANCE_PCT,
             'sources': [s for s in (
-                {'name': 'dahabalyoum', 'url': DAHAB_API, 'read_at': (primary or {}).get('updated'), 'ok': bool(primary_ok)},
-                {'name': 'goldbullioneg', 'url': BULLION_URL, 'read_at': read_at, 'ok': bool(gb)},
-                {'name': 'gramaty', 'url': GRAMATY_URL, 'checked_at': (gm or {}).get('checked_at'), 'ok': gm is not None},
+                {'name': 'goldbullioneg', 'url': BULLION_URL, 'read_at': read_at, 'ok': bool(gb),
+                 'role': 'المصدر الأساسي للأسعار'},
+                {'name': 'gramaty', 'url': GRAMATY_URL, 'checked_at': (gm or {}).get('checked_at'),
+                 'ok': gm is not None, 'role': 'مصدر التأكيد'},
+                {'name': 'BTC', 'url': CMP_URL_AR, 'read_at': read_at, 'ok': True,
+                 'role': 'منتجات السبائك والعملات'},
             ) if s['ok']],
-            'stale_sources': [{'name': 'dahabalyoum', 'url': DAHAB_API,
-                               'last_update': (primary or {}).get('updated'),
-                               'age_minutes': round(primary_age, 1) if primary_age is not None else None,
-                               'role': 'المصدر الأساسي — واقف'}] if (primary and not primary_ok) else [],
+            'confirmed_fields': confirmed_fields,
+            'stale_sources': [],
         },
-        'primary_age_minutes': round(primary_age, 1) if primary_age is not None else None,
+        'primary_age_minutes': None,
         'field_sources': field_sources,
-        'stale_check': stale_check,
+        'stale_check': [],
         'single_source': single_source,
         'gaps': gaps,
         'source_lag': source_lag,
         'sources': {
             'price_source': price_source,
-            'primary': {'name': 'dahabalyoum', 'url': DAHAB_API if primary_via == 'api' else DAHAB_URL,
-                        'via': primary_via, 'updated': (primary or {}).get('updated'),
-                        'server_stamp': (primary or {}).get('server_stamp'),
-                        'ok': primary_ok, 'age_minutes': round(primary_age, 1) if primary_age is not None else None,
-                        # الرد بيرجع 200 ببيانات قديمة = كاش متجمّد، مش المصدر واقع.
-                        'serving_stale_cache': bool(primary) and not primary_ok,
-                        'stale_cache_age_minutes': (round(primary_age, 1)
-                                                    if (primary and not primary_ok and primary_age is not None) else None)},
-            'fallback': {'name': 'goldbullioneg', 'url': BULLION_URL, 'readAt': read_at, 'ok': bool(gb)},
+            'primary': {'name': 'goldbullioneg', 'url': BULLION_URL, 'readAt': read_at,
+                        'ok': bool(gb)},
             'confirmation': {'name': 'gramaty', 'url': GRAMATY_URL, 'ok': gm is not None,
                              'checked_at': (gm or {}).get('checked_at'),
                              'price_changed_at': (gm or {}).get('price_changed_at'),
-                             'confirmed_fields': [r['field'] for r in secondary_ok]},
-            'confirmed_by_secondary': bool(secondary_confirms),
+                             'confirmed_fields': confirmed_fields},
+            'bullion_products': {'name': 'BTC', 'url': CMP_URL_AR, 'readAt': read_at},
+            'confirmed_by_secondary': bool(is_confirmed),
         },
         'details': {k: karats.get(k) for k in KARATS},
         'pound': pound,
         'mismatches': mismatches,
         'notes': notes,
         'errors': errors,
-        'rule': ('المصدر الأساسي هو الذهب اليوم لعيارات ٢٤ و٢١ و١٨، وجولد بيليون مصدر الجنيه '
-                 'دايمًا والاحتياطي لكل العيارات. لو الذهب اليوم واقف (أقدم من PRIMARY_MAX_AGE_MIN) '
-                 'أو مش مقروء: الأرقام من جولد بيليون، وبتتأكد من جراماتي (مصدر مستقل) بنفس قاعدة '
-                 '٠.٥٪ — لو أكدها كلها confirmed=true وconfirmed_by_secondary=true، ولو خالفها '
-                 'confirmed=false والفرق في mismatches. لو جراماتي مش متاح confirmed=false مع سبب. '
-                 'لما المصدرين متاحين، الفرق لحد CONFIRM_TOLERANCE_PCT (٠.٥٪) فرق محلات طبيعي '
-                 'فـconfirmed=true، والأكبر confirmed=false والفرق في mismatches. ممنوع متوسط. '
-                 'field_sources بيقول مصدر كل عيار.'),
+        'rule': ('جولد بيليون هو المصدر الأساسي الوحيد للأسعار (عيارات ٢٤ و٢١ و١٨ + الجنيه). '
+                 'جراماتي مصدر تأكيد مستقل: لو اتفق مع جولد بيليون في حدود CONFIRM_TOLERANCE_PCT '
+                 '(٠.٥٪) على كل العيارات confirmed=true وconfirmed_by=[goldbullioneg, gramaty]. '
+                 'لو خالف أو مش متاح confirmed=false والسبب في unconfirmed_reason والفرق في '
+                 'mismatches/gaps. ممنوع متوسط، ومفيش رقم محسوب.'),
     }
     # ---- الشكل النهائي: أسعار منشورة بس، مفيش حساب ----
     try:
@@ -899,12 +660,7 @@ def main():
                 # الأرقام زي ما هي. updatedAt بتفضل على آخر مرة الأرقام اتغيرت،
                 # وبنكتب الملف مرة واحدة بس في اليوم عشان checkedAt يبقى من
                 # النهارده — مش كوميت كل نص ساعة.
-                # استثناء وضع القراءات: updatedAt وقته وقت الصف نفسه، ولازم يفضل
-                # مطابق للي صفحة السوق بتعرضه — فمابنرجّعوش لقيمة قديمة.
-                if doc.get('price_source') == 'readings':
-                    payload = json.dumps(doc, ensure_ascii=False, indent=2) + '\n'
-                    print('نفس الأرقام — تحديث وقت الصف والفحص عشان يطابق صفحة السوق')
-                else:
+                if True:
                     # الأرقام زي ما هي، بس checkedAt لازم يفضل حديث: صفحة السوق
                     # بتعتبر أي قراءة أقدم من ساعتين «قديم». فبنكتب لما الفحص
                     # يبقى أقدم من CHECKED_AT_MAX_AGE_MIN (٤٥ دقيقة) — كوميت
