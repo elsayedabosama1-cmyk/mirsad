@@ -146,6 +146,58 @@ def gramaty():
     return out
 
 
+BULLION_HOME = 'https://goldbullioneg.com/'
+BULLION_HALF = 'https://goldbullioneg.com/gold-half-pound/'
+BULLION_QUARTER = 'https://goldbullioneg.com/gold-quarter-pound/'
+
+
+def _num(txt):
+    """أول رقم في نص عربي فيه فواصل — None لو مفيش."""
+    m = re.search(r'(\d[\d,]{1,})', txt or '')
+    if not m:
+        return None
+    try:
+        return int(m.group(1).replace(',', ''))
+    except ValueError:
+        return None
+
+
+def bullion_extra():
+    """المنشور على صفحات جولد بيليون: دولار/جرام لعيار ٢١، سبيكة ١٠ جرام، نص وربع الجنيه.
+
+    كل رقم هنا منشور على الصفحة نفسها — مفيش أي حساب عندنا.
+    """
+    now = dt.datetime.now(TZ).replace(microsecond=0).isoformat()
+    out = {'readAt': now, 'usdPerGram21': None, 'bar10g': None, 'half': None, 'quarter': None}
+    try:
+        flat = _flat(fetch(BULLION_HOME))
+        m = re.search(r'الدولار الأمريكي[\s|]*(\d[\d,]*(?:\.\d+)?)', flat)
+        if m:
+            out['usdPerGram21'] = float(m.group(1).replace(',', ''))
+        m = re.search(r'سبيكة ١٠ جرام[\s|]*من[\s|]*(\d[\d,]*)', flat)
+        if m:
+            out['bar10g'] = _num(m.group(1))
+    except Exception:  # noqa: BLE001
+        pass
+    for key, url in (('half', BULLION_HALF), ('quarter', BULLION_QUARTER)):
+        try:
+            flat = _flat(fetch(url))
+            sell = re.search(r'قيمة المعدن[\s|]*\(بيع\)[\s|]*(\d[\d,]*)', flat)
+            buy = re.search(r'قيمة المعدن[\s|]*\(شراء\)[\s|]*(\d[\d,]*)', flat)
+            upd = re.search(r'آخر تحديث:[\s|]*(\d{4})/(\d{2})/(\d{2})[\s|]*(\d{2}:\d{2})', flat)
+            # على جولد بيليون: «شراء» = اللي المشتري بيدفعه (سعر البيع للعميل)، و«بيع» = اللي المحل بيدفعه.
+            if sell and buy:
+                stamp = now
+                if upd:
+                    y, mo, d, hm = upd.groups()
+                    stamp = '%s-%s-%sT%s:00+02:00' % (y, mo, d, hm)
+                out[key] = {'sell': _num(buy.group(1)), 'buy': _num(sell.group(1)),
+                            'readAt': stamp, 'source': url}
+        except Exception:  # noqa: BLE001
+            pass
+    return out
+
+
 def _flat(page):
     t = re.sub(r'<script.*?</script>', ' ', page, flags=re.S)
     t = re.sub(r'<style.*?</style>', ' ', t, flags=re.S)
@@ -563,7 +615,69 @@ def build():
                  'فـconfirmed=true، والأكبر confirmed=false والفرق في mismatches. ممنوع متوسط. '
                  'field_sources بيقول مصدر كل عيار.'),
     }
+    # ---- الشكل النهائي: أسعار منشورة بس، مفيش حساب ----
+    try:
+        extra = bullion_extra()
+    except Exception:  # noqa: BLE001
+        extra = {}
+    bull_read = read_at
+    for k in ('silver999', 'silver925', 'silverQuarterKilo', 'silverHalfKilo',
+              'silverUpdatedAt', 'silverStale', 'silverSource'):
+        doc.pop(k, None)
+    half, quarter = extra.get('half'), extra.get('quarter')
+    doc['goldHalfPound'] = (half or {}).get('sell')
+    doc['goldQuarterPound'] = (quarter or {}).get('sell')
+    doc['usdPerGram21'] = extra.get('usdPerGram21')
+    doc['usdGoldDollarMeaning'] = ('سعر الدولار مقابل الجنيه عند الصاغة (جنيه لكل ١ دولار) — '
+                                   'منشور على جولد بيليون باسم «دولار الذهب والصاغة». مش دولار للجرام.')
+    doc['bars'] = ({'10g': {'price_from': extra.get('bar10g'), 'currency': 'EGP', 'karat': 24,
+                            'readAt': extra.get('readAt'), 'source': BULLION_HOME,
+                            'label': 'سبيكة ١٠ جرام — «من» سعر يبدأ من، بيزيد بمصنعية الشركة'}}
+                   if extra.get('bar10g') else {})
+    doc['published_only'] = True
+    doc['omitted'] = {
+        'bars': {'weights_omitted': ['1', '2.5', '5', '20', '31.1', '50', '100', '250', '500', '1000'],
+                 'reason': 'مفيش مصدر بينشر سعر سوق لوزن واحد لكل الأوزان دي. جولد بيليون بينشر «من» لسبيكة ١٠ جرام بس، '
+                           'وعنده كتالوج منتجات لكل شركة (سعر جرام + مصنعية) مش سعر وزن. الذهب اليوم جدول أوزانه محسوب عندهم بنفسهم.'},
+        'karat22_14': {'reason': 'قرار المالك: العيارات المطلوبة ٢٤ و٢١ و١٨ بس.'},
+        'silver': {'reason': 'الفضة كانت من الذهب اليوم وآخر تحديث قديم، ومفيش عميل بيقراها. اتشالت لحد ما يبقى فيه مصدر فضي شغال.'},
+    }
+    doc['details'] = {
+        k: {'sell': (karats.get(k) or {}).get('sell'), 'buy': (karats.get(k) or {}).get('buy'),
+            'readAt': bull_read, 'source': 'goldbullioneg.com',
+            'confirmed': (karats.get(k) or {}).get('confirmed'),
+            'confirmed_by': (karats.get(k) or {}).get('confirmed_by'),
+            'label': 'سعر السوق للجرام، بدون مصنعية'} for k in KARATS}
+    if pound:
+        doc['details']['pound'] = {'sell': pound.get('sell'), 'buy': pound.get('buy'), 'readAt': bull_read,
+                                   'source': 'goldbullioneg.com', 'confirmed': pound.get('confirmed'),
+                                   'label': 'الجنيه الذهب — سعر منشور (قيمة المعدن)'}
+    if half:
+        doc['details']['halfPound'] = {'sell': half['sell'], 'buy': half['buy'], 'readAt': half['readAt'],
+                                       'source': BULLION_HALF, 'label': 'نص الجنيه — قيمة المعدن المنشورة'}
+    if quarter:
+        doc['details']['quarterPound'] = {'sell': quarter['sell'], 'buy': quarter['buy'], 'readAt': quarter['readAt'],
+                                          'source': BULLION_QUARTER, 'label': 'ربع الجنيه — قيمة المعدن المنشورة'}
+    if extra.get('usdPerGram21') is not None:
+        doc['details']['usdPerGram21'] = {'value': extra['usdPerGram21'], 'unit': 'USD/gram', 'karat': 21,
+                                          'readAt': extra.get('readAt'), 'source': BULLION_HOME,
+                                          'label': 'سعر جرام عيار ٢١ بالدولار كما ينشره الموقع (جدول «مقيم بالخارج»)'}
+    doc['labels'] = {'usdGoldDollar': 'جنيه لكل دولار — دولار الصاغة المنشور على جولد بيليون',
+                     'usdPerGram21': 'دولار لكل جرام عيار ٢١ — منشور في جدول «مقيم بالخارج»',
+                     'goldPound': 'الجنيه الذهب — سعر منشور (قيمة المعدن)',
+                     'goldHalfPound': 'نص الجنيه — قيمة المعدن المنشورة',
+                     'goldQuarterPound': 'ربع الجنيه — قيمة المعدن المنشورة',
+                     'ounceUsd': 'سعر الأونصة بالدولار — منشور على جولد بيليون'}
+    doc['field_sources'].update({'halfPound': 'bullion', 'quarterPound': 'bullion',
+                                 'usdPerGram21': 'bullion', 'bars.10g': 'bullion'})
+    doc['notes'] = [n for n in (doc.get('notes') or []) if 'الفضة' not in n] + [
+        'كل رقم منشور من مصدره — مفيش أي رقم محسوب.',
+        'usdGoldDollar = جنيه لكل دولار (دولار الصاغة) مش دولار للجرام.',
+        'usdPerGram21 = دولار/جرام عيار ٢١ كما ينشره جولد بيليون في جدول «مقيم بالخارج».',
+        'سبيكة ١٠ جرام: سعر «من» منشور. باقي الأوزان متشالة لأنها مش منشورة كسعر سوق.',
+    ]
     return doc
+
 
 
 def is_new_day(stamp):
