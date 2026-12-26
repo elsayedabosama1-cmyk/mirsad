@@ -1,7 +1,7 @@
 {
   "updated": 1798233900613,
   "updatedAt": "2026-12-25T23:25:00+02:00",
-  "checkedAt": "2026-12-26T09:44:19+02:00",
+  "checkedAt": "2026-12-26T10:32:24+02:00",
   "price_source": "bullion-live",
   "currency": "EGP",
   "gold24": 6434,
@@ -18,9 +18,9 @@
   "silverStale": true,
   "silverSource": "dahabalyoum",
   "confirmed": false,
-  "unconfirmed_reason": "المصدر الأساسي (الذهب اليوم) واقف من 3536 دقيقة — الأرقام من جولد بيليون ومطابقة جراماتي، بس المصدر الأساسي واقف",
+  "unconfirmed_reason": "المصدر الأساسي (الذهب اليوم) واقف من 3585 دقيقة — الأرقام من جولد بيليون ومطابقة جراماتي، بس المصدر الأساسي واقف",
   "check": "primary_unavailable",
-  "primary_age_minutes": 3536.9,
+  "primary_age_minutes": 3585.0,
   "field_sources": {
     "24": "bullion",
     "21": "bullion",
@@ -116,14 +116,14 @@
       "updated": "2026-12-23T22:47:23",
       "server_stamp": "2026-12-23 19:47:23",
       "ok": false,
-      "age_minutes": 3536.9,
+      "age_minutes": 3585.0,
       "serving_stale_cache": true,
-      "stale_cache_age_minutes": 3536.9
+      "stale_cache_age_minutes": 3585.0
     },
     "fallback": {
       "name": "goldbullioneg",
       "url": "https://goldbullioneg.com/wp-json/gbs/prices",
-      "readAt": "2026-12-26T09:44:19+02:00",
+      "readAt": "2026-12-26T10:32:24+02:00",
       "ok": true
     },
     "confirmation": {
@@ -167,8 +167,8 @@
   },
   "mismatches": [],
   "notes": [
-    "الذهب اليوم واقف من 3536 دقيقة — المصدر الأساسي مش متاح، والأرقام من جولد بيليون",
-    "الفضة من آخر قراءة للذهب اليوم — قديمة من 3655 دقيقة (مش مع الذهب الحديث)",
+    "الذهب اليوم واقف من 3585 دقيقة — المصدر الأساسي مش متاح، والأرقام من جولد بيليون",
+    "الفضة من آخر قراءة للذهب اليوم — قديمة من 3703 دقيقة (مش مع الذهب الحديث)",
     "عيار 24: جولد بيليون أكده جراماتي بفرق 0.00٪",
     "عيار 21: جولد بيليون أكده جراماتي بفرق 0.00٪",
     "عيار 18: جولد بيليون أكده جراماتي بفرق 0.00٪",
