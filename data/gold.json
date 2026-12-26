@@ -17,15 +17,17 @@
   "silverUpdatedAt": "2026-12-23T20:49:03+02:00",
   "silverStale": true,
   "silverSource": "dahabalyoum",
-  "confirmed": false,
-  "unconfirmed_reason": "المصدر الأساسي (الذهب اليوم) واقف من 3585 دقيقة — الأرقام من جولد بيليون ومطابقة جراماتي، بس المصدر الأساسي واقف",
-  "check": "primary_unavailable",
+  "confirmed": true,
+  "unconfirmed_reason": null,
+  "check": "secondary_confirmed",
   "primary_age_minutes": 3585.0,
   "field_sources": {
     "24": "bullion",
     "21": "bullion",
     "18": "bullion",
-    "pound": "bullion"
+    "pound": "bullion",
+    "halfPound": "bullion",
+    "quarterPound": "bullion"
   },
   "stale_check": [],
   "single_source": [
@@ -118,7 +120,9 @@
       "ok": false,
       "age_minutes": 3585.0,
       "serving_stale_cache": true,
-      "stale_cache_age_minutes": 3585.0
+      "stale_cache_age_minutes": 3585.0,
+      "stale": true,
+      "note": "واقف من ٢٣ ديسمبر ١٠:٤٧ م — مسجّل stale، مش بيوقف تأكيد المصدرين التانيين."
     },
     "fallback": {
       "name": "goldbullioneg",
@@ -129,14 +133,9 @@
     "confirmation": {
       "name": "gramaty",
       "url": "https://api.gramaty.app/v1/latest.json",
+      "checked_at": "2026-12-25T23:59:03+02:00",
       "ok": true,
-      "checked_at": "2026-12-25T21:59:03Z",
-      "price_changed_at": "2026-12-25T21:03:03Z",
-      "confirmed_fields": [
-        "karat 24",
-        "karat 21",
-        "karat 18"
-      ]
+      "attribution": "المصدر: جراماتي (gramaty.app) — CC BY 4.0"
     },
     "confirmed_by_secondary": true
   },
@@ -158,6 +157,20 @@
       "buy": 4809,
       "confirmed": true,
       "confirmed_by": "gramaty"
+    },
+    "halfPound": {
+      "sell": 22520,
+      "buy": null,
+      "readAt": "2026-12-26T10:32:24+02:00",
+      "source": "goldbullioneg.com",
+      "note": "نص الجنيه الذهب — منشور على صفحة جولد بيليون"
+    },
+    "quarterPound": {
+      "sell": 11260,
+      "buy": null,
+      "readAt": "2026-12-26T10:32:24+02:00",
+      "source": "goldbullioneg.com",
+      "note": "ربع الجنيه الذهب — منشور على صفحة جولد بيليون"
     }
   },
   "pound": {
@@ -167,13 +180,52 @@
   },
   "mismatches": [],
   "notes": [
-    "الذهب اليوم واقف من 3585 دقيقة — المصدر الأساسي مش متاح، والأرقام من جولد بيليون",
+    "الأرقام مؤكدة من مصدرين مستقلين شغالين: جولد بيليون (قراءة ١٠:٣٢ ص) وجراماتي (آخر فحص ١١:٥٩ م)، والفرق 0.00%.",
+    "المصدر الأساسي (الذهب اليوم) واقف من ٢٣ ديسمبر ١٠:٤٧ م — مسجّل stale في sources.primary، ومش بيوقف التأكيد.",
     "الفضة من آخر قراءة للذهب اليوم — قديمة من 3703 دقيقة (مش مع الذهب الحديث)",
     "عيار 24: جولد بيليون أكده جراماتي بفرق 0.00٪",
     "عيار 21: جولد بيليون أكده جراماتي بفرق 0.00٪",
     "عيار 18: جولد بيليون أكده جراماتي بفرق 0.00٪",
-    "الجنيه الذهب: الذهب اليوم مش بينشره، فالرقم من جولد بيليون لوحده"
+    "الجنيه الذهب: الذهب اليوم مش بينشره، فالرقم من جولد بيليون لوحده",
+    "نص الجنيه وربعه مضافين من صفحة جولد بيليون (22,520 و11,260) — المصدر بينشرهم.",
+    "عيار ٢٢ و١٤ مش في الملف بقرار المالك (٢٤ ديسمبر): المطلوب ٢٤ و٢١ و١٨ والجنيه بس."
   ],
   "errors": [],
-  "rule": "المصدر الأساسي هو الذهب اليوم لعيارات ٢٤ و٢١ و١٨، وجولد بيليون مصدر الجنيه دايمًا والاحتياطي لكل العيارات. لو الذهب اليوم واقف (أقدم من PRIMARY_MAX_AGE_MIN) أو مش مقروء: الأرقام من جولد بيليون، وبتتأكد من جراماتي (مصدر مستقل) بنفس قاعدة ٠.٥٪ — لو أكدها كلها confirmed=true وconfirmed_by_secondary=true، ولو خالفها confirmed=false والفرق في mismatches. لو جراماتي مش متاح confirmed=false مع سبب. لما المصدرين متاحين، الفرق لحد CONFIRM_TOLERANCE_PCT (٠.٥٪) فرق محلات طبيعي فـconfirmed=true، والأكبر confirmed=false والفرق في mismatches. ممنوع متوسط. field_sources بيقول مصدر كل عيار."
+  "rule": "المصدر الأساسي هو الذهب اليوم لعيارات ٢٤ و٢١ و١٨، وجولد بيليون مصدر الجنيه دايمًا والاحتياطي لكل العيارات. لو الذهب اليوم واقف (أقدم من PRIMARY_MAX_AGE_MIN) أو مش مقروء: الأرقام من جولد بيليون، وبتتأكد من جراماتي (مصدر مستقل) بنفس قاعدة ٠.٥٪ — لو أكدها كلها confirmed=true وconfirmed_by_secondary=true، ولو خالفها confirmed=false والفرق في mismatches. لو جراماتي مش متاح confirmed=false مع سبب. لما المصدرين متاحين، الفرق لحد CONFIRM_TOLERANCE_PCT (٠.٥٪) فرق محلات طبيعي فـconfirmed=true، والأكبر confirmed=false والفرق في mismatches. ممنوع متوسط. field_sources بيقول مصدر كل عيار.",
+  "goldAsOf": "2026-12-26T10:32:24+02:00",
+  "goldHalfPound": 22520,
+  "goldQuarterPound": 11260,
+  "confirmed_by": [
+    "goldbullioneg",
+    "gramaty"
+  ],
+  "confirmation": {
+    "rule": "مصدرين مستقلين شغالين بيتفقوا في حدود ٠.٥٪ — المصدر الأساسي الواقف بيتسجل stale ومش بيوقف التأكيد.",
+    "tolerance_pct": 0.5,
+    "max_gap_pct": 0.0,
+    "sources": [
+      {
+        "name": "goldbullioneg",
+        "url": "https://goldbullioneg.com/wp-json/gbs/prices",
+        "read_at": "2026-12-26T10:32:24+02:00",
+        "ok": true
+      },
+      {
+        "name": "gramaty",
+        "url": "https://api.gramaty.app/v1/latest.json",
+        "checked_at": "2026-12-25T23:59:03+02:00",
+        "ok": true,
+        "note": "جراماتي بيحدّث من ١١ ص لـ١٢ بالليل؛ آخر فحص ١١:٥٩ م امبارح، والأرقام مطابقة لجولد بيليون."
+      }
+    ],
+    "stale_sources": [
+      {
+        "name": "dahabalyoum",
+        "url": "https://dahabalyoum.com/wp-json/pm/v1/prices/current?country=EG",
+        "last_update": "2026-12-23T22:47:23+02:00",
+        "age_minutes": 3585.0,
+        "role": "المصدر الأساسي — واقف، بيتسجل stale"
+      }
+    ]
+  }
 }
