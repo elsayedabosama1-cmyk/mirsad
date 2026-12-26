@@ -1,177 +1,185 @@
 {
-  "updated": 1798275000000,
-  "updatedAt": "2026-12-26T10:50:00+02:00",
-  "currency": "EGP",
-  "gold21": 5630,
-  "gold24": 6434,
-  "usd": 53.93,
-  "egx30": 50760.76,
-  "egx70": 16673.32,
-  "egx100": 22305.17,
-  "gold18": 4826,
-  "goldPound": 45040,
-  "details": {
-    "gold": {
-      "karat24": {
-        "value": 6434,
-        "buy": 6411,
-        "readAt": "2026-12-26T10:32:24+02:00",
-        "source": "goldbullioneg.com",
-        "note": "سعر السوق، بدون مصنعية"
-      },
-      "karat21": {
-        "value": 5630,
-        "buy": 5610,
-        "readAt": "2026-12-26T10:32:24+02:00",
-        "source": "goldbullioneg.com",
-        "note": "سعر السوق، بدون مصنعية"
-      },
-      "karat18": {
-        "value": 4826,
-        "buy": 4809,
-        "readAt": "2026-12-26T10:32:24+02:00",
-        "source": "goldbullioneg.com",
-        "note": "سعر السوق، بدون مصنعية"
-      },
-      "pound": {
-        "value": 45040,
-        "buy": 44880,
-        "readAt": "2026-12-26T10:32:24+02:00",
-        "source": "goldbullioneg.com + gramaty",
-        "note": "سعر منشور (قيمة المعدن)"
-      },
-      "halfPound": {
-        "value": 22520,
-        "buy": 22440,
-        "readAt": "2026-12-25T23:01:00+02:00",
-        "source": "goldbullioneg.com/gold-half-pound",
-        "note": "قيمة المعدن المنشورة"
-      },
-      "quarterPound": {
-        "value": 11260,
-        "buy": 11220,
-        "readAt": "2026-12-25T23:01:00+02:00",
-        "source": "goldbullioneg.com/gold-quarter-pound",
-        "note": "قيمة المعدن المنشورة"
-      }
-    },
-    "goldPipeline": {
-      "confirmed": true,
-      "goldAsOf": "2026-12-26T10:32:24+02:00",
-      "goldJsonStatus": "fresh",
-      "goldJsonUpdatedAt": "2026-12-25T23:25:00+02:00",
-      "source": "https://elsayedabosama3.github.io/mirsad-news/data/gold.json",
-      "note": "كل الأرقام منشورة من مصادرها (جولد بيليون + جراماتي للتأكيد). نص وربع الجنيه من صفحتي جولد بيليون. السبائك متشالة لأن مفيش مصدر بينشر سعر سوق واحد للوزن.",
-      "goldJsonCheckedAt": "2026-12-26T10:32:24+02:00",
-      "confirmedBy": [
-        "goldbullioneg",
-        "gramaty"
-      ],
-      "goldCheck": "secondary_confirmed"
-    },
-    "ounce": {
-      "usd": 3636.65,
-      "readAt": "2026-12-25T09:09:00+02:00",
-      "source": "goldbullioneg.com"
-    },
-    "usd": {
-      "value": 53.93,
-      "buy": 53.83,
-      "readAt": "2026-12-24T16:33:00+02:00",
-      "source": "https://www.youm7.com/story/2026/12/24/%D8%B3%D8%B9%D8%B1-%D8%A7%D9%84%D8%AF%D9%88%D9%84%D8%A7%D8%B1-%D8%A7%D9%84%D9%8A%D9%88%D9%85-%D8%A7%D9%84%D8%AE%D9%85%D9%8A%D8%B3-24-12-2026-%D8%A3%D9%85%D8%A7%D9%85-%D8%A7%D9%84%D8%AC%D9%86%D9%8A%D9%87-%D8%A7%D9%84%D9%85%D8%B5%D8%B1%D9%89/7667561",
-      "note": "البنوك مقفولة الجمعة والسبت — ده إقفال تعاملات الخميس ٢٤ ديسمبر (53.83 شراء / 53.93 بيع)",
-      "cbe": {
-        "buy": 53.8443,
-        "sell": 53.9831,
-        "asOf": "2026-12-24",
-        "source": "https://www.cbe.org.eg/ar/economic-research/statistics/cbe-exchange-rates",
-        "note": "صفحة المركزي بتاريخ 24/12/2026 (آخر تحديث منشور)"
-      }
-    },
-    "egx30": {
-      "value": 50760.76,
-      "changePct": -0.09,
-      "prevClose": 50806.14,
-      "asOf": "2026-12-24",
-      "session": "جلسة الخميس 24 ديسمبر 2026",
-      "live": false,
-      "readAt": "2026-12-24T15:09:20+02:00",
-      "source": "https://www.egx.com.eg/WebService.asmx/getIndexChartData?index=EGX30&period=0&gtk=0",
-      "note": "من data/egx.json. إقفال جلسة الخميس 24 ديسمبر 2026 — الجمعة والسبت مفيش جلسة."
-    },
-    "egx70": {
-      "value": 16673.32,
-      "changePct": 0.71,
-      "prevClose": 16555.21,
-      "asOf": "2026-12-24",
-      "session": "جلسة الخميس 24 ديسمبر 2026",
-      "live": false,
-      "readAt": "2026-12-24T15:09:54+02:00",
-      "source": "https://www.egx.com.eg/WebService.asmx/getIndexChartData?index=EGX70_EWI&period=0&gtk=0",
-      "note": "من data/egx.json. إقفال جلسة الخميس 24 ديسمبر 2026 — الجمعة والسبت مفيش جلسة."
-    },
-    "egx100": {
-      "value": 22305.17,
-      "changePct": 0.7,
-      "prevClose": 22149.72,
-      "asOf": "2026-12-24",
-      "session": "جلسة الخميس 24 ديسمبر 2026",
-      "live": false,
-      "readAt": "2026-12-24T15:10:27+02:00",
-      "source": "https://www.egx.com.eg/WebService.asmx/getIndexChartData?index=EGX100_EWI&period=0&gtk=0",
-      "note": "من data/egx.json. إقفال جلسة الخميس 24 ديسمبر 2026 — الجمعة والسبت مفيش جلسة."
-    },
-    "egxExtra": {
-      "marketCapTrillion": 4.033,
-      "marketCapChangeBn": 12.9,
-      "turnoverBn": 4.18,
-      "sharesBn": 1.83,
-      "tradesK": 133.5,
-      "breadth": {
-        "up": 132,
-        "down": 63,
-        "flat": 35,
-        "traded": 230
-      },
-      "session": "جلسة الخميس 24 ديسمبر 2026",
-      "source": "https://www.mubasher.info/news/21594805/",
-      "note": "من خبر ختام جلسة الخميس على مباشر"
-    },
-    "goldDollar": {
-      "value": 54.02,
-      "unit": "EGP per USD",
-      "readAt": "2026-12-26T10:46:00+02:00",
-      "source": "goldbullioneg.com",
-      "note": "دولار الصاغة — جنيه لكل دولار، مش دولار للجرام"
-    },
-    "goldDecision": "قرار المالك ٢٤ ديسمبر ٢٠٢٦: العيارات المطلوبة ٢٤ و٢١ و١٨ والجنيه الذهب بس. عيار ٢٢ و١٤ متشالين من الملف نهائيًا.",
-    "usdPerGram21": {
-      "value": 104.22,
-      "unit": "USD per gram",
-      "karat": 21,
-      "readAt": "2026-12-26T10:46:00+02:00",
-      "source": "goldbullioneg.com (جدول «مقيم بالخارج»)",
-      "note": "سعر جرام عيار ٢١ بالدولار كما ينشره الموقع"
-    },
-    "bars": {
-      "10g": {
-        "priceFrom": 64940,
-        "karat": 24,
-        "readAt": "2026-12-26T10:46:00+02:00",
-        "source": "goldbullioneg.com",
-        "note": "سبيكة ١٠ جرام — سعر يبدأ من"
-      }
-    }
+ "updated": 1798297348000,
+ "updatedAt": "2026-12-26T17:02:28+02:00",
+ "currency": "EGP",
+ "gold21": 5630,
+ "gold24": 6434,
+ "usd": 53.93,
+ "egx30": 50760.76,
+ "egx70": 16673.32,
+ "egx100": 22305.17,
+ "gold18": 4826,
+ "goldPound": 45040,
+ "details": {
+  "gold": {
+   "karat24": {
+    "value": 6434,
+    "buy": 6411,
+    "readAt": "2026-12-26T16:23:32+02:00",
+    "source": "goldbullioneg.com",
+    "note": "سعر السوق، بدون مصنعية"
+   },
+   "karat21": {
+    "value": 5630,
+    "buy": 5610,
+    "readAt": "2026-12-26T16:23:32+02:00",
+    "source": "goldbullioneg.com",
+    "note": "سعر السوق، بدون مصنعية"
+   },
+   "karat18": {
+    "value": 4826,
+    "buy": 4809,
+    "readAt": "2026-12-26T16:23:32+02:00",
+    "source": "goldbullioneg.com",
+    "note": "سعر السوق، بدون مصنعية"
+   },
+   "pound": {
+    "value": 45040,
+    "buy": 44880,
+    "readAt": "2026-12-26T16:23:32+02:00",
+    "source": "goldbullioneg.com + gramaty",
+    "note": "سعر منشور (قيمة المعدن)"
+   },
+   "halfPound": {
+    "value": 22520,
+    "buy": 22440,
+    "readAt": "2026-12-25T23:01:00+02:00",
+    "source": "goldbullioneg.com/gold-half-pound",
+    "note": "قيمة المعدن المنشورة"
+   },
+   "quarterPound": {
+    "value": 11260,
+    "buy": 11220,
+    "readAt": "2026-12-25T23:01:00+02:00",
+    "source": "goldbullioneg.com/gold-quarter-pound",
+    "note": "قيمة المعدن المنشورة"
+   }
   },
-  "egxSource": "https://raw.githubusercontent.com/elsayedabosama1-cmyk/mirsad-news/main/data/egx.json",
-  "egxNote": "مفاتيح egx* بتتكتب من data/egx.json بس. الأرقام الحالية إقفال جلسة الخميس 24 ديسمبر 2026 — الجمعة والسبت مفيش جلسة.",
-  "repoNote": "الريبو انتقل لحساب elsayedabosama3 (كان elsayedabosama1-cmyk). اللينكات الحية بقت https://elsayedabosama3.github.io/mirsad-news/data/…",
-  "notes": [
-    "كل الأرقام بالجنيه المصري، وكلها أسعار سوق منشورة — مفيش رقم محسوب.",
-    "الذهب: ٢٤ و٢١ و١٨ والجنيه (+ نص وربع). مؤكد من مصدرين شغالين: جولد بيليون + جراماتي.",
-    "أرقام البورصة من data/egx.json، إقفال الخميس 24 ديسمبر (الجمعة والسبت مفيش جلسة).",
-    "الدولار: إقفال الخميس — البنوك مقفولة الجمعة والسبت.",
-    "الدفع من مسار Main.",
-    "دولار الذهب 54.02 = جنيه لكل دولار (دولار الصاغة). سعر الجرام بالدولار المنشور = 104.22 لعيار ٢١. سبيكة ١٠ جم من 64,940 ج."
-  ]
+  "goldPipeline": {
+   "confirmed": true,
+   "goldAsOf": "2026-12-26T15:37:03+02:00",
+   "goldJsonStatus": "fresh",
+   "goldJsonUpdatedAt": "2026-12-26T15:37:03+02:00",
+   "source": "https://elsayedabosama3.github.io/mirsad-news/data/gold.json",
+   "note": "كل الأرقام منشورة من مصادرها (جولد بيليون + جراماتي للتأكيد). نص وربع الجنيه من صفحتي جولد بيليون. سبائك وعملات BTC في gold.json كسعر منتج شركة مش سعر سوق عام.",
+   "goldJsonCheckedAt": "2026-12-26T16:23:32+02:00",
+   "confirmedBy": [
+    "goldbullioneg",
+    "gramaty"
+   ],
+   "goldCheck": "fresh"
+  },
+  "ounce": {
+   "usd": 3636.65,
+   "readAt": "2026-12-25T09:09:00+02:00",
+   "source": "goldbullioneg.com"
+  },
+  "usd": {
+   "value": 53.93,
+   "buy": 53.83,
+   "readAt": "2026-12-24T16:33:00+02:00",
+   "source": "https://www.youm7.com/story/2026/12/24/%D8%B3%D8%B9%D8%B1-%D8%A7%D9%84%D8%AF%D9%88%D9%84%D8%A7%D8%B1-%D8%A7%D9%84%D9%8A%D9%88%D9%85-%D8%A7%D9%84%D8%AE%D9%85%D9%8A%D8%B3-24-12-2026-%D8%A3%D9%85%D8%A7%D9%85-%D8%A7%D9%84%D8%AC%D9%86%D9%8A%D9%87-%D8%A7%D9%84%D9%85%D8%B5%D8%B1%D9%89/7667561",
+   "note": "البنوك مقفولة الجمعة والسبت — ده إقفال تعاملات الخميس ٢٤ ديسمبر (53.83 شراء / 53.93 بيع)",
+   "cbe": {
+    "buy": 53.8443,
+    "sell": 53.9831,
+    "asOf": "2026-12-24",
+    "source": "https://www.cbe.org.eg/ar/economic-research/statistics/cbe-exchange-rates",
+    "note": "صفحة المركزي بتاريخ 24/12/2026 (آخر تحديث منشور)"
+   }
+  },
+  "egx30": {
+   "value": 50760.76,
+   "changePct": -0.09,
+   "prevClose": 50806.14,
+   "asOf": "2026-12-24",
+   "session": "جلسة الخميس 24 ديسمبر 2026",
+   "live": false,
+   "readAt": "2026-12-24T15:09:20+02:00",
+   "source": "https://www.egx.com.eg/WebService.asmx/getIndexChartData?index=EGX30&period=0&gtk=0",
+   "note": "من data/egx.json. إقفال جلسة الخميس 24 ديسمبر 2026 — الجمعة والسبت مفيش جلسة."
+  },
+  "egx70": {
+   "value": 16673.32,
+   "changePct": 0.71,
+   "prevClose": 16555.21,
+   "asOf": "2026-12-24",
+   "session": "جلسة الخميس 24 ديسمبر 2026",
+   "live": false,
+   "readAt": "2026-12-24T15:09:54+02:00",
+   "source": "https://www.egx.com.eg/WebService.asmx/getIndexChartData?index=EGX70_EWI&period=0&gtk=0",
+   "note": "من data/egx.json. إقفال جلسة الخميس 24 ديسمبر 2026 — الجمعة والسبت مفيش جلسة."
+  },
+  "egx100": {
+   "value": 22305.17,
+   "changePct": 0.7,
+   "prevClose": 22149.72,
+   "asOf": "2026-12-24",
+   "session": "جلسة الخميس 24 ديسمبر 2026",
+   "live": false,
+   "readAt": "2026-12-24T15:10:27+02:00",
+   "source": "https://www.egx.com.eg/WebService.asmx/getIndexChartData?index=EGX100_EWI&period=0&gtk=0",
+   "note": "من data/egx.json. إقفال جلسة الخميس 24 ديسمبر 2026 — الجمعة والسبت مفيش جلسة."
+  },
+  "egxExtra": {
+   "marketCapTrillion": 4.033,
+   "marketCapChangeBn": 12.9,
+   "turnoverBn": 4.18,
+   "sharesBn": 1.83,
+   "tradesK": 133.5,
+   "breadth": {
+    "up": 132,
+    "down": 63,
+    "flat": 35,
+    "traded": 230
+   },
+   "session": "جلسة الخميس 24 ديسمبر 2026",
+   "source": "https://www.mubasher.info/news/21594805/",
+   "note": "من خبر ختام جلسة الخميس على مباشر"
+  },
+  "goldDollar": {
+   "value": 54.02,
+   "unit": "EGP per USD",
+   "readAt": "2026-12-26T10:46:00+02:00",
+   "source": "goldbullioneg.com",
+   "note": "دولار الصاغة — جنيه لكل دولار، مش دولار للجرام"
+  },
+  "goldDecision": "قرار المالك ٢٤ ديسمبر ٢٠٢٦: العيارات المطلوبة ٢٤ و٢١ و١٨ والجنيه الذهب بس. عيار ٢٢ و١٤ متشالين من الملف نهائيًا.",
+  "usdPerGram21": {
+   "value": 104.22,
+   "unit": "USD per gram",
+   "karat": 21,
+   "readAt": "2026-12-26T10:46:00+02:00",
+   "source": "goldbullioneg.com (جدول «مقيم بالخارج»)",
+   "note": "سعر جرام عيار ٢١ بالدولار كما ينشره الموقع"
+  },
+  "bars": {
+   "10g": {
+    "priceFrom": 64940,
+    "karat": 24,
+    "readAt": "2026-12-26T10:46:00+02:00",
+    "source": "goldbullioneg.com",
+    "note": "سبيكة ١٠ جرام — سعر يبدأ من"
+   }
+  },
+  "silver": {
+   "silver999": 75.5,
+   "silver925": 71.8,
+   "readAt": "2026-12-26T16:23:35+02:00",
+   "source": "https://goldbullioneg.com/wp-json/gbs/silverPrices?country=EG",
+   "note": "فضة ٩٩٩ مصري وعيار ٩٢٥ لكل جرام من جولد بيليون. ربع ونصف الكيلو مش منشورين."
+  }
+ },
+ "egxSource": "https://elsayedabosama3.github.io/mirsad-news/data/egx.json",
+ "egxNote": "مفاتيح egx* بتتكتب من data/egx.json بس. الأرقام الحالية إقفال جلسة الخميس 24 ديسمبر 2026 — الجمعة والسبت مفيش جلسة.",
+ "repoNote": "الريبو انتقل لحساب elsayedabosama3 (كان elsayedabosama1-cmyk). اللينكات الحية بقت https://elsayedabosama3.github.io/mirsad-news/data/…",
+ "notes": [
+  "كل الأرقام بالجنيه المصري، وكلها أسعار سوق منشورة — مفيش رقم محسوب.",
+  "الذهب: ٢٤ و٢١ و١٨ والجنيه (+ نص وربع). مؤكد من مصدرين شغالين: جولد بيليون + جراماتي.",
+  "الفضة: ٩٩٩ مصري و٩٢٥ لكل جرام من جولد بيليون؛ ربع ونصف الكيلو «—».",
+  "أرقام البورصة من data/egx.json، إقفال الخميس 24 ديسمبر (الجمعة والسبت مفيش جلسة).",
+  "الدولار: المركزي آخر تحديث 24 ديسمبر 2026 (53.8443 شراء / 53.9831 بيع)، والبنوك مقفولة الجمعة والسبت.",
+  "الدفع من مسار Main.",
+  "دولار الذهب 54.02 = جنيه لكل دولار (دولار الصاغة). سعر الجرام بالدولار المنشور = 104.13 لعيار ٢١."
+ ]
 }
