@@ -606,6 +606,24 @@ def build():
 
 
 
+
+def _stamp(value):
+    """وقت من نص ISO (Z أو +02:00 أو من غير منطقة) — None لو مش مفهوم."""
+    try:
+        t = dt.datetime.fromisoformat(str(value or '').replace('Z', '+00:00'))
+    except ValueError:
+        return None
+    return t if t.tzinfo else t.replace(tzinfo=TZ)
+
+
+def _stamp_age(value, now):
+    """عمر قراءة بالدقايق من نص وقت (None لو مش مفهوم)."""
+    t = _stamp(value)
+    if t is None:
+        return None
+    return (now - t).total_seconds() / 60.0
+
+
 def is_new_day(stamp):
     """True لو الختم مش من النهارده (القاهرة)، أو مش موجود/مش مفهوم."""
     try:
