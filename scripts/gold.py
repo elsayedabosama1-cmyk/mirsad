@@ -198,6 +198,115 @@ def bullion_extra():
     return out
 
 
+CMP_URL = 'https://goldbullioneg.com/%d8%a3%d8%b3%d8%b9%d8%a7%d8%b1-%d8%a7%d9%84%d8%b3%d8%a8%d8%a7%d8%a6%d9%83-%d9%88%d8%a7%d9%84%d8%b9%d9%85%d9%84%d8%a7%d8%aa/'
+CMP_URL_AR = 'https://goldbullioneg.com/أسعار-السبائك-والعملات/'
+BTC_SLUG = '/bullion-company/btc/'
+BTC_BAR_WEIGHTS = ['1g', '2.5g', '5g', '10g', '20g', '31.1g', '50g', '100g', '250g', '500g', '1000g']
+BTC_COIN_WEIGHTS = ['2g', '4g', '8g', '20g', '40g', '80g']
+BTC_BAR_NAMES = {'1g': 'سبيكة ١ جم', '2.5g': 'سبيكة ٢٫٥ جم', '5g': 'سبيكة ٥ جم', '10g': 'سبيكة ١٠ جم',
+                 '20g': 'سبيكة ٢٠ جم', '31.1g': 'سبيكة أونصة ٣١٫١ جم', '50g': 'سبيكة ٥٠ جم',
+                 '100g': 'سبيكة ١٠٠ جم', '250g': 'ربع كيلو ٢٥٠ جم', '500g': 'نصف كيلو ٥٠٠ جم',
+                 '1000g': 'كيلو ١٠٠٠ جم'}
+BTC_COIN_NAMES = {'2g': 'ربع جنيه ٢ جم', '4g': 'نصف جنيه ٤ جم', '8g': 'جنيه ذهب ٨ جم',
+                  '20g': 'جنيهين ونصف ٢٠ جم', '40g': 'خمسة جنيهات ٤٠ جم', '80g': 'عشرة جنيهات ٨٠ جم'}
+
+
+def _fnum(txt):
+    """رقم من نص فيه فواصل عشرية وآلاف — None لو مفيش."""
+    m = re.search(r'(\d[\d,]*(?:\.\d+)?)', txt or '')
+    if not m:
+        return None
+    try:
+        return float(m.group(1).replace(',', ''))
+    except ValueError:
+        return None
+
+
+def _wkey(weight):
+    """٣١٫١ -> '31.1g' و ١٠ -> '10g'."""
+    return ('%g' % float(weight)) + 'g'
+
+
+def btc_products(gram=None):
+    """منتجات سبائك وعملات BTC من جدول مقارنة الشركات على جولد بيليون.
+
+    كل رقم هنا منشور على الصفحة: المصنعية، الإجمالي، إعادة البيع، الكاش باك/جرام، الفرق.
+    مفيش أي رقم محسوب عندنا.
+    """
+    now = dt.datetime.now(TZ).replace(microsecond=0).isoformat()
+    out = {'readAt': now, 'source': CMP_URL_AR, 'products': [], 'bars': {}, 'coins': {},
+           'weights_missing': [], 'coins_missing': [], 'error': None}
+    try:
+        h = fetch(CMP_URL)
+    except Exception as exc:  # noqa: BLE001
+        out['error'] = 'fetch: %s' % exc
+        return out
+    # ترتيب الشرائح (عيار + وزن) من أزرار الأوزان
+    order = []
+    parts = re.split(r'gbs-bc__famname', h)
+    for seg in parts[1:]:
+        m = re.search(r'^[^>]*>([^<]*)<', seg)
+        fam = (m.group(1) if m else '').strip()
+        karat = 21 if '21' in fam else 24
+        for lab in re.findall(r'<label[^>]*for="gbsbc-\d+"[^>]*>([^<]*)</label>', seg):
+            lab = lab.strip()
+            if 'أونصة' in lab:
+                w = 31.1
+            else:
+                w = _fnum(lab)
+            if w:
+                order.append((karat, w, lab))
+    if not order:
+        out['error'] = 'chips: مفيش أوزان'
+        return out
+    panels = re.split(r'<div class="gbs-bc__p gbs-bc__p--\d+"', h)
+    gram = gram or {}
+    for idx, seg in enumerate(panels[1:]):
+        if idx >= len(order):
+            break
+        karat, weight, lab = order[idx]
+        rows = re.findall(r'<tr([^>]*)>(.*?)</tr>', seg, flags=re.S)
+        for attrs, body in rows:
+            if BTC_SLUG not in body:
+                continue
+            def attr(name):
+                m = re.search(name + r'="([^"]*)"', attrs)
+                return _fnum(m.group(1)) if m else None
+            mk, total, resale = attr('data-mc'), attr('data-total'), attr('data-resale')
+            cb, spread = attr('data-cb'), attr('data-spread')
+            if total is None:
+                continue
+            key = _wkey(weight)
+            name = (BTC_BAR_NAMES if karat == 24 else BTC_COIN_NAMES).get(key, lab)
+            item = {'name': name, 'weight_g': weight, 'karat': karat,
+                    'gram_price': (gram or {}).get(karat), 'currency': 'EGP',
+                    'making_total': mk, 'price': total, 'price_type': 'final',
+                    'resale': resale, 'cashback_per_gram': cb, 'difference_vs_market': spread,
+                    'source': CMP_URL_AR, 'readAt': now,
+                    'label': '%s — عيار %d — سعر منتج شركة BTC (سعر الجرام + مصنعية الشركة) مش سعر سوق عام للوزن' % (name, karat)}
+            out['products'].append(item)
+            if karat == 24:
+                out['bars'][key] = {'price': total, 'price_type': 'final', 'karat': 24,
+                                    'making_total': mk, 'cashback_per_gram': cb, 'resale': resale,
+                                    'source': CMP_URL_AR, 'readAt': now, 'currency': 'EGP'}
+            else:
+                out['coins'][key] = {'price': total, 'price_type': 'final', 'karat': 21,
+                                     'making_total': mk, 'cashback_per_gram': cb, 'resale': resale,
+                                     'source': CMP_URL_AR, 'readAt': now, 'currency': 'EGP'}
+            break
+    for key in BTC_BAR_WEIGHTS:
+        if key not in out['bars']:
+            out['bars'][key] = '—'
+            out['weights_missing'].append(key)
+    for key in BTC_COIN_WEIGHTS:
+        if key not in out['coins']:
+            out['coins'][key] = '—'
+            out['coins_missing'].append(key)
+    if not out['products']:
+        out['error'] = 'rows: مفيش صف BTC'
+    return out
+
+
 def _flat(page):
     t = re.sub(r'<script.*?</script>', ' ', page, flags=re.S)
     t = re.sub(r'<style.*?</style>', ' ', t, flags=re.S)
@@ -630,15 +739,30 @@ def build():
     doc['usdPerGram21'] = extra.get('usdPerGram21')
     doc['usdGoldDollarMeaning'] = ('سعر الدولار مقابل الجنيه عند الصاغة (جنيه لكل ١ دولار) — '
                                    'منشور على جولد بيليون باسم «دولار الذهب والصاغة». مش دولار للجرام.')
-    doc['bars'] = ({'10g': {'price_from': extra.get('bar10g'), 'currency': 'EGP', 'karat': 24,
-                            'readAt': extra.get('readAt'), 'source': BULLION_HOME,
-                            'label': 'سبيكة ١٠ جرام — «من» سعر يبدأ من، بيزيد بمصنعية الشركة'}}
-                   if extra.get('bar10g') else {})
+    btc = btc_products({24: doc.get('gold24'), 21: doc.get('gold21')})
+    doc['bullion_products'] = {
+        'company': 'BTC',
+        'company_ar': 'بي تي سي — Bullion Trading Center',
+        'note': ('السعر هنا سعر منتج شركة BTC نفسه: سعر جرام العيار المنشور + مصنعية الشركة + الكاش باك المنشور. '
+                 'مش سعر سوق عام للوزن، ومش سعر سبيكة مجهولة المصدر. «—» يعني الشركة مش ناشرة سعر للوزن ده.'),
+        'readAt': btc['readAt'], 'source': btc['source'],
+        'source_note': ('الصفحة دي بتحسب من سعر الجرام المنشور على جولد بيليون نفسه، فالأرقام متوافقة مع gold24/gold21. '
+                        'كتالوج الشركات (bullion-company/btc) بيعرض أسعار أعلى على نفس المنتجات، فمش مستخدم.'),
+        'products': btc['products'], 'bars': btc['bars'], 'coins': btc['coins'],
+        'coverage': {'bar_weights_expected': len(BTC_BAR_WEIGHTS),
+                     'bar_weights_published': len(BTC_BAR_WEIGHTS) - len(btc['weights_missing']),
+                     'bar_weights_missing': btc['weights_missing'],
+                     'coin_weights_expected': len(BTC_COIN_WEIGHTS),
+                     'coin_weights_published': len(BTC_COIN_WEIGHTS) - len(btc['coins_missing']),
+                     'coin_weights_missing': btc['coins_missing']},
+    }
+    doc['bars'] = btc['bars']
     doc['published_only'] = True
     doc['omitted'] = {
-        'bars': {'weights_omitted': ['1', '2.5', '5', '20', '31.1', '50', '100', '250', '500', '1000'],
-                 'reason': 'مفيش مصدر بينشر سعر سوق لوزن واحد لكل الأوزان دي. جولد بيليون بينشر «من» لسبيكة ١٠ جرام بس، '
-                           'وعنده كتالوج منتجات لكل شركة (سعر جرام + مصنعية) مش سعر وزن. الذهب اليوم جدول أوزانه محسوب عندهم بنفسهم.'},
+        'bars': {'weights_omitted': btc['weights_missing'],
+                 'reason': ('الوزنات اللي BTC مش ناشرلها سعر في جدول السبائك والعملات بتتكتب «—». '
+                            'الأوزان المنشورة: ١ و٢٫٥ و٥ و١٠ و٢٠ وأونصة و٥٠ و١٠٠ جم. '
+                            'ربع/نصف/كيلو موجودين في كتالوج الشركات بس بأسعار على أساس جرام مختلف، فمتحسبوش.')},
         'karat22_14': {'reason': 'قرار المالك: العيارات المطلوبة ٢٤ و٢١ و١٨ بس.'},
         'silver': {'reason': 'الفضة كانت من الذهب اليوم وآخر تحديث قديم، ومفيش عميل بيقراها. اتشالت لحد ما يبقى فيه مصدر فضي شغال.'},
     }
@@ -667,14 +791,19 @@ def build():
                      'goldPound': 'الجنيه الذهب — سعر منشور (قيمة المعدن)',
                      'goldHalfPound': 'نص الجنيه — قيمة المعدن المنشورة',
                      'goldQuarterPound': 'ربع الجنيه — قيمة المعدن المنشورة',
-                     'ounceUsd': 'سعر الأونصة بالدولار — منشور على جولد بيليون'}
+                     'ounceUsd': 'سعر الأونصة بالدولار — منشور على جولد بيليون',
+                     'bullion_products': 'منتجات سبائك وعملات BTC — سعر منتج الشركة (جرام + مصنعية + كاش باك) مش سعر سوق عام',
+                     'bars': 'سعر السبيكة لكل وزن من جدول سبائك BTC — «—» يعني الوزن مش منشور'}
     doc['field_sources'].update({'halfPound': 'bullion', 'quarterPound': 'bullion',
-                                 'usdPerGram21': 'bullion', 'bars.10g': 'bullion'})
+                                 'usdPerGram21': 'bullion', 'bullion_products': 'bullion',
+                                 'bars': 'bullion', 'goldHalfPound': 'bullion',
+                                 'goldQuarterPound': 'bullion'})
     doc['notes'] = [n for n in (doc.get('notes') or []) if 'الفضة' not in n] + [
         'كل رقم منشور من مصدره — مفيش أي رقم محسوب.',
         'usdGoldDollar = جنيه لكل دولار (دولار الصاغة) مش دولار للجرام.',
         'usdPerGram21 = دولار/جرام عيار ٢١ كما ينشره جولد بيليون في جدول «مقيم بالخارج».',
-        'سبيكة ١٠ جرام: سعر «من» منشور. باقي الأوزان متشالة لأنها مش منشورة كسعر سوق.',
+        'سبائك وعملات BTC: المصنعية والكاش باك والإجمالي وإعادة البيع منشورة كلها على جولد بيليون في جدول مقارنة الشركات.',
+        'سعر سبيكة BTC سعر منتج الشركة (جرام + مصنعية) مش سعر سوق عام للوزن.',
     ]
     return doc
 
