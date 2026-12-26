@@ -477,9 +477,10 @@ def build():
     if errors:
         reasons.append('خطأ في القراءة: ' + '; '.join(errors))
 
-    # confirmed=true بس لما المصدر الأساسي نفسه يكون مقروء. لو المصدر الأساسي واقف
-    # (check=primary_unavailable) يبقى confirmed=false مع السبب — حتى لو جراماتي طابق.
-    is_confirmed = (not mismatches and not errors and bool(gb) and primary_ok)
+    # confirmed=true لما مصدرين مستقلين شغالين يتفقوا (جولد بيليون + جراماتي)، أو لما
+    # المصدر الأساسي نفسه شغال ومتفق. المصدر الأساسي الواقف بيتسجل stale ومش بيوقف
+    # التأكيد لو المصدرين التانيين شغالين ومتفقين.
+    is_confirmed = (not mismatches and not errors and bool(gb) and (primary_ok or secondary_confirms))
     stamp = (_stamp(primary_stamp) if primary_stamp else None) or now
     doc = {
         'updated': int(stamp.timestamp() * 1000),
@@ -506,7 +507,25 @@ def build():
         'confirmed': is_confirmed,
         'unconfirmed_reason': ((' · '.join(reasons) if reasons else 'الأسعار مش مؤكدة')
                                if not is_confirmed else None),
-        'check': 'fresh' if primary_ok else 'primary_unavailable',
+        'check': ('fresh' if primary_ok
+                  else ('secondary_confirmed' if secondary_confirms else 'primary_unavailable')),
+        # مصادر التأكيد بأسمائها — عشان الملف يقول مين أكد الرقم، مش بس true/false.
+        'confirmed_by': ([n for n in ('dahabalyoum' if primary_ok else None,
+                                      'goldbullioneg' if gb else None,
+                                      'gramaty' if gm is not None else None) if n] if is_confirmed else []),
+        'confirmation': {
+            'rule': 'مصدرين مستقلين شغالين بيتفقوا في حدود CONFIRM_TOLERANCE_PCT — المصدر الأساسي الواقف بيتسجل stale ومش بيوقف التأكيد.',
+            'tolerance_pct': CONFIRM_TOLERANCE_PCT,
+            'sources': [s for s in (
+                {'name': 'dahabalyoum', 'url': DAHAB_API, 'read_at': (primary or {}).get('updated'), 'ok': bool(primary_ok)},
+                {'name': 'goldbullioneg', 'url': BULLION_URL, 'read_at': read_at, 'ok': bool(gb)},
+                {'name': 'gramaty', 'url': GRAMATY_URL, 'checked_at': (gm or {}).get('checked_at'), 'ok': gm is not None},
+            ) if s['ok']],
+            'stale_sources': [{'name': 'dahabalyoum', 'url': DAHAB_API,
+                               'last_update': (primary or {}).get('updated'),
+                               'age_minutes': round(primary_age, 1) if primary_age is not None else None,
+                               'role': 'المصدر الأساسي — واقف'}] if (primary and not primary_ok) else [],
+        },
         'primary_age_minutes': round(primary_age, 1) if primary_age is not None else None,
         'field_sources': field_sources,
         'stale_check': stale_check,
