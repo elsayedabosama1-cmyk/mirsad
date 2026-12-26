@@ -26,6 +26,7 @@ import argparse
 import datetime as dt
 import html
 import json
+import time
 import os
 import re
 import sys
@@ -195,6 +196,62 @@ def bullion_extra():
                             'readAt': stamp, 'source': url}
         except Exception:  # noqa: BLE001
             pass
+    return out
+
+
+SILVER_URL = 'https://goldbullioneg.com/wp-json/gbs/silverPrices?country=EG'
+SILVER_LABELS = {'999_masri': 'فضة ٩٩٩ مصري — سعر منشور على جولد بيليون (جرام)',
+                 '999_swissri': 'فضة ٩٩٩ سويسري — سعر منشور على جولد بيليون (جرام)',
+                 '925': 'فضة عيار ٩٢٥ — سعر منشور على جولد بيليون (جرام)',
+                 '800': 'فضة عيار ٨٠٠ — سعر منشور على جولد بيليون (جرام)',
+                 'ounceUsd': 'أونصة الفضة بالدولار — منشورة على جولد بيليون'}
+
+
+def silver_prices():
+    """أسعار الفضة المنشورة على جولد بيليون من /wp-json/gbs/silverPrices.
+
+    askValue = سعر البيع للعميل، bidValue = سعر شراء المحل — نفس اتفاق الذهب.
+    ربع ونصف الكيلو مش منشورين كسعر سوق، فبيفضلوا «—».
+    """
+    now = dt.datetime.now(TZ).replace(microsecond=0).isoformat()
+    out = {'readAt': now, 'source': SILVER_URL, 'items': {}, 'error': None}
+    # نقطة الفضة بترفض (401) لو اتقرت كتير في وقت قصير — بنعيد بعد شوية.
+    data = None
+    last = None
+    for attempt in range(3):
+        try:
+            data = json.loads(fetch(SILVER_URL))
+            break
+        except Exception as exc:  # noqa: BLE001
+            last = exc
+            data = None
+            if attempt < 2:
+                time.sleep(6)
+    if data is None:
+        out['error'] = 'fetch: %s' % last
+        return out
+    if not isinstance(data, list):
+        out['error'] = 'shape: مش قايمة'
+        return out
+    for row in data:
+        desc = (row.get('description') or '').strip()
+        if '999' in desc and 'سويسر' in desc:
+            key = '999_swissri'
+        elif '999' in desc:
+            key = '999_masri'
+        elif '925' in desc:
+            key = '925'
+        elif '800' in desc:
+            key = '800'
+        elif 'ونص' in desc or 'أونص' in desc or 'اونص' in desc:
+            key = 'ounceUsd'
+        else:
+            continue
+        sell, buy = row.get('askValue'), row.get('bidValue')
+        if sell is None and buy is None:
+            continue
+        out['items'][key] = {'sell': sell, 'buy': buy, 'readAt': now, 'source': SILVER_URL,
+                             'label': SILVER_LABELS.get(key, desc), 'published_as': desc}
     return out
 
 
@@ -376,26 +433,6 @@ def dahabalyoum_api():
             upd = str(row.get('updated_at') or '').strip()
             if upd and not out['updated']:
                 out['updated'] = upd.replace(' ', 'T')
-    # الفضة من نفس الرد (قسم silver): 999 و925 والسبايك. ليها وقتها الخاص،
-    # فبتتحدث لوحدها ومابتعلقش الذهب ولا بيتعلق بها.
-    silver = ((data or {}).get('data') or {}).get('silver') or {}
-    srows = silver.get('rows')
-    out['silver'], out['silver_updated'] = {}, None
-    if isinstance(srows, list):
-        for row in srows:
-            if not isinstance(row, dict) or row.get('is_fallback'):
-                continue
-            key = str(row.get('key') or '').strip()
-            if key not in ('999', '925', '250g', '500g'):
-                continue
-            try:
-                val = float(row.get('sell'))
-            except (TypeError, ValueError):
-                continue
-            out['silver'][key] = round(val, 2)
-            upd = str(row.get('updated_at') or '').strip()
-            if upd and not out['silver_updated']:
-                out['silver_updated'] = upd.replace(' ', 'T')
     return out
 
 
@@ -514,18 +551,6 @@ def build():
                      % int(primary_age or 0))
     elif not primary:
         notes.append('الذهب اليوم مش مقروء — المصدر الأساسي مش متاح، والأرقام من جولد بيليون')
-
-    # ---- الفضة (مصدرها الوحيد الذهب اليوم، ومستقلة تمامًا عن حالة الذهب) ----
-    silver_vals = (primary or {}).get('silver') or {}
-    silver_raw = (primary or {}).get('silver_updated') if silver_vals else None
-    silver_age = _stamp_age(silver_raw, now) if silver_raw else None
-    silver_stale = bool(silver_vals) and (silver_age is None or silver_age > PRIMARY_MAX_AGE_MIN)
-    silver_dt = _stamp(silver_raw) if silver_raw else None
-    if not silver_vals:
-        notes.append('الفضة: مفيش قراءة من الذهب اليوم — الحقول null مش صفر')
-    elif silver_stale:
-        notes.append('الفضة من آخر قراءة للذهب اليوم — قديمة من %d دقيقة (مش مع الذهب الحديث)'
-                     % int(silver_age or 0))
 
     gb = None
     try:
@@ -655,16 +680,6 @@ def build():
         'goldPound': (pound or {}).get('sell'),
         'ounceUsd': (gb or {}).get('ounce', {}).get('sell') if gb else None,
         'usdGoldDollar': (gb or {}).get('usd', {}).get('sell') if gb else None,
-        # الفضة: قيمها من الذهب اليوم بوقتها الخاص. silverStale=true معناها إن
-        # الرقم من قراءة قديمة — التطبيق لازم يقول «قديم» مش يعرضها كسعر لحظي.
-        'silver999': silver_vals.get('999'),
-        'silver925': silver_vals.get('925'),
-        'silverQuarterKilo': silver_vals.get('250g'),
-        'silverHalfKilo': silver_vals.get('500g'),
-        'silverUpdatedAt': (silver_dt.astimezone(TZ).replace(microsecond=0).isoformat()
-                            if silver_dt else None),
-        'silverStale': silver_stale,
-        'silverSource': 'dahabalyoum' if silver_vals else None,
         'confirmed': is_confirmed,
         'unconfirmed_reason': ((' · '.join(reasons) if reasons else 'الأسعار مش مؤكدة')
                                if not is_confirmed else None),
@@ -730,9 +745,23 @@ def build():
     except Exception:  # noqa: BLE001
         extra = {}
     bull_read = read_at
-    for k in ('silver999', 'silver925', 'silverQuarterKilo', 'silverHalfKilo',
-              'silverUpdatedAt', 'silverStale', 'silverSource'):
-        doc.pop(k, None)
+    sv = silver_prices()
+    sv_items = sv.get('items') or {}
+    def _sv(key, field):
+        item = sv_items.get(key) or {}
+        return item.get(field)
+    doc['silver999'] = _sv('999_masri', 'sell')
+    doc['silver925'] = _sv('925', 'sell')
+    doc['silverQuarterKilo'] = '—'
+    doc['silverHalfKilo'] = '—'
+    doc['silverUpdatedAt'] = sv.get('readAt')
+    doc['silverStale'] = not bool(sv_items)
+    doc['silverSource'] = SILVER_URL if sv_items else None
+    doc['silver'] = {'readAt': sv.get('readAt'), 'source': SILVER_URL,
+                     'note': ('أسعار الفضة المنشورة على جولد بيليون. ربع ونصف الكيلو مش منشورين كسعر سوق فمكانهم «—». '
+                              'مفيش أي رقم محسوب.'),
+                     'items': sv_items,
+                     'error': sv.get('error')}
     half, quarter = extra.get('half'), extra.get('quarter')
     doc['goldHalfPound'] = (half or {}).get('sell')
     doc['goldQuarterPound'] = (quarter or {}).get('sell')
@@ -764,7 +793,8 @@ def build():
                             'الأوزان المنشورة: ١ و٢٫٥ و٥ و١٠ و٢٠ وأونصة و٥٠ و١٠٠ جم. '
                             'ربع/نصف/كيلو موجودين في كتالوج الشركات بس بأسعار على أساس جرام مختلف، فمتحسبوش.')},
         'karat22_14': {'reason': 'قرار المالك: العيارات المطلوبة ٢٤ و٢١ و١٨ بس.'},
-        'silver': {'reason': 'الفضة كانت من الذهب اليوم وآخر تحديث قديم، ومفيش عميل بيقراها. اتشالت لحد ما يبقى فيه مصدر فضي شغال.'},
+        'silver': {'fields_omitted': ['silverQuarterKilo', 'silverHalfKilo'],
+                   'reason': 'جولد بيليون بينشر فضة ٩٩٩ و٩٢٥ و٨٠٠ والأونصة لكل جرام، بس مفيش سعر منشور لربع أو نصف كيلو فضة، فمكانهم «—».'},
     }
     doc['details'] = {
         k: {'sell': (karats.get(k) or {}).get('sell'), 'buy': (karats.get(k) or {}).get('buy'),
@@ -793,17 +823,23 @@ def build():
                      'goldQuarterPound': 'ربع الجنيه — قيمة المعدن المنشورة',
                      'ounceUsd': 'سعر الأونصة بالدولار — منشور على جولد بيليون',
                      'bullion_products': 'منتجات سبائك وعملات BTC — سعر منتج الشركة (جرام + مصنعية + كاش باك) مش سعر سوق عام',
-                     'bars': 'سعر السبيكة لكل وزن من جدول سبائك BTC — «—» يعني الوزن مش منشور'}
+                     'bars': 'سعر السبيكة لكل وزن من جدول سبائك BTC — «—» يعني الوزن مش منشور',
+                     'silver999': 'فضة ٩٩٩ مصري — سعر جرام منشور (سعر البيع للعميل)',
+                     'silver925': 'فضة عيار ٩٢٥ — سعر جرام منشور (سعر البيع للعميل)',
+                     'silverQuarterKilo': 'ربع كيلو فضة — «—» لأن السعر مش منشور',
+                     'silverHalfKilo': 'نصف كيلو فضة — «—» لأن السعر مش منشور'}
     doc['field_sources'].update({'halfPound': 'bullion', 'quarterPound': 'bullion',
                                  'usdPerGram21': 'bullion', 'bullion_products': 'bullion',
                                  'bars': 'bullion', 'goldHalfPound': 'bullion',
-                                 'goldQuarterPound': 'bullion'})
+                                 'goldQuarterPound': 'bullion', 'silver999': 'silver',
+                                 'silver925': 'silver', 'silver': 'silver'})
     doc['notes'] = [n for n in (doc.get('notes') or []) if 'الفضة' not in n] + [
         'كل رقم منشور من مصدره — مفيش أي رقم محسوب.',
         'usdGoldDollar = جنيه لكل دولار (دولار الصاغة) مش دولار للجرام.',
         'usdPerGram21 = دولار/جرام عيار ٢١ كما ينشره جولد بيليون في جدول «مقيم بالخارج».',
         'سبائك وعملات BTC: المصنعية والكاش باك والإجمالي وإعادة البيع منشورة كلها على جولد بيليون في جدول مقارنة الشركات.',
         'سعر سبيكة BTC سعر منتج الشركة (جرام + مصنعية) مش سعر سوق عام للوزن.',
+        'الفضة: ٩٩٩ و٩٢٥ و٨٠٠ والأونصة منشورة لكل جرام على جولد بيليون. ربع ونصف الكيلو مش منشورين كسعر سوق فمكانهم «—».',
     ]
     return doc
 
