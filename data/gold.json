@@ -1,7 +1,7 @@
 {
   "updated": 1798273944000,
   "updatedAt": "2026-12-26T10:32:24+02:00",
-  "checkedAt": "2026-12-26T10:32:24+02:00",
+  "checkedAt": "2026-12-26T11:33:05+02:00",
   "price_source": "bullion-live",
   "currency": "EGP",
   "gold24": 6434,
@@ -13,7 +13,38 @@
   "confirmed": true,
   "unconfirmed_reason": null,
   "check": "secondary_confirmed",
-  "primary_age_minutes": 3585.0,
+  "confirmed_by": [
+    "goldbullioneg",
+    "gramaty"
+  ],
+  "confirmation": {
+    "rule": "مصدرين مستقلين شغالين بيتفقوا في حدود CONFIRM_TOLERANCE_PCT — المصدر الأساسي الواقف بيتسجل stale ومش بيوقف التأكيد.",
+    "tolerance_pct": 0.5,
+    "sources": [
+      {
+        "name": "goldbullioneg",
+        "url": "https://goldbullioneg.com/wp-json/gbs/prices",
+        "read_at": "2026-12-26T11:33:05+02:00",
+        "ok": true
+      },
+      {
+        "name": "gramaty",
+        "url": "https://api.gramaty.app/v1/latest.json",
+        "checked_at": "2026-12-26T09:32:03Z",
+        "ok": true
+      }
+    ],
+    "stale_sources": [
+      {
+        "name": "dahabalyoum",
+        "url": "https://dahabalyoum.com/wp-json/pm/v1/prices/current?country=EG",
+        "last_update": "2026-12-23T22:47:23",
+        "age_minutes": 3645.7,
+        "role": "المصدر الأساسي — واقف"
+      }
+    ]
+  },
+  "primary_age_minutes": 3645.7,
   "field_sources": {
     "24": "bullion",
     "21": "bullion",
@@ -31,7 +62,7 @@
       "source": "bullion",
       "value": {
         "sell": 45040,
-        "buy": 44880
+        "buy": 44800
       }
     }
   ],
@@ -40,19 +71,19 @@
       "field": "karat 24",
       "primary": {
         "sell": 6434,
-        "buy": 6411
+        "buy": 6400
       },
       "secondary": {
         "buy": 6434,
-        "sell": 6411
+        "sell": 6400
       },
       "bullion": {
         "sell": 6434,
-        "buy": 6411
+        "buy": 6400
       },
       "gramaty": {
         "buy": 6434,
-        "sell": 6411
+        "sell": 6400
       },
       "gap_egp": 0,
       "gap_pct": 0.0,
@@ -62,19 +93,19 @@
       "field": "karat 21",
       "primary": {
         "sell": 5630,
-        "buy": 5610
+        "buy": 5600
       },
       "secondary": {
         "buy": 5630,
-        "sell": 5610
+        "sell": 5600
       },
       "bullion": {
         "sell": 5630,
-        "buy": 5610
+        "buy": 5600
       },
       "gramaty": {
         "buy": 5630,
-        "sell": 5610
+        "sell": 5600
       },
       "gap_egp": 0,
       "gap_pct": 0.0,
@@ -84,19 +115,19 @@
       "field": "karat 18",
       "primary": {
         "sell": 4826,
-        "buy": 4809
+        "buy": 4800
       },
       "secondary": {
         "buy": 4826,
-        "sell": 4809
+        "sell": 4800
       },
       "bullion": {
         "sell": 4826,
-        "buy": 4809
+        "buy": 4800
       },
       "gramaty": {
         "buy": 4826,
-        "sell": 4809
+        "sell": 4800
       },
       "gap_egp": 0,
       "gap_pct": 0.0,
@@ -113,32 +144,35 @@
       "updated": "2026-12-23T22:47:23",
       "server_stamp": "2026-12-23 19:47:23",
       "ok": false,
-      "age_minutes": 3585.0,
+      "age_minutes": 3645.7,
       "serving_stale_cache": true,
-      "stale_cache_age_minutes": 3585.0,
-      "stale": true,
-      "note": "واقف من ٢٣ ديسمبر ١٠:٤٧ م — مسجّل stale، مش بيوقف تأكيد المصدرين التانيين."
+      "stale_cache_age_minutes": 3645.7
     },
     "fallback": {
       "name": "goldbullioneg",
       "url": "https://goldbullioneg.com/wp-json/gbs/prices",
-      "readAt": "2026-12-26T10:32:24+02:00",
+      "readAt": "2026-12-26T11:33:05+02:00",
       "ok": true
     },
     "confirmation": {
       "name": "gramaty",
       "url": "https://api.gramaty.app/v1/latest.json",
-      "checked_at": "2026-12-25T23:59:03+02:00",
       "ok": true,
-      "attribution": "المصدر: جراماتي (gramaty.app) — CC BY 4.0"
+      "checked_at": "2026-12-26T09:32:03Z",
+      "price_changed_at": "2026-12-26T09:27:02Z",
+      "confirmed_fields": [
+        "karat 24",
+        "karat 21",
+        "karat 18"
+      ]
     },
     "confirmed_by_secondary": true
   },
   "details": {
     "24": {
       "sell": 6434,
-      "buy": 6411,
-      "readAt": "2026-12-26T10:32:24+02:00",
+      "buy": 6400,
+      "readAt": "2026-12-26T11:33:05+02:00",
       "source": "goldbullioneg.com",
       "confirmed": true,
       "confirmed_by": "gramaty",
@@ -146,8 +180,8 @@
     },
     "21": {
       "sell": 5630,
-      "buy": 5610,
-      "readAt": "2026-12-26T10:32:24+02:00",
+      "buy": 5600,
+      "readAt": "2026-12-26T11:33:05+02:00",
       "source": "goldbullioneg.com",
       "confirmed": true,
       "confirmed_by": "gramaty",
@@ -155,8 +189,8 @@
     },
     "18": {
       "sell": 4826,
-      "buy": 4809,
-      "readAt": "2026-12-26T10:32:24+02:00",
+      "buy": 4800,
+      "readAt": "2026-12-26T11:33:05+02:00",
       "source": "goldbullioneg.com",
       "confirmed": true,
       "confirmed_by": "gramaty",
@@ -164,91 +198,67 @@
     },
     "pound": {
       "sell": 45040,
-      "buy": 44880,
-      "readAt": "2026-12-26T10:32:24+02:00",
+      "buy": 44800,
+      "readAt": "2026-12-26T11:33:05+02:00",
       "source": "goldbullioneg.com",
-      "confirmed": true,
-      "confirmed_by": "gramaty",
+      "confirmed": false,
       "label": "الجنيه الذهب — سعر منشور (قيمة المعدن)"
     },
     "halfPound": {
       "sell": 22520,
-      "buy": 22440,
-      "readAt": "2026-12-25T23:01:00+02:00",
-      "source": "goldbullioneg.com/gold-half-pound",
-      "label": "نص الجنيه — قيمة المعدن المنشورة على صفحة جولد بيليون"
+      "buy": 22400,
+      "readAt": "2026-12-26T11:25:00+02:00",
+      "source": "https://goldbullioneg.com/gold-half-pound/",
+      "label": "نص الجنيه — قيمة المعدن المنشورة"
     },
     "quarterPound": {
       "sell": 11260,
-      "buy": 11220,
-      "readAt": "2026-12-25T23:01:00+02:00",
-      "source": "goldbullioneg.com/gold-quarter-pound",
-      "label": "ربع الجنيه — قيمة المعدن المنشورة على صفحة جولد بيليون"
+      "buy": 11200,
+      "readAt": "2026-12-26T11:25:00+02:00",
+      "source": "https://goldbullioneg.com/gold-quarter-pound/",
+      "label": "ربع الجنيه — قيمة المعدن المنشورة"
     },
     "usdPerGram21": {
       "value": 104.22,
       "unit": "USD/gram",
       "karat": 21,
-      "readAt": "2026-12-26T10:46:00+02:00",
-      "source": "goldbullioneg.com (جدول «مقيم بالخارج» على الصفحة الرئيسية)",
-      "label": "سعر جرام عيار ٢١ بالدولار كما ينشره الموقع، محوّلًا بسعر دولارهم 54.02"
+      "readAt": "2026-12-26T11:33:09+02:00",
+      "source": "https://goldbullioneg.com/",
+      "label": "سعر جرام عيار ٢١ بالدولار كما ينشره الموقع (جدول «مقيم بالخارج»)"
     }
   },
   "pound": {
     "sell": 45040,
-    "buy": 44880,
+    "buy": 44800,
     "confirmed": false
   },
   "mismatches": [],
   "notes": [
-    "كل رقم في الملف سعر سوق منشور من مصدر مسمّى — مفيش أي رقم محسوب.",
-    "العيارات ٢٤ و٢١ و١٨: جولد بيليون (١٠:٣٢ ص) وجراماتي (١١:٥٩ م) — فرق 0.00%.",
-    "الجنيه الذهب: جولد بيليون وجراماتي — 45,040 شراء / 44,880 بيع.",
-    "نص وربع الجنيه: منشورين على صفحتي جولد بيليون، آخر تحديث ٢٥ ديسمبر ١١:٠١ م، ومكتوب عندهم إنها «قيمة المعدن» مش سعر بيع القطعة.",
-    "السبائك (١، ٢.٥، ٥، ١٠، ٢٠، ٣١.١، ٥٠، ١٠٠ جم): متشالة — مفيش مصدر بينشر سعر سوق واحد للوزن.",
-    "الأونصة 3,636.65 دولار ودولار الذهب 54.02 — منشورين من جولد بيليون.",
-    "المصدر الأساسي (الذهب اليوم) واقف من ٢٣ ديسمبر ١٠:٤٧ م ومسجّل stale في confirmation.stale_sources.",
-    "usdPerGram21 = 104.22 دولار/جرام لعيار ٢١، منشور في جدول «مقيم بالخارج» على جولد بيليون (وقت القراءة ١٠:٤٦ ص).",
-    "usdGoldDollar = 54.02 معناه جنيه لكل دولار (دولار الصاغة)، مش دولار للجرام — التطبيق بيستخدمه كسعر USD/EGP.",
-    "سبيكة ١٠ جرام: 64,940 ج سعر يبدأ من (منشور). باقي الأوزان متشالة لأنها مش منشورة كسعر سوق."
+    "الذهب اليوم واقف من 3645 دقيقة — المصدر الأساسي مش متاح، والأرقام من جولد بيليون",
+    "عيار 24: جولد بيليون أكده جراماتي بفرق 0.00٪",
+    "عيار 21: جولد بيليون أكده جراماتي بفرق 0.00٪",
+    "عيار 18: جولد بيليون أكده جراماتي بفرق 0.00٪",
+    "الجنيه الذهب: الذهب اليوم مش بينشره، فالرقم من جولد بيليون لوحده",
+    "كل رقم منشور من مصدره — مفيش أي رقم محسوب.",
+    "usdGoldDollar = جنيه لكل دولار (دولار الصاغة) مش دولار للجرام.",
+    "usdPerGram21 = دولار/جرام عيار ٢١ كما ينشره جولد بيليون في جدول «مقيم بالخارج».",
+    "سبيكة ١٠ جرام: سعر «من» منشور. باقي الأوزان متشالة لأنها مش منشورة كسعر سوق."
   ],
   "errors": [],
-  "rule": "كل رقم منشور من مصدره، مفيش حساب. المصدر الأساسي الذهب اليوم، وجولد بيليون المصدر المعروض، وجراماتي مصدر تأكيد مستقل. لو المصدر الأساسي واقف بيتسجل stale ومش بيوقف التأكيد. أي بند مش منشور من مصدر بيتشال من الملف.",
-  "goldAsOf": "2026-12-26T10:32:24+02:00",
+  "rule": "المصدر الأساسي هو الذهب اليوم لعيارات ٢٤ و٢١ و١٨، وجولد بيليون مصدر الجنيه دايمًا والاحتياطي لكل العيارات. لو الذهب اليوم واقف (أقدم من PRIMARY_MAX_AGE_MIN) أو مش مقروء: الأرقام من جولد بيليون، وبتتأكد من جراماتي (مصدر مستقل) بنفس قاعدة ٠.٥٪ — لو أكدها كلها confirmed=true وconfirmed_by_secondary=true، ولو خالفها confirmed=false والفرق في mismatches. لو جراماتي مش متاح confirmed=false مع سبب. لما المصدرين متاحين، الفرق لحد CONFIRM_TOLERANCE_PCT (٠.٥٪) فرق محلات طبيعي فـconfirmed=true، والأكبر confirmed=false والفرق في mismatches. ممنوع متوسط. field_sources بيقول مصدر كل عيار.",
   "goldHalfPound": 22520,
   "goldQuarterPound": 11260,
-  "confirmed_by": [
-    "goldbullioneg",
-    "gramaty"
-  ],
-  "confirmation": {
-    "rule": "مصدرين مستقلين شغالين بيتفقوا في حدود ٠.٥٪ — المصدر الأساسي الواقف بيتسجل stale ومش بيوقف التأكيد.",
-    "tolerance_pct": 0.5,
-    "max_gap_pct": 0.0,
-    "sources": [
-      {
-        "name": "goldbullioneg",
-        "url": "https://goldbullioneg.com/wp-json/gbs/prices",
-        "read_at": "2026-12-26T10:32:24+02:00",
-        "ok": true
-      },
-      {
-        "name": "gramaty",
-        "url": "https://api.gramaty.app/v1/latest.json",
-        "checked_at": "2026-12-25T23:59:03+02:00",
-        "ok": true,
-        "note": "جراماتي بيحدّث من ١١ ص لـ١٢ بالليل — آخر فحص إغلاق أمس، والأرقام مطابقة لجولد بيليون."
-      }
-    ],
-    "stale_sources": [
-      {
-        "name": "dahabalyoum",
-        "url": "https://dahabalyoum.com/wp-json/pm/v1/prices/current?country=EG",
-        "last_update": "2026-12-23T22:47:23+02:00",
-        "age_minutes": 3585.0,
-        "role": "المصدر الأساسي — واقف"
-      }
-    ]
+  "usdPerGram21": 104.22,
+  "usdGoldDollarMeaning": "سعر الدولار مقابل الجنيه عند الصاغة (جنيه لكل ١ دولار) — منشور على جولد بيليون باسم «دولار الذهب والصاغة». مش دولار للجرام.",
+  "bars": {
+    "10g": {
+      "price_from": 64940,
+      "currency": "EGP",
+      "karat": 24,
+      "readAt": "2026-12-26T11:33:09+02:00",
+      "source": "https://goldbullioneg.com/",
+      "label": "سبيكة ١٠ جرام — «من» سعر يبدأ من، بيزيد بمصنعية الشركة"
+    }
   },
   "published_only": true,
   "omitted": {
@@ -265,33 +275,21 @@
         "500",
         "1000"
       ],
-      "reason": "مفيش مصدر بينشر سعر سوق لوزن واحد لكل الوزنات دي. جولد بيليون بينشر سعر «من» لسبيكة ١٠ جرام بس على الصفحة الرئيسية، وعنده كتالوج منتجات لكل شركة (سعر جرام + مصنعية + كاش باك) مش سعر وزن. الذهب اليوم جدول أوزانه محسوب عندهم بنفسهم («وزن القطعة × سعر جرام العيار»). فالمعروض هنا ١٠ جرام بس، والباقي متشال."
+      "reason": "مفيش مصدر بينشر سعر سوق لوزن واحد لكل الأوزان دي. جولد بيليون بينشر «من» لسبيكة ١٠ جرام بس، وعنده كتالوج منتجات لكل شركة (سعر جرام + مصنعية) مش سعر وزن. الذهب اليوم جدول أوزانه محسوب عندهم بنفسهم."
     },
     "karat22_14": {
       "reason": "قرار المالك: العيارات المطلوبة ٢٤ و٢١ و١٨ بس."
     },
     "silver": {
-      "reason": "الفضة كانت من الذهب اليوم وآخر تحديث ٢٣ ديسمبر (٣ أيام قديمة)، ومفيش عميل بيقراها. اتشالت لحد ما يبقى فيه مصدر فضي شغال."
-    }
-  },
-  "usdGoldDollarMeaning": "سعر الدولار مقابل الجنيه عند الصاغة (جنيه لكل ١ دولار) — منشور على جولد بيليون باسم «دولار الذهب والصاغة». مش دولار للجرام.",
-  "usdPerGram21": 104.22,
-  "bars": {
-    "10g": {
-      "price_from": 64940,
-      "currency": "EGP",
-      "karat": 24,
-      "readAt": "2026-12-26T10:46:00+02:00",
-      "source": "goldbullioneg.com (الصفحة الرئيسية، قسم السبائك والعملات)",
-      "label": "سبيكة ١٠ جرام — «من 64,940 ج» سعر يبدأ من، بيزيد بمصنعية الشركة"
+      "reason": "الفضة كانت من الذهب اليوم وآخر تحديث قديم، ومفيش عميل بيقراها. اتشالت لحد ما يبقى فيه مصدر فضي شغال."
     }
   },
   "labels": {
     "usdGoldDollar": "جنيه لكل دولار — دولار الصاغة المنشور على جولد بيليون",
     "usdPerGram21": "دولار لكل جرام عيار ٢١ — منشور في جدول «مقيم بالخارج»",
     "goldPound": "الجنيه الذهب — سعر منشور (قيمة المعدن)",
-    "goldHalfPound": "نص الجنيه — قيمة المعدن المنشورة على صفحة جولد بيليون",
-    "goldQuarterPound": "ربع الجنيه — قيمة المعدن المنشورة على صفحة جولد بيليون",
+    "goldHalfPound": "نص الجنيه — قيمة المعدن المنشورة",
+    "goldQuarterPound": "ربع الجنيه — قيمة المعدن المنشورة",
     "ounceUsd": "سعر الأونصة بالدولار — منشور على جولد بيليون"
   }
 }
