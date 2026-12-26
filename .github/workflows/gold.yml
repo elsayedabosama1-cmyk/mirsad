@@ -62,3 +62,30 @@ jobs:
           done
           echo "::error::تعذّر حفظ data/gold.json بعد أربع محاولات."
           exit 1
+
+      # المرآة: gold-data بتسحب data/gold.json بجدولتها كل ٣٠ دقيقة، وجيت هب بيتأخر
+      # فيها لساعة أو أكتر. الخطوة دي بتطلقها فورًا بعد أي دفعة ناجحة.
+      # محتاجة سر MIRROR_DISPATCH_TOKEN: توكن يقدر يعمل workflow dispatch في
+      # elsayed-app-support/gold-data. لو السر مش موجود، الخطوة بتعدّي بتحذير
+      # والمرآة بتفضل على جدولتها العادية — مفيش run أحمر.
+      - name: Trigger the gold-data mirror
+        if: success()
+        env:
+          MIRROR_TOKEN: ${{ secrets.MIRROR_DISPATCH_TOKEN }}
+        run: |
+          if [ -z "${MIRROR_TOKEN:-}" ]; then
+            echo "::warning::MIRROR_DISPATCH_TOKEN مش متظبط — المرآة هتشتغل بجدولتها العادية (ممكن تتأخر ساعة)."
+            exit 0
+          fi
+          code=$(curl -s -o /tmp/dispatch.json -w '%{http_code}' -X POST \
+            -H "Authorization: Bearer $MIRROR_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            -H "Content-Type: application/json" \
+            "https://api.github.com/repos/elsayed-app-support/gold-data/actions/workflows/gold-mirror.yml/dispatches" \
+            -d '{"ref":"main"}')
+          if [ "$code" = "204" ]; then
+            echo "المرآة اتطلقت (HTTP 204)"
+          else
+            echo "::warning::المرآة مااتطلقتش — HTTP $code"
+            cat /tmp/dispatch.json || true
+          fi
